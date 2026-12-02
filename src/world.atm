@@ -1,0 +1,39 @@
+;; The world of the current map, as the modules of the entities see it:
+;; what its events and entities request in a frame (a teleport, spawns,
+;; delayed events), its events, and the ids of the trace in it.
+;;
+;;      world.new()             the requests of a map, empty
+;;      world.id(p)             the id of an entity or a StatBlock in the trace
+;;      world.spawn_request(sp) a spawn for the next handleSpawn
+
+val world = [
+    cur = nil,          ;; the requests of the current map (world.new)
+    events = [],        ;; the events of the current map
+    next_id = 1,        ;; the next id of the trace in this map
+]
+
+;; The world of a map: what its events and its entities request in a frame
+func world.new () {
+    [teleport = nil, spawns = [], delayed = [],
+     skip_delay = false, cleared = false]
+}
+
+;; the id of an entity or a StatBlock of an event in the trace: the next one
+;; when it is seen for the first time in a map, as bench::id of the patch
+func world.id (p) {
+    if p.id == nil {
+        set p.id = world.next_id
+        set world.next_id = world.next_id + 1
+    }
+    p.id
+}
+
+;; a spawn to the queue of the next handleSpawn (PowerManager::map_enemies)
+func world.spawn_request (sp) {
+    if world.cur {
+        vector.insert(world.cur.spawns, sp)
+    }
+}
+
+;; the module is its table
+world

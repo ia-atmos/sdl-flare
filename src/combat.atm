@@ -14,13 +14,12 @@
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val base = import "base.atm"
+val world = import "world.atm"
 val anim = import "anim.atm"
 val ctext = import "ctext.atm"
 val power = import "power.atm"
 val loot = import "loot.atm"
 val effect = import "effect.atm"
-val hero = import "hero.atm"
-val ai = import "ai.atm"
 
 val combat = [
     hazards = nil,      ;; the pool of hazards of the map
@@ -65,7 +64,7 @@ func damage_index (id) {
 ;; PowerManager::initHazard: a new hazard of a power
 func hazard_new (id, pw, src, ox, oy, tx, ty) {
     val hz = [
-        power = pw, power_id = id, src_id = _G.play_id(src),
+        power = pw, power_id = id, src_id = world.id(src),
         source = pw.source_type || (if src.hero => "hero" => "enemy"),
         crit = base.stat(src, "crit"), accuracy = base.stat(src, "accuracy"),
         damage = [], dir = 0, lifespan = pw.lifespan, active = !pw.no_attack,
@@ -131,7 +130,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
     if pw == nil {
         return false
     }
-    fl.trace("power " ++ _G.play_id(src) ++ " " ++ id ++ " " ++ string.format("%.9g", fl.f32(tx0)) ++ " " ++ string.format("%.9g", fl.f32(ty0)))
+    fl.trace("power " ++ world.id(src) ++ " " ++ id ++ " " ++ string.format("%.9g", fl.f32(tx0)) ++ " " ++ string.format("%.9g", fl.f32(ty0)))
     if src.hero && (pw.requires_mp > src.mp) {
         return false
     }
@@ -249,7 +248,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             val dir = fl.direction(ox, oy, tx, ty)
             fl.col_block(px, py, src.hero)
             loop in pw.count {
-                val sp = _G.play_spawn_request([type = pw.spawn_type, x = fl.f32(px), y = fl.f32(py), dir = dir])
+                val sp = world.spawn_request([type = pw.spawn_type, x = fl.f32(px), y = fl.f32(py), dir = dir])
                 base.ref_set(sp, "summoner", src)
             }
             power_buff(id, pw, src, tx, ty)
@@ -411,7 +410,7 @@ func take_hit (t, hz, src) {
         ;; a critical death, if the entity has an animation for it
         val critdie = !t.hero && crit && (t.anims.anims.critdie != nil)
         set t.state = if critdie => power.STATE.CRITDEAD => power.STATE.DEAD
-        set t.next = if t.hero => [act = hero.HDead] => [act = if critdie => "critdead" => "dead"]
+        set t.next = if t.hero => [act = t.act_dead] => [act = if critdie => "critdead" => "dead"]
         if !t.hero {
             fl.col_unblock(t.x, t.y)
             loot.loot_dropping(t)
@@ -439,7 +438,7 @@ func take_hit (t, hz, src) {
     }
     ;; on_hit powers of an enemy
     if !t.hero {
-        val ap = ai.ai_power(t, "on_hit")
+        val ap = base.ai_power(t, "on_hit")
         if ap {
             set t.ai_hit_power = ap
         }
@@ -453,7 +452,7 @@ func take_hit (t, hz, src) {
                 base.timer_begin(t.cooldown)
             }
             set t.state = power.STATE.HIT
-            set t.next = if t.hero => [act = hero.HHit] => [act = "hit"]
+            set t.next = if t.hero => [act = t.act_hit] => [act = "hit"]
         }
     }
     true
@@ -547,8 +546,6 @@ func hazards_logic (ens, hp) {
     }
 }
 
-;; for the modules that come before this one and call it (a cycle)
-set _G.power_activate = power_activate
 
 ;; the module is its table, with its other names
 set combat.DAMAGE = DAMAGE

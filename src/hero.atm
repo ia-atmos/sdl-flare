@@ -27,6 +27,8 @@ val power = import "power.atm"
 val item = import "item.atm"
 val loot = import "loot.atm"
 val effect = import "effect.atm"
+val combat = import "combat.atm"
+val event = import "event.atm"
 
 val hero = [
     steps = [],         ;; the sounds of steps (items/step_sounds.txt)
@@ -430,7 +432,7 @@ task HPower (h, turning) {
         }
         if anim.is_active(h.cur) {
             fl.col_block(h.x, h.y, false)
-            _G.power_activate(id, h, h.x, h.y, tx, ty)
+            combat.power_activate(id, h, h.x, h.y, tx, ty)
         }
         if anim.is_last(h.cur) || (h.cur.a.name != pw.attack_anim) {
             base.timer_begin(h.cooldown)
@@ -503,7 +505,7 @@ task HDead (h, turning) {
 ;; The hero in a map, from `pos`. `st`: the stats of hero.stats.
 task Hero (st, pos) {
     set pub = [
-        task = task, name = "Bench", id = 0, hero = true, base = st.base,
+        task = task, act_hit = HHit, act_dead = HDead, name = "Bench", id = 0, hero = true, base = st.base,
         class_base = st.class_base, primary = st.primary,
         equip = [], items = [], currency = hero.currency, equip_changed = false,
         melee_range = 1.0, in_combat = false, next = nil, cursor_enemy = nil,
@@ -587,7 +589,7 @@ task Hero (st, pos) {
         }
         fl.cam_target(h.x, h.y)
         ;; MapRenderer::checkEvents at the hero
-        _G.play_check_events(h)
+        event.check_hero(h)
         ;; the timers of the casts of the powers
         loop _, t in h.casting {
             base.timer_tick(t)
@@ -629,8 +631,6 @@ func hero.reward_xp (h, amount) {
     set h.xp_bonus = fl.f32(h.xp_bonus - whole)
 }
 
-;; for effect.atm, which this module imports (a cycle)
-set _G.HDead = HDead
 
 ;; the module is its table, with its other names
 set hero.hero_load_layers = hero_load_layers

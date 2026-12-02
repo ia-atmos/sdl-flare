@@ -18,8 +18,8 @@ val cursor = import "cursor.atm"
 val map = import "map.atm"
 val power = import "power.atm"
 val loot = import "loot.atm"
-val hero = import "hero.atm"
 val combat = import "combat.atm"
+val world = import "world.atm"
 
 val event = []
 
@@ -395,6 +395,14 @@ func event.logic (evs, w, h) {
             set w.skip_delay = false
             vector.remove(w.delayed, i)
         }
+    }
+}
+
+
+;; MapRenderer::checkEvents at the hero, in the current map
+func event.check_hero (h) {
+    if world.cur {
+        event.check(world.events, h.x, h.y, world.cur, h)
     }
 }
 

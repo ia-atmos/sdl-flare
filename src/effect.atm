@@ -224,7 +224,7 @@ func effect.take (e, d) {
     if e.hp <= 0 {
         set e.hp = 0.0
         set e.state = power.STATE.DEAD
-        set e.next = if e.hero => [act = _G.HDead] => [act = "dead"]
+        set e.next = if e.hero => [act = e.act_dead] => [act = "dead"]
         if !e.hero {
             fl.col_unblock(e.x, e.y)
             loot.loot_dropping(e)
