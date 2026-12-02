@@ -536,7 +536,8 @@ task Hero (st, pos) {
     val hd = #anim.get(h.anims, "hit").sub
     set h.cooldown_hit = [cur = hd, dur = hd]
     val turning = spawn Turning(h)
-    val fx = tasks()
+    pin fx = tasks()
+    set :out pub.fx = fx            ;; its effects, in order (EffectManager)
 
     ;; the actions, one after the other
     spawn {

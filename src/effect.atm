@@ -76,62 +76,26 @@ func effect.remove (t, kind) {
 
 ;; An effect: alive while its timer runs (forever with no duration).
 task Effect (e, fx) {
-    ;; its animation, while the effect lives: advanced in each logic of the
-    ;; effects until it completes, and drawn with the entity (Entity::addRenders)
-    set e.fx_live = e.fx_live || []
-    val v = if fx.animation => vector.insert(e.fx_live,
-        [cur = anim.cursor(anim.get(anim.load(fx.animation), "")), above = fx.above]) => nil
-    defer {
-        var k = nil
-        loop i, x in e.fx_live {
-            if x == v {
-                set k = i
-            }
-        }
-        if k != nil {
-            vector.remove(e.fx_live, k)
-        }
-    }
-    ;; a shield: its charge, until it is spent
-    set e.shields = e.shields || []
-    val sh = if fx.type == "shield" => vector.insert(e.shields, [m = fx.m, max = fx.m]) => nil
-    defer {
-        var k = nil
-        loop i, x in e.shields {
-            if x == sh {
-                set k = i
-            }
-        }
-        if k != nil {
-            vector.remove(e.shields, k)
-        }
-    }
-    ;; its icon, for MenuActiveEffects: its timer and its shield
-    set e.fx_icons = e.fx_icons || []
-    val ic = vector.insert(e.fx_icons, [icon = fx.icon || -1, name = fx.name || "", type = fx.type, id = fx.id,
-                                        cur = fx.dur, dur = fx.dur, shield = sh])
-    defer {
-        var k = nil
-        loop i, x in e.fx_icons {
-            if x == ic {
-                set k = i
-            }
-        }
-        if k != nil {
-            vector.remove(e.fx_icons, k)
-        }
-    }
+    ;; what the others see of it, in the pool of its entity (e.fx): its
+    ;; animation while it lives (drawn with the entity, Entity::addRenders),
+    ;; the charge of a shield until it is spent, and its icon and timer
+    ;; (MenuActiveEffects)
+    set pub = [id = fx.id, type = fx.type, icon = fx.icon || -1, name = fx.name || "",
+               cur = fx.dur, dur = fx.dur, above = fx.above,
+               anim = if fx.animation => anim.cursor(anim.get(anim.load(fx.animation), "")) => nil,
+               m = fx.m, max = fx.m]
+    val shield = (fx.type == "shield")
     spawn {
         loop on :fx.logic {
-            if v && !anim_completed(v.cur) {
-                anim.advance(v.cur)
+            if pub.anim && !anim_completed(pub.anim) {
+                anim.advance(pub.anim)
             }
         }
     }
     ;; the status, with the timer at `cur`: damage over time on each whole
     ;; second of the timer (or at its begin, if shorter than a second)
     val func status (cur) {
-        set ic.cur = cur - 1        ;; the timer ticks after the status
+        set pub.cur = cur - 1       ;; the timer ticks after the status
         val timed = ((cur % 60) == 0) || ((fx.dur < 60) && (cur == fx.dur))
         match fx.type {
             "stun" => { set e.stun = true }
@@ -144,7 +108,7 @@ task Effect (e, fx) {
             loop on :fx.logic {
                 status(0)
                 ;; a shield spent ends (EffectManager::logic)
-                until sh && (sh.max > 0) && (sh.m == 0)
+                until shield && (pub.max > 0) && (pub.m == 0)
             }
         } else {
             ;; ticked in each logic after the one that sets the status
@@ -160,8 +124,9 @@ task Effect (e, fx) {
 ;; EffectManager::damageShields: the damage that the shields do not take
 func effect.shields (e, dmg) {
     var over = dmg
-    loop _, s in e.shields || [] {
-        if s.max > 0 {
+    loop _, t in e.fx || [] {
+        val s = t.pub
+        if (s.type == "shield") && (s.max > 0) {
             set s.m = fl.f32(s.m - over)
             if s.m < 0 {
                 set over = math.abs(s.m)
