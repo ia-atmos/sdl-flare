@@ -3,11 +3,8 @@
 ;;
 ;;      atmos tools/anim-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-
-val m_ini = import "../src/ini.atm"
-val ini = m_ini.ini
-val m_anim = import "../src/anim.atm"
-val DIRECTIONS, anim = m_anim.DIRECTIONS, m_anim.anim
+val ini = import "../src/ini.atm"
+val anim = import "../src/anim.atm"
 
 val dir, mods, list = ...
 ini.set_mods(dir, string.split(mods, ","))
@@ -35,7 +32,7 @@ loop path in io.lines(list) {
             print("active_sub " ++ SUBS@(a.active_sub) ++ " " ++ (if a.default_active => 1 => 0))
             print(string.format("blend %d %d %d,%d,%d", a.blend, a.alpha,
                 (a.color >> 16) & 0xFF, (a.color >> 8) & 0xFF, a.color & 0xFF))
-            loop i in DIRECTIONS * a.frames {
+            loop i in anim.DIRECTIONS * a.frames {
                 val g = a.gfx@i
                 if g {
                     print(string.format("gfx %d %d %d %d %d %d %d %s", i, g@1, g@2, g@3, g@4, g@5, g@6, g@7))

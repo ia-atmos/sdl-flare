@@ -7,9 +7,7 @@
 ;;
 ;;      atmos tools/ini-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-
-val m_ini = import "../src/ini.atm"
-val ini = m_ini.ini
+val ini = import "../src/ini.atm"
 
 val dir, mods, list = ...
 ini.set_mods(dir, string.split(mods, ","))

@@ -12,26 +12,16 @@
 ;; log of messages (MenuHUDLog; its overlay over open menus is not ported). Not drawn: tooltips and the
 ;; labels of hotkeys (hidden by engine/widget_settings.txt).
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
-val m_base = import "base.atm"
-val timer, timer_tick, timer_end, timer_begin = m_base.timer, m_base.timer_tick, m_base.timer_end, m_base.timer_begin
-val m_font = import "font.atm"
-val font = m_font.font
-val m_power = import "power.atm"
-val power = m_power.power
-val m_hero = import "hero.atm"
-val hero = m_hero.hero
-val m_enemy = import "enemy.atm"
-val enemy = m_enemy.enemy
-val m_event = import "event.atm"
-val ACTIVATE, event_active = m_event.ACTIVATE, m_event.event_active
-val m_npc = import "npc.atm"
-val npc = m_npc.npc
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
+val base = import "base.atm"
+val font = import "font.atm"
+val power = import "power.atm"
+val hero = import "hero.atm"
+val enemy = import "enemy.atm"
+val event = import "event.atm"
+val npc = import "npc.atm"
 
 val hud = [
     img = [],           ;; the images by name
@@ -132,7 +122,7 @@ func hud.init () {
     ;; MenuEnemy: menus/enemy.txt, and its timeout (10 s by default)
     val em = hud.menu("menus/enemy.txt")
     val e = [x = em.x, y = em.y, pos = [0, 0, em.w, em.h], fill = nil, off = [0, 0],
-             text = nil, gfx = nil, bg = nil, timeout = timer(60 * 10)]
+             text = nil, gfx = nil, bg = nil, timeout = base.timer(60 * 10)]
     loop _, kv in em.keys {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
@@ -143,7 +133,7 @@ func hud.init () {
             "text_pos" => { set e.text = hud.label_info(l) }
             "bar_gfx" => { set e.gfx = v }
             "background" => { set e.bg = v }
-            "timeout" => { set e.timeout = timer(parse.duration(v)) }
+            "timeout" => { set e.timeout = base.timer(parse.duration(v)) }
         }
     }
     set e.fill = e.fill || [e.pos@2, e.pos@3]
@@ -152,14 +142,14 @@ func hud.init () {
     val rm = hud.menu("menus/region_title.txt")
     val r = [x = rm.x, y = rm.y, label = hud.label_info(["0", "0", "center", "top", "font_region_title"]),
              title = "", alpha = 0, visible = false,
-             hold = timer(60 * 3), fin = timer(60), fout = timer(60)]
+             hold = base.timer(60 * 3), fin = base.timer(60), fout = base.timer(60)]
     loop _, kv in rm.keys {
         val k, v = kv@0, kv@1
         match k {
             "label" => { set r.label = hud.label_info(parse.list(v)) }
-            "hold_duration" => { set r.hold = timer(parse.duration(v)) }
-            "fade_in_duration" => { set r.fin = timer(parse.duration(v)) }
-            "fade_out_duration" => { set r.fout = timer(parse.duration(v)) }
+            "hold_duration" => { set r.hold = base.timer(parse.duration(v)) }
+            "fade_in_duration" => { set r.fin = base.timer(parse.duration(v)) }
+            "fade_out_duration" => { set r.fout = base.timer(parse.duration(v)) }
         }
     }
     set hud.region = r
@@ -280,8 +270,8 @@ func hud.label_info (l) {
 ;; GameStatePlay::checkEnemyFocus: the enemy shown, and its time again
 func hud.enemy_focus (e) {
     if e && !e.suppress_hp {
-        m_base.ref_set(hud, "enemy", e)
-        timer_begin(hud.emenu.timeout)
+        base.ref_set(hud, "enemy", e)
+        base.timer_begin(hud.emenu.timeout)
     }
 }
 
@@ -332,19 +322,19 @@ func hud.logic (h) {
             ;; StatBlock::canUsePower, as far as the slice needs it
             val can = (h.hp > 0) && (pw.requires_mp <= h.mp) && !h.stun
             val cast = h.casting@id
-            val casting = cast && !timer_end(cast) && (cast.dur > 0)
+            val casting = cast && !base.timer_end(cast) && (cast.dur > 0)
             val cd = if can && casting => (cast.cur / cast.dur) => 1.0
             set st@i = [pw.icon, !casting && can, cd]
         }
     }
     set hud.state = st
     ;; MenuEnemy::logic: hidden after its time, or with its corpse gone
-    timer_tick(hud.emenu.timeout)
-    if timer_end(hud.emenu.timeout) {
+    base.timer_tick(hud.emenu.timeout)
+    if base.timer_end(hud.emenu.timeout) {
         set hud.enemy = nil
     }
-    val en = m_base.ref_get(hud.enemy)
-    if en && en.corpse && timer_end(en.corpse_timer) {
+    val en = base.ref_get(hud.enemy)
+    if en && en.corpse && base.timer_end(en.corpse_timer) {
         set hud.enemy = nil
     }
     hud.region_logic()
@@ -446,22 +436,22 @@ func hud.region_logic () {
     if !r.visible {
         return nil
     }
-    if timer_end(r.hold) && timer_end(r.fout) {
+    if base.timer_end(r.hold) && base.timer_end(r.fout) {
         set r.visible = false
     } else {
-        if (r.hold.cur == r.hold.dur) && !timer_end(r.fin) {
+        if (r.hold.cur == r.hold.dur) && !base.timer_end(r.fin) {
             val t = fl.f32(fl.f32(r.fin.cur) / fl.f32(r.fin.dur))
             set r.alpha = math.floor(fl.f32(255 * fl.f32(1 - t)))
-            timer_tick(r.fin)
+            base.timer_tick(r.fin)
         }
-        if !timer_end(r.hold) && timer_end(r.fin) {
+        if !base.timer_end(r.hold) && base.timer_end(r.fin) {
             set r.alpha = 255
-            timer_tick(r.hold)
+            base.timer_tick(r.hold)
         }
-        if timer_end(r.hold) && !timer_end(r.fout) {
+        if base.timer_end(r.hold) && !base.timer_end(r.fout) {
             val t = fl.f32(fl.f32(r.fout.cur) / fl.f32(r.fout.dur))
             set r.alpha = math.floor(fl.f32(255 * t))
-            timer_tick(r.fout)
+            base.timer_tick(r.fout)
         }
     }
 }
@@ -473,9 +463,9 @@ func hud.region_title (t) {
     if t != r.title {
         set r.title = t
         set r.alpha = 0
-        timer_begin(r.hold)
-        timer_begin(r.fin)
-        timer_begin(r.fout)
+        base.timer_begin(r.hold)
+        base.timer_begin(r.fin)
+        base.timer_begin(r.fout)
         set r.visible = true
     }
 }
@@ -539,14 +529,14 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
         fl.mm_entity(hx, hy, ox, oy, m.hero)
     }
     loop _, ev in hud.events || [] {
-        val tele = (ev.activate == ACTIVATE.on_trigger) || (ev.activate == ACTIVATE.on_interact)
+        val tele = (ev.activate == event.ACTIVATE.on_trigger) || (ev.activate == event.ACTIVATE.on_interact)
         var inter = false
         loop _, c in ev.comps {
             if c.type == "intermap" {
                 set inter = true
             }
         }
-        if tele && inter && event_active(ev, h) {
+        if tele && inter && event.event_active(ev, h) {
             loop j in (ev.loc@0, ev.loc@0 + ev.loc@2 - 1) {
                 loop k in (ev.loc@1, ev.loc@1 + ev.loc@3 - 1) {
                     if fl.dist(h.x, h.y, j, k) <= m.radius {
@@ -599,7 +589,7 @@ func hud.draw_effects () {
 ;; MenuEnemy::render: the background, the fill of its life, its name and
 ;; level, and its life (or Dead, or Destroyed)
 func hud.draw_enemy () {
-    val en = m_base.ref_get(hud.enemy)
+    val en = base.ref_get(hud.enemy)
     val m = hud.emenu
     if !en {
         return nil
@@ -656,7 +646,5 @@ func hud.draw (h) {
     hud.draw_region()
 }
 
-;; the names of the module
-[
-    hud = hud,
-]
+;; the module is its table
+hud

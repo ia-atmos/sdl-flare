@@ -9,10 +9,9 @@
 ;;      list_dir(dir)
 
 ;; a Timer of the original: [cur, dur]
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
+
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
 
 func timer (d) {
     [cur = 0, dur = d]
@@ -98,7 +97,6 @@ func list_dir (dir) {
     ret
 }
 
-
 ;; A reference to an entity kept by a place outside the block of the entity
 ;; (a hazard keeps its source): its task, with `set :out`, or the table
 ;; itself when it is no entity (the StatBlock of an event, unpinned).
@@ -115,7 +113,7 @@ func ref_get (r) {
     if r && (r.pub != nil) => r.pub => r
 }
 
-;; the names of the module
+;; the module is the table of its names
 [
     timer = timer,
     timer_set = timer_set,

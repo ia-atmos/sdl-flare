@@ -209,8 +209,6 @@ func ini.load (path) {
     }
 }
 
-;; the names of the module
-[
-    ini = ini,
-    ini_read = ini_read,
-]
+;; the module is its table, with its other names
+set ini.ini_read = ini_read
+ini

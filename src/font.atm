@@ -10,12 +10,9 @@
 ;;
 ;; Justify: font.LEFT, font.RIGHT, font.CENTER, as FontEngine::JUSTIFY_*.
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
 
 val font = [
     LEFT = 0, RIGHT = 1, CENTER = 2,
@@ -128,8 +125,6 @@ func font.height (id) {
     font_style(id).height
 }
 
-;; the names of the module
-[
-    font = font,
-    font_style = font_style,
-]
+;; the module is its table, with its other names
+set font.font_style = font_style
+font

@@ -6,12 +6,9 @@
 ;;      cursor.set(k)       "normal", "interact", "talk", or "attack"
 ;;      cursor.draw()       at the mouse
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
 
 val cursor = [
     img = [],           ;; kind (with "lowhp_" for low life) -> [image, ox, oy]
@@ -61,7 +58,5 @@ func cursor.draw () {
     }
 }
 
-;; the names of the module
-[
-    cursor = cursor,
-]
+;; the module is its table
+cursor
