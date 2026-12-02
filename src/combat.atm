@@ -470,7 +470,7 @@ func take_hit (t, hz, src) {
 }
 
 ;; HazardManager::logic, once per frame after the enemies
-func hazards_logic (ens, hero) {
+func hazards_logic (ens, hp) {
     val l = combat.list
     ;; the expired ones go
     var i = #l
@@ -542,7 +542,7 @@ func hazards_logic (ens, hero) {
                 }
             }
             if hz.source != "hero" {
-                val h = hero
+                val h = hp
                 if (h.hp > 0) && hz.active && (fl.dist(hz.x, hz.y, h.x, h.y) < hz.power.radius) && X.nin(0, hz.hit) {
                     set hz.hit@+ = 0
                     if take_hit(h, hz, m_base.ref_get(hz.src)) && !hz.power.multitarget {

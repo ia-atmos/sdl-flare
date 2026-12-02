@@ -46,10 +46,10 @@ val ENCOUNTER_DIST = `:number.float (double)(sqrtf(powf((float)((int)a_dbl($ENCO
 
 ;; StatBlock::getAIPower: the powers of a type that pass their chance and
 ;; cooldown, then one of them
-func ai_power (e, type) {
+func ai_power (e, kind) {
     val ok = []
     loop _, p in e.powers {
-        if p.type == type {
+        if p.type == kind {
             if percent_f(p.chance) && timer_end(p.cd) {
                 set ok@+ = p
             }
@@ -532,8 +532,8 @@ task EDead (e, crit) {
 }
 
 ;; the action of a decision: [act = "stance" | "power", power]
-func ai_act (e, next) {
-    match next.act {
+func ai_act (e, step) {
+    match step.act {
         "power" => EPower
         "hit" => EHit
         "dead" => EDead
@@ -592,14 +592,14 @@ task Enemy (st, me) {
     }
 
     spawn {
-        var next = [act = me.state || "stance"]
+        var step = [act = me.state || "stance"]
         loop {
             set e.next = nil
-            val act = ai_act(e, next)
-            set next = ifs {
-                next.act == "power" => (await act(e, next.power))
-                next.act == "critdead" => (await act(e, true))
-                next.act == "dead" => (await act(e, false))
+            val act = ai_act(e, step)
+            set step = ifs {
+                step.act == "power" => (await act(e, step.power))
+                step.act == "critdead" => (await act(e, true))
+                step.act == "dead" => (await act(e, false))
                 else => (await act(e))
             }
         }

@@ -118,9 +118,9 @@ func play.bounds (e) {
 ;; GameStatePlay::checkEnemyFocus, with the mouse: the enemy of the last
 ;; hit of a hazard, or the alive enemy under the mouse nearest to its center
 func play.focus (h, ens) {
-    var enemy = nil
+    var found = nil
     if combat.last_enemy {
-        set enemy = m_base.ref_get(combat.last_enemy)
+        set found = m_base.ref_get(combat.last_enemy)
         set combat.last_enemy = nil
     } else {
         val mx, my = fl.mouse()
@@ -133,16 +133,16 @@ func play.focus (h, ens) {
                     val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
                     if (best == nil) || (d < best) {
                         set best = d
-                        set enemy = e
+                        set found = e
                     }
                 }
             }
         }
-        if enemy {
+        if found {
             cursor.set("attack")
         }
     }
-    enemy
+    found
 }
 
 ;; EntityManager::entityFocus, not only the alive: the entity under the
@@ -150,7 +150,7 @@ func play.focus (h, ens) {
 func play.focus_dead (ens) {
     val mx, my = fl.mouse()
     var best = nil
-    var enemy = nil
+    var found = nil
     loop _, t in ens {
         val e = t.pub
         val gone = e.corpse && timer_end(e.corpse_timer)
@@ -160,12 +160,12 @@ func play.focus_dead (ens) {
                 val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
                 if (best == nil) || (d < best) {
                     set best = d
-                    set enemy = e
+                    set found = e
                 }
             }
         }
     }
-    enemy
+    found
 }
 
 ;; MenuActionBar::checkAction, for the main buttons of the mouse: the power
@@ -226,26 +226,6 @@ func play_spawn_request (sp) {
     if play.world {
         vector.insert(play.world.spawns, sp)
     }
-}
-
-;; the source of a hazard, by its id: the hero, an enemy, or the StatBlock
-;; of an event (the hazards are kept by the module, which may not hold the
-;; entities of a map)
-func combat_src (hz, ens, hero) {
-    if hz.src_id == 0 {
-        return hero
-    }
-    loop _, t in ens {
-        if t.pub.id == hz.src_id {
-            return t.pub
-        }
-    }
-    loop _, ev in play.events {
-        if ev.stats && (ev.stats.id == hz.src_id) {
-            return ev.stats
-        }
-    }
-    nil
 }
 
 ;; Entity::addRenders, the effects: each animation not completed, at
@@ -530,9 +510,9 @@ task Play (path, pos, class) {
     pin h = spawn Hero(st, pos || [0, 0])
 
     spawn {
-        var next = [map = path, pos = pos]
+        var dest = [map = path, pos = pos]
         loop {
-            set next = await MapRun(next.map, next.pos, h)
+            set dest = await MapRun(dest.map, dest.pos, h)
         }
     }
 
@@ -571,7 +551,6 @@ set _G.play_check_events = play_check_events
     play = play,
     play_id = play_id,
     play_spawn_request = play_spawn_request,
-    combat_src = combat_src,
     play_draw_fx = play_draw_fx,
     play_check_events = play_check_events,
     play_world = play_world,

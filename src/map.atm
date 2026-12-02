@@ -49,11 +49,11 @@ func map.tileset (path) {
                     ;; index, then x, y, duration for each frame
                     val l = parse.list(v)
                     val idx = parse.int(l@0)
-                    var k = 1
+                    var j = 1
                     loop {
-                        while (l@k != nil) && (l@k != "")
-                        fl.tset_anim(idx, parse.int(l@k), parse.int(l@(k+1)), parse.duration(l@(k+2) || ""))
-                        set k += 3
+                        while (l@j != nil) && (l@j != "")
+                        fl.tset_anim(idx, parse.int(l@j), parse.int(l@(j+1)), parse.duration(l@(j+2) || ""))
+                        set j += 3
                     }
                 }
             }

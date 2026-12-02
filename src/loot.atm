@@ -46,9 +46,9 @@ func loot_add (id, q, x, y) {
     loop {
         while i > 0
         set i -= 1
-        val g = loot.ground@i
-        if (g.id == id) && (g.x == ax) && (g.y == ay) {
-            set g.q = g.q + q
+        val old = loot.ground@i
+        if (old.id == id) && (old.x == ax) && (old.y == ay) {
+            set old.q = old.q + q
             return nil
         }
     }
