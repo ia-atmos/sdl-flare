@@ -14,6 +14,7 @@ val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
+val ctext = import "ctext.atm"
 val anim = import "anim.atm"
 val power = import "power.atm"
 val loot = import "loot.atm"
@@ -174,11 +175,20 @@ func effect.logic (e, pool, t) {
 ;; the damage of the effects in StatBlock::logic, after the regeneration
 func effect.damage (e) {
     if e.hp > 0 {
+        var total = 0.0
         if e.dot > 0 {
-            effect.take(e, base.resource_round(e.dot))
+            val d = base.resource_round(e.dot)
+            effect.take(e, d)
+            set total = fl.f32(total + d)
         }
         if e.dot_percent > 0 {
-            effect.take(e, base.resource_round(fl.f32(fl.f32(e.hp_max * e.dot_percent) / 100)))
+            val d = base.resource_round(fl.f32(fl.f32(e.hp_max * e.dot_percent) / 100))
+            effect.take(e, d)
+            set total = fl.f32(total + d)
+        }
+        ;; the combat text of the damage over time, its sum
+        if (e.dot > 0) || (e.dot_percent > 0) {
+            ctext.add_num(total, e.x, e.y, "takedmg")
         }
     }
 }

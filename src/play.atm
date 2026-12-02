@@ -479,7 +479,7 @@ task Play (path, pos, class) {
                     val a = anim.get(ls, hp.cur.a.name)
                     val g = anim.gfx(a, hp.cur.sub, hp.dir)
                     if g {
-                        fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, hp.x, hp.y, k + 1, true)
+                        fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, hp.x, hp.y, k + 1, hp.hp > 0)
                     }
                 }
             }

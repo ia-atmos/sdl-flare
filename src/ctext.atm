@@ -1,7 +1,8 @@
 ;; The combat text (CombatText): numbers and words that float up from an
-;; entity for a second, over the HUD (engine/combat_text.txt: none in the
-;; data, so its defaults).
+;; entity for a second, over the HUD, and fade out at their end
+;; (engine/combat_text.txt, of the mod default).
 ;;
+;;      ctext.init()                    engine/combat_text.txt
 ;;      ctext.add(s, x, y, kind)        addString: a text at a map position
 ;;      ctext.add_num(n, x, y, kind)    addFloat: a number, summed with the
 ;;                                      one of the same kind and place just
@@ -14,6 +15,8 @@
 
 val fl = import "../engine/engine.atm"
 val font = import "font.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
 
 val ctext = [
     items = [],         ;; [x, y, off, text, life, kind, num, val, bx, by, bw, bh]
@@ -23,6 +26,23 @@ val ctext = [
     fade = 0,
     font = "font_regular",
 ]
+
+;; CombatText(): engine/combat_text.txt
+func ctext.init () {
+    loop _, s in ini.load("engine/combat_text.txt") || [] {
+        loop _, kv in s.keys {
+            val v = kv@1
+            match kv@0 {
+                "duration" => { set ctext.dur = parse.duration(v) }
+                "speed" => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
+                "offset" => { set ctext.offset = parse.int(v) }
+                "fade_duration" => { set ctext.fade = parse.duration(v) }
+                "font" => { set ctext.font = v }
+            }
+        }
+    }
+    set ctext.fade = math.min(ctext.fade, ctext.dur)
+}
 
 func ctext.add (s, x, y, kind) {
     loop _, it in ctext.items {

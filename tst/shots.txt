@@ -14,3 +14,9 @@ shield-cave_goblins 60
 shield-cave_goblins 239
 pickup-averguard_academy 399
 chest-ancient_temple 199
+shield-hit-cave_goblins 104
+shield-hit-cave_goblins 250
+shield-hit-cave_goblins 350
+shield-cave_goblins 120
+pickup-averguard_academy 200
+respawn-ice_hall 300
