@@ -194,9 +194,10 @@ func play.new_map_draws (x, y, no_enemy) {
 ;; Entity::addRenders, the effects: each animation not completed, at
 ;; the entity, in direction 0, above (prio `above`) or below it (prio 0)
 func play.draw_fx (e, above) {
-    loop _, v in e.fx_live || [] {
-        if !effect.anim_completed(v.cur) {
-            val g = anim.gfx(v.cur.a, v.cur.sub, 0)
+    loop _, t in e.fx || [] {
+        val v = t.pub
+        if v.anim && !effect.anim_completed(v.anim) {
+            val g = anim.gfx(v.anim.a, v.anim.sub, 0)
             if g {
                 fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, if v.above => above => 0, false)
             }

@@ -560,7 +560,8 @@ task Enemy (st, me) {
     loop _, l in st.loot {
         loot.parse(l, e.loot)
     }
-    val fx = tasks()
+    pin fx = tasks()
+    set :out pub.fx = fx            ;; its effects, in order (EffectManager)
     loop _, p in st.powers {
         set e.powers@+ = [type = p.type, id = p.id, chance = p.chance, cd = base.timer(0)]
     }

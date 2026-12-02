@@ -356,14 +356,14 @@ func hud.logic (h) {
         }
     }
     val list = []
-    loop _, f in h.fx_icons || [] {
+    loop _, t in h.fx || [] {
+        val f = t.pub
         if !gone@(f.type) && !gone@(f.id) {
             set list@+ = f
         }
     }
     loop _, r in h.fx_add || [] {
-        set list@+ = [icon = r.icon, type = r.type, cur = r.dur, dur = r.dur,
-                      shield = if r.type == "shield" => [m = r.m, max = r.m] => nil]
+        set list@+ = [icon = r.icon, type = r.type, cur = r.dur, dur = r.dur, m = r.m, max = r.m]
     }
     loop _, f in list {
         if f.icon != -1 {
@@ -371,7 +371,7 @@ func hud.logic (h) {
             val x = hud.fx_pos@0 + ((n % per) * hud.icon)
             val y = hud.fx_pos@1 + ((n // per) * hud.icon)
             val oy = ifs {
-                f.type == "shield" => math.floor(fl.f32(fl.f32(hud.icon * f.shield.m) / f.shield.max))
+                f.type == "shield" => math.floor(fl.f32(fl.f32(hud.icon * f.m) / f.max))
                 f.type == "heal" => hud.icon
                 f.dur > 0 => (hud.icon * f.cur) // f.dur
                 else => hud.icon
