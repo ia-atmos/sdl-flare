@@ -262,19 +262,9 @@ func enemy.stats (path) {
     st
 }
 
-;; An enemy in a map, standing (EntityBehavior comes next).
-task Enemy (st, me) {
-    set pub = [
-        name = st.name, x = fl.f32(me.x), y = fl.f32(me.y), dir = me.dir,
-        hp = st.hp, speed = st.speed, state = 0,
-    ]
-    await false
-}
-
 ;; the names of the module
 [
     enemy = enemy,
     enemy_random = enemy_random,
     enemy_place_one = enemy_place_one,
-    Enemy = Enemy,
 ]

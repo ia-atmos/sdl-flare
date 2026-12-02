@@ -6,16 +6,15 @@
 # Environment:
 #   ATMOS        the compiler, ia-atmos/lang (default: ../lang/atmos,
 #                ../ceu-atmos/atmos, its former name, or `atmos`)
-#   ATMOS_ASAN=1 builds with the address sanitizer
+#   FLARE_DEBUG  the --debug of the compiler (asan, syms, pin), if any
 #   FLARE_DATA   the directory with the folder `mods` of the original
 #                (default: ../flare-orig/data, made by tools/bench/setup.sh)
 #   ENV_SDL      the checkout of ia-atmos/env-sdl, at the commit of
 #                env-sdl.txt (default: ../env-sdl, as main.cfg)
 #
-# A program with a .cfg beside it (main.atm: main.cfg) takes its
-# environment from it; the others (the tests, the tools) are given
-# --env=$ENV_SDL/. The normal run of the game needs none of this:
-# `atmos main`.
+# Every program has a .cfg beside it (main.cfg, tst/*.cfg, tools/*.cfg)
+# with its environment and its build. The normal run of the game needs
+# none of this script: `atmos main`.
 #
 # The test variables of the patched original are converted to those of
 # env-sdl: FLARE_FRAMES, FLARE_SHOT, FLARE_INPUT (tools/env-input.sh), and
@@ -63,12 +62,7 @@ fi
 FILE=${1:-main.atm}
 [ $# -gt 0 ] && shift
 
-# a program with no .cfg: the environment, as main.cfg
-ENVOPT="--env=$ENV_SDL/"
-[ -f "$ROOT/${FILE%.atm}.cfg" ] && ENVOPT=""
-export ATMOS_CFLAGS="${ATMOS_CFLAGS:--O2} -I$ROOT"
-
-cd "$ROOT" && "$ATMOS" $ENVOPT "$FILE" "$@"
+cd "$ROOT" && "$ATMOS" ${FLARE_DEBUG:+--debug=$FLARE_DEBUG} "$FILE" "$@"
 RET=$?
 [ -n "$TMPIN" ] && rm -f "$TMPIN" "$TMPIN.keys" "$TMPIN.mouse"
 exit $RET

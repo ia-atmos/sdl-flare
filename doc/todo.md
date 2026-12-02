@@ -154,4 +154,4 @@ where they come from.
 ## Open
 
 - (Closed) The leak of 132 KB at the end of the game is gone: no leak
-  under `ATMOS_ASAN=1` on `fight` and `maps` (2026-11-20).
+  with the address sanitizer (`ASAN=1 tst/run.sh`) on `fight` and `maps` (2026-11-20).

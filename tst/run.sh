@@ -26,7 +26,7 @@ OUT=$ROOT/out
 mkdir -p "$OUT" tst/golden
 FAIL=0
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
-[ -n "$ASAN" ] && export ATMOS_ASAN=1 ATMOS_CFLAGS="-O1 -g"
+[ -n "$ASAN" ] && export FLARE_DEBUG=asan,syms
 DATA=${FLARE_DATA:-$ROOT/../flare-orig/data}
 
 check () {     # name, file
