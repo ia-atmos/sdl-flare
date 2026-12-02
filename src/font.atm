@@ -76,7 +76,7 @@ func font.init () {
     }
 }
 
-func font_style (id) {
+func font.style (id) {
     font.styles@id || font.styles@(font.first)
 }
 
@@ -85,12 +85,12 @@ func font.color (name) {
 }
 
 func font.text (id, s, x, y, justify, color) {
-    val st = font_style(id)
+    val st = font.style(id)
     fl.text(st.img, s, x, y, color, justify, st.blend)
 }
 
 func font.shadowed (id, s, x, y, justify, color) {
-    val st = font_style(id)
+    val st = font.style(id)
     fl.text(st.img, s, x + st.shadow@0, y + st.shadow@1, 0x000000, justify, st.blend)
     fl.text(st.img, s, x, y, color, justify, st.blend)
 }
@@ -101,7 +101,7 @@ func font.label (id, s, x, y, justify, valign, color, alpha) {
     if s == "" {
         return nil
     }
-    val st = font_style(id)
+    val st = font.style(id)
     val w = fl.text_width(st.img, s)
     val h = fl.label_height(st.img, s)
     val bx = ifs {
@@ -118,13 +118,12 @@ func font.label (id, s, x, y, justify, valign, color, alpha) {
 }
 
 func font.width (id, s) {
-    fl.text_width(font_style(id).img, s)
+    fl.text_width(font.style(id).img, s)
 }
 
 func font.height (id) {
-    font_style(id).height
+    font.style(id).height
 }
 
 ;; the module is its table, with its other names
-set font.font_style = font_style
 font

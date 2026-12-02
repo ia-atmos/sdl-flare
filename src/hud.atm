@@ -536,7 +536,7 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
                 set inter = true
             }
         }
-        if tele && inter && event.event_active(ev, h) {
+        if tele && inter && event.active(ev, h) {
             loop j in (ev.loc@0, ev.loc@0 + ev.loc@2 - 1) {
                 loop k in (ev.loc@1, ev.loc@1 + ev.loc@3 - 1) {
                     if fl.dist(h.x, h.y, j, k) <= m.radius {

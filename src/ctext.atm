@@ -54,7 +54,7 @@ func ctext.add_num (n, x, y, kind) {
 func ctext_place (it, cx, cy) {
     val sx, sy = fl.map2scr(it.x, it.y, cx, cy)
     val py = sy - math.floor(it.off)
-    val st = font.font_style(ctext.font)
+    val st = font.style(ctext.font)
     set it.bw = fl.text_width(st.img, it.text)
     set it.bh = fl.label_height(st.img, it.text)
     set it.bx = sx - (it.bw // 2)
@@ -103,7 +103,7 @@ func ctext.draw () {
     if os.getenv("FLARE_NOHUD") {
         return nil
     }
-    val st = font.font_style(ctext.font)
+    val st = font.style(ctext.font)
     loop _, it in ctext.items {
         if it.life > 0 {
             val a = if it.life < ctext.fade => math.floor(fl.f32(fl.f32(it.life / ctext.fade) * 255)) => 255

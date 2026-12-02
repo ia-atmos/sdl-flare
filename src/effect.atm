@@ -43,7 +43,7 @@ func effect.init () {
 }
 
 ;; the stat that resists an effect type, if any
-func effect_resist (kind, m) {
+func effect.resist (kind, m) {
     match kind {
         "damage" => "resist_damage_over_time"
         "damage_percent" => "resist_damage_over_time"
@@ -59,7 +59,7 @@ func effect.add (t, id, d, m) {
     ;; an effect with no definition: the defaults, kept by the module
     set effect.defs@id = effect.defs@id || [id = id, type = id, can_stack = true]
     val def = effect.defs@id
-    val r = effect_resist(def.type, m)
+    val r = effect.resist(def.type, m)
     if r && base.percent_f(base.stat(t, r)) {
         return false
     }
@@ -158,7 +158,7 @@ task Effect (e, fx) {
 }
 
 ;; EffectManager::damageShields: the damage that the shields do not take
-func effect_shields (e, dmg) {
+func effect.shields (e, dmg) {
     var over = dmg
     loop _, s in e.shields || [] {
         if s.max > 0 {
@@ -210,17 +210,17 @@ func effect.logic (e, pool, t) {
 func effect.damage (e) {
     if e.hp > 0 {
         if e.dot > 0 {
-            effect_take(e, base.resource_round(e.dot))
+            effect.take(e, base.resource_round(e.dot))
         }
         if e.dot_percent > 0 {
-            effect_take(e, base.resource_round(fl.f32(fl.f32(e.hp_max * e.dot_percent) / 100)))
+            effect.take(e, base.resource_round(fl.f32(fl.f32(e.hp_max * e.dot_percent) / 100)))
         }
     }
 }
 
 ;; StatBlock::takeDamage of an effect
-func effect_take (e, d) {
-    set e.hp = fl.f32(e.hp - effect_shields(e, d))
+func effect.take (e, d) {
+    set e.hp = fl.f32(e.hp - effect.shields(e, d))
     if e.hp <= 0 {
         set e.hp = 0.0
         set e.state = power.STATE.DEAD
@@ -233,9 +233,6 @@ func effect_take (e, d) {
 }
 
 ;; the module is its table, with its other names
-set effect.effect_resist = effect_resist
 set effect.Effect = Effect
-set effect.effect_shields = effect_shields
 set effect.anim_completed = anim_completed
-set effect.effect_take = effect_take
 effect

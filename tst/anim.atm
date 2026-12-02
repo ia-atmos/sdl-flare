@@ -19,7 +19,7 @@ loop _, n in names {
     print(n, a.type, a.frames, #a.sub, a.total, X.tostring(a.active), a.active_sub, a.default_active)
 }
 X.print(z.anims.stance.sub)
-X.print(anim.anim_sub(3, 10), anim.anim_sub(4, 6))
+X.print(anim.sub(3, 10), anim.sub(4, 6))
 X.print(anim.gfx(z.anims.stance, 0, 0), anim.gfx(z.anims.run, 5, 3))
 print("cached", anim.load("animations/enemies/zombie.txt") == z)
 

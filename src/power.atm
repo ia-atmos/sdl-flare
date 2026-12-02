@@ -20,7 +20,7 @@ val power = [
     all = [],       ;; id -> power
 ]
 
-func power_new (id) {
+func power.new (id) {
     :Power [
         id = id, type = nil, name = "", new_state = nil, attack_anim = "",
         face = false, beacon = false, passive = false, meta_power = false,
@@ -57,7 +57,7 @@ func power.init () {
                     if power.all@id {
                         set clear_post = true
                     } else {
-                        set power.all@id = power_new(id)
+                        set power.all@id = power.new(id)
                     }
                     set p = power.all@id
                 }
@@ -165,5 +165,4 @@ func power.get (id) {
 
 ;; the module is its table, with its other names
 set power.STATE = STATE
-set power.power_new = power_new
 power

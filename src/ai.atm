@@ -377,7 +377,7 @@ func ai_check_move (e, hero_st) {
 ;; StatBlock::removeSummons, recursively
 func ai_remove_summons (e) {
     loop _, s in e.summons || [] {
-        effect.effect_take(s, s.hp_max)
+        effect.take(s, s.hp_max)
         ai_remove_summons(s)
     }
     set e.summons = []

@@ -128,7 +128,7 @@ func hero.stats (class) {
         }
     }
     set st.primary = X.copy(primary)
-    ;; the stats of the class, before the items (see hero_apply_equipment)
+    ;; the stats of the class, before the items (see hero.apply_equipment)
     set st.class_base = X.copy(stats)
     set st.hp = stats.hp || 0
     set st.mp = stats.mp || 0
@@ -197,7 +197,7 @@ func hero_load_layers (h) {
 
 ;; ItemManager::requirementsMet, for the primary stats (no item gives
 ;; primary stats in the alpha demo)
-func hero_meets (h, it) {
+func hero.meets (h, it) {
     var ok = true
     loop k, v in it.requires {
         if (h.primary@k || 0) < v {
@@ -209,10 +209,10 @@ func hero_meets (h, it) {
 
 ;; MenuInventory::getEquipSlotFromItem, with only empty slots: the first
 ;; slot of the type of the item, or -1
-func hero_equip_slot (h, id) {
+func hero.equip_slot (h, id) {
     val it = item.get(id)
     var slot = -1
-    if it && hero_meets(h, it) {
+    if it && hero.meets(h, it) {
         loop i, t in hero.slots {
             if (slot == -1) && (t == it.type) && (h.equip@i == nil) {
                 set slot = i
@@ -224,7 +224,7 @@ func hero_equip_slot (h, id) {
 
 ;; MenuInventory::applyEquipment (applyItemStats): the stats of the class,
 ;; plus the damage, the absorption, and the bonuses of the items equipped
-func hero_apply_equipment (h) {
+func hero.apply_equipment (h) {
     loop k, v in h.class_base {
         set h.base@k = v
     }
@@ -258,7 +258,7 @@ func hero.pickup (h, id, q) {
     if id == loot.currency {
         set h.currency = h.currency + q
     } else {
-        val slot = hero_equip_slot(h, id)
+        val slot = hero.equip_slot(h, id)
         if slot >= 0 {
             set h.equip@slot = [id = id, q = q]
             set h.equip_changed = true
@@ -287,7 +287,7 @@ func hero.load_steps (id) {
 }
 
 ;; Avatar::pressing_move, with the keyboard (mouse_move is off)
-func hero_pressing_move (h) {
+func hero.pressing_move (h) {
     if h.camera_lock {
         false
     } else {
@@ -296,7 +296,7 @@ func hero_pressing_move (h) {
 }
 
 ;; the direction of the keys (Avatar::set_direction), or nil
-func hero_key_dir () {
+func hero.key_dir () {
     var up, down, left, right = fl.pressed(fl.Input.UP), fl.pressed(fl.Input.DOWN), fl.pressed(fl.Input.LEFT), fl.pressed(fl.Input.RIGHT)
     if !up && !down && !left && !right {
         set up, down, left, right = fl.pressed(fl.Input.AIM_UP), fl.pressed(fl.Input.AIM_DOWN), fl.pressed(fl.Input.AIM_LEFT), fl.pressed(fl.Input.AIM_RIGHT)
@@ -315,7 +315,7 @@ func hero_key_dir () {
 }
 
 ;; Entity::move: the hero moves in its direction; false at an obstacle
-func hero_move (h) {
+func hero.move (h) {
     val ok, x, y = fl.move(h.x, h.y, h.dir, h.speed, 100, fl.MOVE.NORMAL, true)
     set h.x = x
     set h.y = y
@@ -323,7 +323,7 @@ func hero_move (h) {
 }
 
 ;; Entity::setAnimation: a new cursor if the name changes
-func hero_anim (h, name) {
+func hero.anim (h, name) {
     if h.cur.a.name != name {
         set h.cur = anim.cursor(anim.get(h.anims, name))
     }
@@ -341,16 +341,16 @@ task Turning (h) {
         ;; when the move keys are not pressed
         loop i in 6 {
             await :hero.prologue
-            until !hero_pressing_move(h)
+            until !hero.pressing_move(h)
         }
         set pub = true
     }
 }
 
 ;; Avatar::set_direction
-func hero_turn (h, turning) {
+func hero.turn (h, turning) {
     if !h.camera_lock && turning.pub {
-        val d = hero_key_dir()
+        val d = hero.key_dir()
         if (d != nil) && (d != h.dir) {
             set h.dir = d
             emit @(h.task) :hero.turned
@@ -366,9 +366,9 @@ task Stance (h, turning) {
         if h.next {
             break h.next.act
         }
-        hero_anim(h, "stance")
-        hero_turn(h, turning)
-        until hero_pressing_move(h) && hero_move(h), Move
+        hero.anim(h, "stance")
+        hero.turn(h, turning)
+        until hero.pressing_move(h) && hero.move(h), Move
     }
 }
 
@@ -380,16 +380,16 @@ task Move (h, turning) {
         if h.next {
             break h.next.act
         }
-        hero_anim(h, "run")
+        hero.anim(h, "run")
         if #hero.steps > 0 {
             val i = fl.rand() % #hero.steps
             if anim.is_first(h.cur) || anim.is_active(h.cur) {
                 fl.play(hero.steps@i)
             }
         }
-        hero_turn(h, turning)
-        until !hero_pressing_move(h), Stance
-        until !hero_move(h), Stance
+        hero.turn(h, turning)
+        until !hero.pressing_move(h), Stance
+        until !hero.move(h), Stance
         until h.cur.a.name != "run", Stance
     }
 }
@@ -404,7 +404,7 @@ task HPower (h, turning) {
     set h.next = nil
     val pw = power.get(id)
     loop {
-        hero_anim(h, pw.attack_anim)
+        hero.anim(h, pw.attack_anim)
         ;; Avatar::logic: the cursor of attack while the hero attacks
         if !pw.buff && !pw.buff_teleport && (pw.type != "transform") && (pw.type != "block") &&
            !((pw.starting_pos == "source") && (pw.speed == 0)) {
@@ -448,7 +448,7 @@ task HHit (h, turning) {
     set h.state = power.STATE.HIT
     set h.next = nil
     loop {
-        hero_anim(h, "hit")
+        hero.anim(h, "hit")
         until (anim.played(h.cur) >= 1) || (h.cur.a.name != "hit"), Stance
         await :hero.step
         if h.next {
@@ -463,7 +463,7 @@ task HDead (h, turning) {
     set h.state = power.STATE.DEAD
     set h.next = nil
     loop {
-        hero_anim(h, "die")
+        hero.anim(h, "die")
         if !h.corpse && anim.is_first(h.cur) && (anim.played(h.cur) < 1) {
             ;; the death: the effects end, the power cooldowns end, the
             ;; death penalty is raised (MenuInventory::logic), MAIN1 is
@@ -521,12 +521,12 @@ task Hero (st, pos) {
     ;; SaveLoad::loadClass: the equipment of the class, each in the first
     ;; empty slot of its type, then applied
     loop _, id in hero.equipment {
-        val slot = hero_equip_slot(h, id)
+        val slot = hero.equip_slot(h, id)
         if slot >= 0 {
             set h.equip@slot = [id = id, q = 1]
         }
     }
-    hero_apply_equipment(h)
+    hero.apply_equipment(h)
     hero_load_layers(h)
     set h.cur = anim.cursor(anim.get(h.anims, "stance"))
     ;; Entity::loadAnimations: the cooldown of a hit is the duration of
@@ -634,15 +634,7 @@ set _G.HDead = HDead
 
 ;; the module is its table, with its other names
 set hero.hero_load_layers = hero_load_layers
-set hero.hero_meets = hero_meets
-set hero.hero_equip_slot = hero_equip_slot
-set hero.hero_apply_equipment = hero_apply_equipment
-set hero.hero_pressing_move = hero_pressing_move
-set hero.hero_key_dir = hero_key_dir
-set hero.hero_move = hero_move
-set hero.hero_anim = hero_anim
 set hero.Turning = Turning
-set hero.hero_turn = hero_turn
 set hero.Stance = Stance
 set hero.Move = Move
 set hero.HPower = HPower
