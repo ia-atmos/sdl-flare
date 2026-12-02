@@ -14,6 +14,8 @@
 #   - map: maps drawn, with their animated tiles (tst/map.atm);
 #   - runs: the game on the scripted runs of tst/runs.txt, whose traces
 #     must be those of the original (tools/compare.sh);
+#   - shots: the whole screen at the frames of tst/shots.txt, identical
+#     to the original's (tools/compare-shot.sh);
 #   - data: every text file of alpha_demo and fantasycore, and of
 #     empyrean_campaign and fantasycore, read as the original reads them,
 #     and every animation file loaded (the dumps are compared by their
@@ -82,6 +84,17 @@ check map "$OUT/map.out"
 # of the original
 tools/compare.sh $(grep -v '^#' tst/runs.txt) > "$OUT/runs.out" 2>&1
 check runs "$OUT/runs.out"
+
+# shots: the whole screen of the port at the frames of tst/shots.txt,
+# identical to the original's when they were listed
+: > "$OUT/shots.out"
+grep -v '^#' tst/shots.txt | while read n f; do
+	ENV=$(sed -n '1s/^# env: //p' "tst/orig/$n.in" | tr ' ' '\n' | grep -v '^FLARE_FRAMES=')
+	env FLARE_MUTE=1 FLARE_SEED=1 $ENV FLARE_INPUT="tst/orig/$n.in" FLARE_FRAMES=$((f+1)) \
+		FLARE_SHOT=$f:"$OUT/shot.bmp" ./run.sh main.atm > /dev/null 2>&1
+	echo "$n $f $(tools/shot-md5.py "$OUT/shot.bmp")" >> "$OUT/shots.out"
+done
+check shots "$OUT/shots.out"
 
 # data
 for mods in fantasycore,alpha_demo fantasycore,empyrean_campaign; do

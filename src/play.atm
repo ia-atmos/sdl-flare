@@ -264,6 +264,7 @@ task MapRun (path, pos, h) {
     ;; EntityManager::handleNewMap: its Map_Enemy, the enemies, the neighbor
     fl.rand()
     pin es = tasks()            ;; the enemies, in order (EntityManager)
+    set :out hud.ens = es
     set :out hud.es = es
     loop _, me in placed {
         spawn @es ai.Enemy(enemy.stats(me.type), me)
