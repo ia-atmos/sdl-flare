@@ -527,7 +527,7 @@ task Play (path, pos, class) {
     ;; frame 0: the hidden draw of the frame, then the map
     await :frame
     fl.rand()
-    val h = spawn Hero(st, pos || [0, 0])
+    pin h = spawn Hero(st, pos || [0, 0])
 
     spawn {
         var next = [map = path, pos = pos]
