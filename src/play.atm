@@ -24,16 +24,14 @@ val enemy = import "enemy.atm"
 val ai = import "ai.atm"
 val combat = import "combat.atm"
 val event = import "event.atm"
+val world = import "world.atm"
 val npc = import "npc.atm"
 val hud = import "hud.atm"
 
 val play = [
     first_load = true,  ;; GameStatePlay::is_first_map_load
-    world = nil,        ;; the world of the current map (see play_world)
-    events = [],        ;; the events of the current map
     seen = nil,         ;; what the trace saw in the last frame: the hero
     seen_es = [],       ;; and the enemies, by id
-    next_id = 1,        ;; the next id of the trace in this map
 ]
 
 func play.f (x) {
@@ -61,7 +59,7 @@ func play.trace (h, es) {
         ;; the enemies, in order, as the entities of EntityManager
         loop i, e in es {
             val p = e.pub
-            val id = play.id(p)
+            val id = world.id(p)
             val s2 = play.seen_es@id
             if s2 == nil {
                 fl.trace("spawn " ++ id ++ " " ++ p.name ++ " " ++ p.state ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y) ++ " " ++ play.f(p.hp))
@@ -193,24 +191,6 @@ func play.new_map_draws (x, y, no_enemy) {
     }
 }
 
-;; A new game in a map, at a position (or at the hero of the map).
-;; the id of an entity or a StatBlock of an event in the trace: the next one
-;; when it is seen for the first time in a map, as bench::id of the patch
-func play.id (p) {
-    if p.id == nil {
-        set p.id = play.next_id
-        set play.next_id = play.next_id + 1
-    }
-    p.id
-}
-
-;; a spawn to the queue of the next handleSpawn (PowerManager::map_enemies)
-func play.spawn_request (sp) {
-    if play.world {
-        vector.insert(play.world.spawns, sp)
-    }
-}
-
 ;; Entity::addRenders, the effects: each animation not completed, at
 ;; the entity, in direction 0, above (prio `above`) or below it (prio 0)
 func play.draw_fx (e, above) {
@@ -222,19 +202,6 @@ func play.draw_fx (e, above) {
             }
         }
     }
-}
-
-;; MapRenderer::checkEvents at the hero, from the frame of the hero
-func play.check_events (h) {
-    if play.world {
-        event.check(play.events, h.x, h.y, play.world, h)
-    }
-}
-
-;; The world of a map: what its events and its entities request in a frame
-func play_world () {
-    [teleport = nil, spawns = [], delayed = [],
-     skip_delay = false, cleared = false]
 }
 
 ;; EntityManager::handleSpawn: the entities requested in this frame, in
@@ -276,7 +243,7 @@ task MapRun (path, pos, h) {
         hud.log_add("Game saved.", false)
     }
     hud.log_check(hp)
-    set play.next_id = 1
+    set world.next_id = 1
     val p = pos || m.hero
     set hp.x, hp.y = fl.f32(p@0), fl.f32(p@1)
     ;; GameStatePlay::checkTeleport: the map and place of respawn
@@ -285,14 +252,14 @@ task MapRun (path, pos, h) {
     set hp.camera_lock = true
     fl.cam_warp(hp.x, hp.y)
     ;; Map::load: the events, with a StatBlock for those with a power
-    set play.world = play_world()
-    val w = play.world
-    set play.events = event.load(m)
-    set hud.events = play.events
+    set world.cur = world.new()
+    val w = world.cur
+    set world.events = event.load(m)
+    set hud.events = world.events
     ;; MapRenderer::load: the groups of enemies
     val placed = enemy.place(enemy.groups(m))
     ;; the events on load
-    event.on_load(play.events, w, hp)
+    event.on_load(world.events, w, hp)
     ;; EntityManager::handleNewMap: its Map_Enemy, the enemies, the neighbor
     fl.rand()
     pin es = tasks()            ;; the enemies, in order (EntityManager)
@@ -313,7 +280,7 @@ task MapRun (path, pos, h) {
     fl.col_block(hp.x, hp.y, false)
 
     ;; the rest of the frame of the load
-    event.logic(play.events, w, hp)
+    event.logic(world.events, w, hp)
     fl.tset_logic()
     fl.cam_logic()
     play.trace(hp, es)
@@ -420,7 +387,7 @@ task MapRun (path, pos, h) {
             }
         }
         if hp.hp > 0 {
-            event.hotspots(play.events, w, hp)
+            event.hotspots(world.events, w, hp)
         }
         ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
         val focus = play.focus(hp, es)
@@ -469,7 +436,7 @@ task MapRun (path, pos, h) {
                 set w.cleared = false
             }
         }
-        event.logic(play.events, w, hp)
+        event.logic(world.events, w, hp)
         fl.tset_logic()
         fl.cam_logic()
         play.trace(hp, es)
@@ -524,13 +491,8 @@ task Play (path, pos, class) {
     }
 }
 
-;; for the modules that come before this one and call them (cycles)
-set _G.play_id = play.id
-set _G.play_spawn_request = play.spawn_request
-set _G.play_check_events = play.check_events
 
 ;; the module is its table, with its other names
-set play.play_world = play_world
 set play.MapRun = MapRun
 set play.Play = Play
 play

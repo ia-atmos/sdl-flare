@@ -113,6 +113,21 @@ func ref_get (r) {
     if r && (r.pub != nil) => r.pub => r
 }
 
+
+;; StatBlock::getAIPower: the powers of a type that pass their chance and
+;; cooldown, then one of them
+func ai_power (e, kind) {
+    val ok = []
+    loop _, p in e.powers {
+        if p.type == kind {
+            if percent_f(p.chance) && timer_end(p.cd) {
+                set ok@+ = p
+            }
+        }
+    }
+    if #ok == 0 => nil => ok@(fl.rand() % #ok)
+}
+
 ;; the module is the table of its names
 [
     timer = timer,
@@ -127,6 +142,7 @@ func ref_get (r) {
     stat = stat,
     ref_set = ref_set,
     ref_get = ref_get,
+    ai_power = ai_power,
     resource_round = resource_round,
     list_dir = list_dir,
 ]
