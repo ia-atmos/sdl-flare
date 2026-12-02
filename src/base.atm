@@ -9,6 +9,11 @@
 ;;      list_dir(dir)
 
 ;; a Timer of the original: [cur, dur]
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+
 func timer (d) {
     [cur = 0, dur = d]
 }
@@ -92,3 +97,19 @@ func list_dir (dir) {
     }
     ret
 }
+
+;; the names of the module
+[
+    timer = timer,
+    timer_set = timer_set,
+    timer_tick = timer_tick,
+    timer_end = timer_end,
+    timer_begin = timer_begin,
+    timer_end_now = timer_end_now,
+    rand_between = rand_between,
+    percent_f = percent_f,
+    rand_between_f = rand_between_f,
+    stat = stat,
+    resource_round = resource_round,
+    list_dir = list_dir,
+]

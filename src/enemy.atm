@@ -7,6 +7,17 @@
 ;;                              MapRenderer::pushEnemyGroup, in order
 ;;      enemy.stats(path)       the stats of an enemy file, loaded once
 
+val m_engine = import "../engine/engine.atm"
+val MOVE, COLLIDE, fl = m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val rand_between, percent_f, list_dir = m_base.rand_between, m_base.percent_f, m_base.list_dir
+val m_loot = import "loot.atm"
+val loot = m_loot.loot
+
 val enemy = [
     all = [],           ;; [type, level, rarity] of each enemy file
     cats = [],          ;; category -> [[type, level, rarity], ...] of all
@@ -259,3 +270,11 @@ task Enemy (st, me) {
     ]
     await false
 }
+
+;; the names of the module
+[
+    enemy = enemy,
+    enemy_random = enemy_random,
+    enemy_place_one = enemy_place_one,
+    Enemy = Enemy,
+]

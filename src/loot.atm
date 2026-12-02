@@ -5,6 +5,23 @@
 ;; An entry: [table = true] for the name of a table (its entries follow
 ;; it), or [id, chance, qmin, qmax, max_drops]; a chance of 0 is fixed.
 
+val m_engine = import "../engine/engine.atm"
+val Input, MOVE, COLLIDE, fl = m_engine.Input, m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val rand_between, rand_between_f, list_dir = m_base.rand_between, m_base.rand_between_f, m_base.list_dir
+val m_cursor = import "cursor.atm"
+val cursor = m_cursor.cursor
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_map = import "map.atm"
+val map = m_map.map
+val m_item = import "item.atm"
+val item = m_item.item
+
 val loot = [
     tables = [],        ;; path -> entries
     dropping = [],      ;; the enemies that died in this frame
@@ -294,3 +311,15 @@ func loot.logic (hero) {
     }
     set loot.unblock = []
 }
+
+;; the names of the module
+[
+    loot = loot,
+    loot_add = loot_add,
+    loot_entry = loot_entry,
+    loot_id = loot_id,
+    loot_drop = loot_drop,
+    loot_check = loot_check,
+    loot_flying = loot_flying,
+    loot_dropping = loot_dropping,
+]

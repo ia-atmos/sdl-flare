@@ -12,6 +12,9 @@
 ;; An absent piece of a list is nil, which is 0 as a number (or the
 ;; default), as when `popFirstInt` pops from an empty string.
 
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+
 ```:prelude.c
 #include <stdlib.h>
 // as `std::stringstream(s) >> int`: blanks, a sign, digits; or the default
@@ -107,3 +110,8 @@ func parse.rgb (s) {
     val l = parse.list(s)
     ((parse.int(l@0) & 0xFF) << 16) | ((parse.int(l@1) & 0xFF) << 8) | (parse.int(l@2) & 0xFF)
 }
+
+;; the names of the module
+[
+    parse = parse,
+]

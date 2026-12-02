@@ -12,6 +12,11 @@
 ;;
 ;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
 
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_font = import "font.atm"
+val font, font_style = m_font.font, m_font.font_style
+
 val ctext = [
     items = [],         ;; [x, y, off, text, life, kind, num, val, bx, by, bw, bh]
     dur = 60,           ;; duration: 1 s
@@ -113,3 +118,11 @@ func ctext.draw () {
 func ctext.clear () {
     set ctext.items = []
 }
+
+;; the names of the module
+[
+    ctext = ctext,
+    ctext_place = ctext_place,
+    ctext_in = ctext_in,
+    ctext_corner_in = ctext_corner_in,
+]

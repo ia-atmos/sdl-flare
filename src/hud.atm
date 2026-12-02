@@ -12,6 +12,27 @@
 ;; log of messages (MenuHUDLog; its overlay over open menus is not ported). Not drawn: tooltips and the
 ;; labels of hotkeys (hidden by engine/widget_settings.txt).
 
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val timer, timer_tick, timer_end, timer_begin = m_base.timer, m_base.timer_tick, m_base.timer_end, m_base.timer_begin
+val m_font = import "font.atm"
+val font = m_font.font
+val m_power = import "power.atm"
+val power = m_power.power
+val m_hero = import "hero.atm"
+val hero = m_hero.hero
+val m_enemy = import "enemy.atm"
+val enemy = m_enemy.enemy
+val m_event = import "event.atm"
+val ACTIVATE, event_active = m_event.ACTIVATE, m_event.event_active
+val m_npc = import "npc.atm"
+val npc = m_npc.npc
+
 val hud = [
     img = [],           ;; the images by name
     icon = 64,          ;; resolutions.txt: icon_size
@@ -634,3 +655,8 @@ func hud.draw (h) {
     hud.draw_enemy()
     hud.draw_region()
 }
+
+;; the names of the module
+[
+    hud = hud,
+]

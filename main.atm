@@ -4,27 +4,33 @@
 ;; original with FLARE_NEWGAME=0: FLARE_MAP (default: the first map of the
 ;; alpha demo), FLARE_POS (default: the hero of the map).
 
-include "engine/engine.atm"
-include "src/ini.atm"
-include "src/parse.atm"
-include "src/base.atm"
-include "src/cursor.atm"
-include "src/anim.atm"
-include "src/font.atm"
-include "src/ctext.atm"
-include "src/map.atm"
-include "src/power.atm"
-include "src/item.atm"
-include "src/loot.atm"
-include "src/effect.atm"
-include "src/hero.atm"
-include "src/enemy.atm"
-include "src/ai.atm"
-include "src/combat.atm"
-include "src/event.atm"
-include "src/npc.atm"
-include "src/hud.atm"
-include "src/play.atm"
+
+val m_ini = import "src/ini.atm"
+val ini = m_ini.ini
+val m_parse = import "src/parse.atm"
+val parse = m_parse.parse
+val m_cursor = import "src/cursor.atm"
+val cursor = m_cursor.cursor
+val m_font = import "src/font.atm"
+val font = m_font.font
+val m_power = import "src/power.atm"
+val power = m_power.power
+val m_item = import "src/item.atm"
+val item = m_item.item
+val m_loot = import "src/loot.atm"
+val loot = m_loot.loot
+val m_effect = import "src/effect.atm"
+val effect = m_effect.effect
+val m_hero = import "src/hero.atm"
+val hero = m_hero.hero
+val m_enemy = import "src/enemy.atm"
+val enemy = m_enemy.enemy
+val m_combat = import "src/combat.atm"
+val combat = m_combat.combat
+val m_hud = import "src/hud.atm"
+val hud = m_hud.hud
+val m_play = import "src/play.atm"
+val Play = m_play.Play
 
 val dir = os.getenv("FLARE_DATA") || "../flare-orig/data"   ;; tools/bench/setup.sh
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))

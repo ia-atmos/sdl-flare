@@ -10,6 +10,13 @@
 ;; item read again (in a later mod) clears its lists of loot animations,
 ;; requirements, and bonuses at their first key, as the original.
 
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val stat = m_base.stat
+
 val item = [
     all = [],       ;; id -> item
 ]
@@ -80,3 +87,8 @@ func item.init () {
 func item.get (id) {
     item.all@id
 }
+
+;; the names of the module
+[
+    item = item,
+]

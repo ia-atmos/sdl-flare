@@ -4,8 +4,11 @@
 ;;      FLARE_FRAMES=30 FLARE_FAST=1 FLARE_SEED=1 FLARE_TRACE=- \
 ;;      FLARE_INPUT=tst/engine.in FLARE_SHOT=20:out/engine.bmp ./run.sh tst/engine.atm
 
-include "../engine/engine.atm"
-include "../src/ini.atm"
+
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_ini = import "../src/ini.atm"
+val ini = m_ini.ini
 
 ini.set_mods(os.getenv("FLARE_DATA"), ini.resolve(os.getenv("FLARE_DATA"), ["alpha_demo"]))
 

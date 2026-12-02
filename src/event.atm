@@ -11,6 +11,25 @@
 ;; spawn, the statuses. An event is data: what it does when its activation
 ;; comes is its list of components, in the order of the file.
 
+val m_engine = import "../engine/engine.atm"
+val Input, MOVE, COLLIDE, fl = m_engine.Input, m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val timer, timer_set, timer_tick, timer_end, timer_begin, percent_f = m_base.timer, m_base.timer_set, m_base.timer_tick, m_base.timer_end, m_base.timer_begin, m_base.percent_f
+val m_cursor = import "cursor.atm"
+val cursor = m_cursor.cursor
+val m_map = import "map.atm"
+val map = m_map.map
+val m_power = import "power.atm"
+val power = m_power.power
+val m_loot = import "loot.atm"
+val loot = m_loot.loot
+val m_hero = import "hero.atm"
+val hero = m_hero.hero
+val m_combat = import "combat.atm"
+val power_activate = m_combat.power_activate
+
 val event = []
 
 val ACTIVATE = [on_trigger = 0, on_interact = 1, on_mapexit = 2, on_leave = 3,
@@ -387,3 +406,12 @@ func event.logic (evs, w, h) {
         }
     }
 }
+
+;; the names of the module
+[
+    event = event,
+    ACTIVATE = ACTIVATE,
+    campaign = campaign,
+    event_components = event_components,
+    event_active = event_active,
+]

@@ -1,10 +1,13 @@
 ;; Animations: a set of an enemy (compressed frames), and the sub-frames of
 ;; the three types, drawn as `anim.Loop` plays them.
 
-include "../engine/engine.atm"
-include "../src/ini.atm"
-include "../src/parse.atm"
-include "../src/anim.atm"
+
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_ini = import "../src/ini.atm"
+val ini = m_ini.ini
+val m_anim = import "../src/anim.atm"
+val DIRECTIONS, anim, anim_sub = m_anim.DIRECTIONS, m_anim.anim, m_anim.anim_sub
 
 ini.set_mods(os.getenv("FLARE_DATA"), ini.resolve(os.getenv("FLARE_DATA"), ["alpha_demo"]))
 

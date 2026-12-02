@@ -1,7 +1,8 @@
-include "../engine/engine.atm"
-include "../src/ini.atm"
-include "../src/parse.atm"
-include "../src/power.atm"
+val m_ini = import "../src/ini.atm"
+val ini = m_ini.ini
+val m_power = import "../src/power.atm"
+val power = m_power.power
+
 val dir = os.getenv("FLARE_DATA")
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))
 power.init()

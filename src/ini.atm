@@ -208,3 +208,9 @@ func ini.load (path) {
         st.secs
     }
 }
+
+;; the names of the module
+[
+    ini = ini,
+    ini_read = ini_read,
+]

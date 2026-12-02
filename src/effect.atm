@@ -10,6 +10,21 @@
 ;; `fx_remove`), clears its status, and emits `:fx.logic` to its effects:
 ;; each live one sets the status (`stun`), and ends after its duration.
 
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val percent_f, stat, resource_round = m_base.percent_f, m_base.stat, m_base.resource_round
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_power = import "power.atm"
+val STATE = m_power.STATE
+val m_loot = import "loot.atm"
+val loot_dropping = m_loot.loot_dropping
+
 val effect = [
     defs = [],          ;; id -> [id, type, can_stack]
 ]
@@ -223,3 +238,13 @@ func effect_take (e, d) {
         }
     }
 }
+
+;; the names of the module
+[
+    effect = effect,
+    effect_resist = effect_resist,
+    Effect = Effect,
+    effect_shields = effect_shields,
+    anim_completed = anim_completed,
+    effect_take = effect_take,
+]
