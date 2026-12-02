@@ -35,6 +35,9 @@ Last review: 2026-11-18, through the whole conversation.
 | #22 | Excerpt, idiomatic (`@name`): `l@o` (src/hud.atm:106) | reported |
 | #23 | Excerpt, bad (`@name`): `emit @(task) :e`, now `emit :e` (src/hero.atm:568) | reported |
 | #24 | The idioms of IDIOMS.md (atmos#29) applied to the port | open, with #21 (b) |
+| #25 | The move to the new language: env by main.cfg, closed modules, pin off | done (2026-12-02); pin waits for its discussion |
+| #26 | Excerpt, idiomatic (modules): a module and its table (src/base.atm) | reported |
+| #27 | Excerpt, bad (modules): the imports by name, and _G for cycles | reported |
 
 ## A. Waiting for an answer of the author
 
@@ -250,4 +253,28 @@ rule of the author, atmos#29, 2026-11-26: read before writing Atmos).
 Against the port: `loop _ in n` and `emit(...)`, `await(...)` with
 parentheses are to be rewritten, with the rework of #21 (b), when the
 work resumes.
+
+#25 The move to ia-atmos/lang 1ec3865 and env-sdl e120e2d (the plan of
+atmos-lang, step 1 and 2, the closed module): env-sdl by main.cfg (`atmos
+main`), every file a module (123 imports, no include), the helpers in
+src/base.atm, four calls through _G for cycles. The author decided pin
+off (atm=[pin=:off]) for now: the references between entities (a pub kept
+by an outer table, an entity in an event) break the new rules of pin;
+their redesign waits for the discussion of pin/out with him. 38 runs,
+units, data identical (plain and ASAN); screens identical.
+
+#26 (modules, idiomatic) `src/base.atm`: a module of small helpers
+(timers, chance, stats) that ends with the table of its names; every
+module that uses them imports it, and no file sees what it does not
+import.
+
+#27 (modules, bad) the head of most modules, e.g. `src/hud.atm:1-21`:
+`val m_base = import "base.atm"` then `val timer, timer_tick, ... =
+m_base.timer, m_base.timer_tick, ...`, ten such pairs, generated; and
+`_G.power_activate(...)` in hero and ai, set by combat (a cycle). Why: the
+names are copied one by one to keep the bodies unchanged, and a cycle of
+the game (the hero acts through combat, combat hits the hero) is hidden
+in a global. Better: modules whose value is their table (`val hud = import
+"hud.atm"`, uses `hud.x`), and the cycles broken by structure (the hero
+told by an event, not by a call), in #21 (b).
 
