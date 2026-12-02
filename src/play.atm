@@ -120,7 +120,7 @@ func play.bounds (e) {
 func play.focus (h, ens) {
     var enemy = nil
     if combat.last_enemy {
-        set enemy = combat.last_enemy
+        set enemy = m_base.ref_get(combat.last_enemy)
         set combat.last_enemy = nil
     } else {
         val mx, my = fl.mouse()
@@ -276,19 +276,19 @@ func play_world () {
 
 ;; EntityManager::handleSpawn: the entities requested in this frame, in
 ;; state SPAWN (with the draw of the enemy of their category)
-func play_spawns (w, es, ens) {
+func play_spawns (w, es) {
     loop _, sp in w.spawns {
         fl.col_unblock(sp.x, sp.y)
         val el = enemy_random(sp.type, 0, 0)
         if el {
             val t = spawn @es Enemy(enemy.stats(el.type),
                 [type = el.type, x = sp.x, y = sp.y, dir = sp.dir, wander = 0, waypoints = [], state = "spawn"])
-                set ens@+ = t
             ;; the summoner, by its id (the world of the module holds no
             ;; entity): its summons die with it
-            if sp.summoner {
-                set sp.summoner.summons = sp.summoner.summons || []
-                set sp.summoner.summons@+ = t.pub
+            val summoner = m_base.ref_get(sp.summoner)
+            if summoner {
+                set summoner.summons = summoner.summons || []
+                set summoner.summons@+ = t.pub
             }
             fl.col_block(sp.x, sp.y, false)
         }
@@ -332,12 +332,10 @@ task MapRun (path, pos, h) {
     event.on_load(play.events, w, hp)
     ;; EntityManager::handleNewMap: its Map_Enemy, the enemies, the neighbor
     fl.rand()
-    val es = tasks()
-    val ens = []                ;; the enemies in order, as EntityManager
-    set hud.ens = ens
+    pin es = tasks()            ;; the enemies, in order (EntityManager)
+    set :out hud.es = es
     loop _, me in placed {
-        val t = spawn @es Enemy(enemy.stats(me.type), me)
-        set ens@+ = t
+        spawn @es Enemy(enemy.stats(me.type), me)
         fl.col_block(me.x, me.y, false)
     }
     play.new_map_draws(p@0, p@1, true)
@@ -355,7 +353,7 @@ task MapRun (path, pos, h) {
     event.logic(play.events, w, hp)
     fl.tset_logic()
     fl.cam_logic()
-    play.trace(hp, ens)
+    play.trace(hp, es)
     ;; GameStatePlay::logic, after the trace: the hero respawned
     if hp.respawn {
         set hp.respawn = false
@@ -372,7 +370,7 @@ task MapRun (path, pos, h) {
     ;; (on the floor below the objects); drawn by Play, after the hero
     spawn {
         loop on :draw {
-            loop _, t in ens {
+            loop _, t in es {
                 val e = t.pub
                 val gone = e.corpse && timer_end(e.corpse_timer)
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
@@ -462,12 +460,13 @@ task MapRun (path, pos, h) {
             event.hotspots(play.events, w, hp)
         }
         ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
-        set hp.cursor_enemy = play.focus(hp, ens)
-        if hp.cursor_enemy {
-            hud.enemy_focus(hp.cursor_enemy)
+        val focus = play.focus(hp, es)
+        m_base.ref_set(hp, "cursor_enemy", focus)
+        if focus {
+            hud.enemy_focus(focus)
         } else {
             ;; with the mouse, a dead enemy under it if no alive one
-            hud.enemy_focus(play.focus_dead(ens))
+            hud.enemy_focus(play.focus_dead(es))
         }
         play.actions(hp)
         emit @h :hero.logic
@@ -477,15 +476,15 @@ task MapRun (path, pos, h) {
             set w.teleport = [map = hp.respawn_map, pos = [hp.respawn_pos@0, hp.respawn_pos@1]]
         }
         fl.rand()                       ;; handleSpawn: Map_Enemy()
-        play_spawns(w, es, ens)
-        loop _, t in ens {
+        play_spawns(w, es)
+        loop _, t in es {
             emit @t :enemy.logic [hero = hp]
         }
-        hazards_logic(ens, hp)
+        hazards_logic(es, hp)
         ;; StatBlock::takeDamage: the experience of the enemies that died
         ;; this frame (no xp_scaling in the data of the slice)
-        loop _, en in loot.dropping {
-            hero.reward_xp(hp, en.xp)
+        loop _, r in loot.dropping {
+            hero.reward_xp(hp, m_base.ref_get(r).xp)
         }
         loot.logic(hp)
         npc.logic(npcs)
@@ -502,7 +501,7 @@ task MapRun (path, pos, h) {
         }
         hud.log_check(hp)
         set w.cleared = true
-        loop _, t in ens {
+        loop _, t in es {
             if t.pub.hp > 0 {
                 set w.cleared = false
             }
@@ -510,7 +509,7 @@ task MapRun (path, pos, h) {
         event.logic(play.events, w, hp)
         fl.tset_logic()
         fl.cam_logic()
-        play.trace(hp, ens)
+        play.trace(hp, es)
     }
 }
 

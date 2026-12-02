@@ -98,6 +98,23 @@ func list_dir (dir) {
     ret
 }
 
+
+;; A reference to an entity kept by a place outside the block of the entity
+;; (a hazard keeps its source): its task, with `set :out`, or the table
+;; itself when it is no entity (the StatBlock of an event, unpinned).
+func ref_set (t, k, e) {
+    if e && e.task {
+        set :out t@k = e.task
+    } else {
+        set t@k = e
+    }
+}
+
+;; what a reference refers to: the pub of the task, or the table
+func ref_get (r) {
+    if r && (r.pub != nil) => r.pub => r
+}
+
 ;; the names of the module
 [
     timer = timer,
@@ -110,6 +127,8 @@ func list_dir (dir) {
     percent_f = percent_f,
     rand_between_f = rand_between_f,
     stat = stat,
+    ref_set = ref_set,
+    ref_get = ref_get,
     resource_round = resource_round,
     list_dir = list_dir,
 ]

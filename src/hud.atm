@@ -280,7 +280,7 @@ func hud.label_info (l) {
 ;; GameStatePlay::checkEnemyFocus: the enemy shown, and its time again
 func hud.enemy_focus (e) {
     if e && !e.suppress_hp {
-        set hud.enemy = e
+        m_base.ref_set(hud, "enemy", e)
         timer_begin(hud.emenu.timeout)
     }
 }
@@ -343,7 +343,7 @@ func hud.logic (h) {
     if timer_end(hud.emenu.timeout) {
         set hud.enemy = nil
     }
-    val en = hud.enemy
+    val en = m_base.ref_get(hud.enemy)
     if en && en.corpse && timer_end(en.corpse_timer) {
         set hud.enemy = nil
     }
@@ -599,7 +599,7 @@ func hud.draw_effects () {
 ;; MenuEnemy::render: the background, the fill of its life, its name and
 ;; level, and its life (or Dead, or Destroyed)
 func hud.draw_enemy () {
-    val en = hud.enemy
+    val en = m_base.ref_get(hud.enemy)
     val m = hud.emenu
     if !en {
         return nil

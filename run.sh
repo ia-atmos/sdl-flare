@@ -63,13 +63,9 @@ fi
 FILE=${1:-main.atm}
 [ $# -gt 0 ] && shift
 
-# a program with no .cfg: the environment and pin off, as main.cfg (#25)
+# a program with no .cfg: the environment, as main.cfg
 ENVOPT="--env=$ENV_SDL/"
-if [ -f "$ROOT/${FILE%.atm}.cfg" ]; then
-	ENVOPT=""
-else
-	export ATMOS_PIN="${ATMOS_PIN:-off}"
-fi
+[ -f "$ROOT/${FILE%.atm}.cfg" ] && ENVOPT=""
 export ATMOS_CFLAGS="${ATMOS_CFLAGS:--O2} -I$ROOT"
 
 cd "$ROOT" && "$ATMOS" $ENVOPT "$FILE" "$@"
