@@ -11,7 +11,7 @@
 ;; A source or target is the `pub` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
-pin combat = [
+val combat = [
     hazards = nil,      ;; the pool of hazards of the map
     list = nil,         ;; the hazards in order of creation
     last_enemy = nil,   ;; the id of the enemy of the last hit (HazardManager::last_enemy)
@@ -24,7 +24,7 @@ func stat (s, k) {
 }
 
 ;; the damage types of engine/damage_types.txt, in order
-pin DAMAGE = [
+val DAMAGE = [
     [id = "melee", min = "dmg_melee_min", max = "dmg_melee_max", resist = "melee_resist", elemental = false],
     [id = "ranged", min = "dmg_ranged_min", max = "dmg_ranged_max", resist = "ranged_resist", elemental = false],
     [id = "ment", min = "dmg_ment_min", max = "dmg_ment_max", resist = "ment_resist", elemental = false],
@@ -66,7 +66,8 @@ func rand_between_f (lo, hi) {
     if fl.f32(lo) == fl.f32(hi) {
         fl.f32(lo)
     } else {
-        `:number.float (double)((float)a_dbl($lo) + (((float)fl_rand() / (float)2147483647) * ((float)a_dbl($hi) - (float)a_dbl($lo))))`
+        val r = fl.rand()
+        `:number.float (double)((float)a_dbl($lo) + (((float)a_dbl($r) / (float)2147483647) * ((float)a_dbl($hi) - (float)a_dbl($lo))))`
     }
 }
 
@@ -159,7 +160,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
                 loop in pw.count {
                     ;; created in the queue of the module, which owns it
                     val hz = vector.insert(combat.new, hazard_new(id, pw, src, ox, oy, tx, ty))
-                    set :out hz.src = src
+                    set hz.src = src
                     set hz.delay = delay
                     set delay += pw.delay
                 }
@@ -175,7 +176,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             loop i in pw.count {
                 ;; created in the queue of the module, which owns it
                 val hz = vector.insert(combat.new, hazard_new(id, pw, src, ox, oy, tx, ty))
-                set :out hz.src = src
+                set hz.src = src
                 val cnt, ang = pw.count, pw.missile_angle
                 val off = `:number.float (double)(((1.0f - (float)a_dbl($cnt)) / 2 + (float)a_dbl($i)) * ((float)a_dbl($ang) * (float)M_PI / 180.0f))`
                 var variance = 0.0
@@ -222,7 +223,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
                 until wall && (i > 0)
                 ;; created in the queue of the module, which owns it
                 val hz = vector.insert(combat.new, hazard_new(id, pw, src, ox, oy, tx, ty))
-                set :out hz.src = src
+                set hz.src = src
                 set hz.x, hz.y = lx, ly
                 set hz.delay = delay
                 set delay += pw.delay
@@ -258,7 +259,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             fl.col_block(px, py, src.hero)
             loop in pw.count {
                 val sp = play_spawn_request([type = pw.spawn_type, x = fl.f32(px), y = fl.f32(py), dir = dir])
-                set :out sp.summoner = src
+                set sp.summoner = src
             }
             power_buff(id, pw, src, tx, ty)
             true
@@ -528,7 +529,7 @@ func hazards_logic (ens, hero) {
                         set hz.hit@+ = e.id
                         val hit = take_hit(e, hz, hz.src)
                         if !hz.power.beacon {
-                            set :out combat.last_enemy = e
+                            set combat.last_enemy = e
                         }
                         if hit && !hz.power.multitarget {
                             set hz.active = false

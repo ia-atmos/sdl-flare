@@ -1,15 +1,13 @@
-;; The engine of the port, over the environment ia-atmos/env-sdl
-;; (`env/sdl.atm`, see `run.sh`) and `engine/flare.h`: the functions of C
-;; as a table `fl`.
+;; The engine of the port, over the environment ia-atmos/env-sdl (given by
+;; `main.cfg`, a checkout beside this one) and `engine/flare.h`: the
+;; functions of C as a table `fl`.
 ;;
 ;; The program runs inside the loop of the environment, which emits, once
 ;; per logic frame, the input of the frame, then `:frame [n, us]` (n from
 ;; 1), then `:draw`. The window is 1280x720, and the game draws in a
 ;; render of 1706x960, a surface of ARGB8888 (the software path).
 
-include "../env/sdl.atm"
-
-```:prelude
+```:prelude.c
 #include "engine/flare.h"
 ```
 
@@ -71,12 +69,12 @@ spawn {
 
 ;; the images and the sounds of the environment, kept to the end, by the
 ;; indexes of `fl.img` and `fl.snd`
-pin fl_imgs = []
-pin fl_snds = []
-pin fl_snds_by = []     ;; path -> index, loaded once
+val fl_imgs = []
+val fl_snds = []
+val fl_snds_by = []     ;; path -> index, loaded once
 
 ;; the actions of the input, as `Input::` of the original
-pin Input = [
+val Input = [
     CANCEL = 0, ACCEPT = 1, UP = 2, DOWN = 3, LEFT = 4, RIGHT = 5,
     BAR_1 = 6, BAR_2 = 7, BAR_3 = 8, BAR_4 = 9, BAR_5 = 10, BAR_6 = 11, BAR_7 = 12,
     BAR_8 = 13, BAR_9 = 14, BAR_0 = 15,
@@ -86,10 +84,10 @@ pin Input = [
 ]
 
 ;; the movement and collide types of MapCollision
-pin MOVE = [NORMAL = 0, FLYING = 1, INTANGIBLE = 2]
-pin COLLIDE = [NONE = 0, ALL = 1, HERO = 2, HAZARD = 3]
+val MOVE = [NORMAL = 0, FLYING = 1, INTANGIBLE = 2]
+val COLLIDE = [NONE = 0, ALL = 1, HERO = 2, HAZARD = 3]
 
-pin fl = [
+val fl = [
     ;; the size of the render
     W = `:number FL_W`,
     H = `:number FL_H`,

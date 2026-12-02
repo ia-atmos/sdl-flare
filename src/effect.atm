@@ -10,7 +10,7 @@
 ;; `fx_remove`), clears its status, and emits `:fx.logic` to its effects:
 ;; each live one sets the status (`stun`), and ends after its duration.
 
-pin effect = [
+val effect = [
     defs = [],          ;; id -> [id, type, can_stack]
 ]
 

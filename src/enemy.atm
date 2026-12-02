@@ -7,7 +7,7 @@
 ;;                              MapRenderer::pushEnemyGroup, in order
 ;;      enemy.stats(path)       the stats of an enemy file, loaded once
 
-pin enemy = [
+val enemy = [
     all = [],           ;; [type, level, rarity] of each enemy file
     cats = [],          ;; category -> [[type, level, rarity], ...] of all
     protos = [],        ;; path -> stats
@@ -66,13 +66,14 @@ func rand_between (lo, hi) {
 }
 func percent_f (p) {
     ;; randBetweenF(0, 100) < p, in floats
-    val r = `:number.float (double)(0.0f + (((float)fl_rand() / (float)2147483647) * (100.0f - 0.0f)))`
+    val n = fl.rand()
+    val r = `:number.float (double)(0.0f + (((float)a_dbl($n) / (float)2147483647) * (100.0f - 0.0f)))`
     r < fl.f32(p)
 }
 
 ;; EnemyGroupManager::getRandomEnemy
 func enemy_random (cat, lo, hi) {
-    pin cs = []
+    val cs = []
     loop _, e in enemy.cats@cat || [] {
         if ((e.level >= lo) && (e.level <= hi)) || ((lo == 0) && (hi == 0)) {
             val n = match e.rarity {
@@ -99,7 +100,7 @@ func enemy.groups (m) {
                         nmin = 1, nmax = 1, chance = 100.0, dir = -1, wander = 4, waypoints = []])
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
-                pin l = parse.list(v)
+                val l = parse.list(v)
                 match k {
                     "category" => { set g.category = v }
                     "level" => {
@@ -208,7 +209,7 @@ func enemy.stats (path) {
     loop _, s in ini.load(path) || [] {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
-            pin l = parse.list(v)
+            val l = parse.list(v)
             match k {
                 "name" => { set st.name = v }
                 "level" => { set st.level = parse.int(v) }

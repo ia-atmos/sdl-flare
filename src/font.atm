@@ -10,7 +10,7 @@
 ;;
 ;; Justify: font.LEFT, font.RIGHT, font.CENTER, as FontEngine::JUSTIFY_*.
 
-pin font = [
+val font = [
     LEFT = 0, RIGHT = 1, CENTER = 2,
     TOP = 0, BOTTOM = 1,        ;; LabelInfo::VALIGN_* (CENTER as above)
     styles = [],        ;; id -> [img, blend, shadow=[x,y], height]
@@ -22,7 +22,7 @@ func font.init () {
     loop _, s in ini.load("engine/font_settings.txt") || [] {
         var id = nil
         var use_default = true
-        pin st = [path = nil, size = 0, blend = true, bold = false, italic = false,
+        val st = [path = nil, size = 0, blend = true, bold = false, italic = false,
                   underline = false, shadow = [1, 1]]
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
@@ -31,7 +31,7 @@ func font.init () {
                     set id = v
                 }
                 k == "style" => {
-                    pin l = parse.list(v)
+                    val l = parse.list(v)
                     val lang = l@0
                     if ((lang == "default") && use_default) || (lang == "en") {
                         if lang != "default" {

@@ -32,7 +32,7 @@
 ;;    started: the section has `cont=true`, as a continuation of the
 ;;    section before it.
 
-pin ini = [
+val ini = [
     dir  = nil,         ;; the directory with the folder `mods`
     mods = [],          ;; the names of the active mods, in order
 ]
@@ -59,7 +59,7 @@ func ini.trim (s) {
 
 ;; does the file exist
 val func ini_exists (path) {
-    pin f = io.open(path)
+    val f = io.open(path)
     if f {
         io.close(f)
         true
@@ -70,7 +70,7 @@ val func ini_exists (path) {
 
 ;; the value of a key in the file `settings.txt` of a mod, or nil
 val func ini_mod_key (dir, mod, key) {
-    pin f = io.open(dir ++ "/mods/" ++ mod ++ "/settings.txt")
+    val f = io.open(dir ++ "/mods/" ++ mod ++ "/settings.txt")
     if f {
         loop l in io.lines(f) {
             val t = ini.trim(l)
@@ -124,7 +124,7 @@ func ini.list (path) {
 
 ;; the full path of a file in the last mod that has it, or nil
 func ini.locate (path) {
-    pin l = ini.list(path)
+    val l = ini.list(path)
     if #l > 0 => l@# => nil
 }
 
@@ -144,7 +144,7 @@ val func ini_append (full) {
 ;;      st.cur      the current section, or nil if a new one is pending
 ;;      st.cont     if the pending section continues the one before
 func ini_read (st, path) {
-    pin fs = ini.list(path)
+    val fs = ini.list(path)
     ;; from the end, the first file that does not start with APPEND
     var first = 0
     loop i in #fs {

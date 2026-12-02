@@ -11,18 +11,18 @@
 ;; spawn, the statuses. An event is data: what it does when its activation
 ;; comes is its list of components, in the order of the file.
 
-pin event = []
+val event = []
 
-pin ACTIVATE = [on_trigger = 0, on_interact = 1, on_mapexit = 2, on_leave = 3,
+val ACTIVATE = [on_trigger = 0, on_interact = 1, on_mapexit = 2, on_leave = 3,
                 on_load = 4, on_clear = 5, static = 6]
 
-pin campaign = [
+val campaign = [
     status = [],        ;; the statuses of the campaign that are set
 ]
 
 ;; the components of a key: a list makes several components of a type
 func event_components (ev, k, v) {
-    pin l = parse.list(v)
+    val l = parse.list(v)
     match k {
         "mapmod" => {
             var i = 0
@@ -94,7 +94,7 @@ func event.load (m) {
                          cooldown = timer(0), delay = timer(0), inside = false])
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
-                pin l = parse.list(v)
+                val l = parse.list(v)
                 match k {
                     "type" => { set ev.type = v }
                     "activate" => {

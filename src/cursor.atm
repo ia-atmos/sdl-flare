@@ -6,7 +6,7 @@
 ;;      cursor.set(k)       "normal", "interact", "talk", or "attack"
 ;;      cursor.draw()       at the mouse
 
-pin cursor = [
+val cursor = [
     img = [],           ;; kind (with "lowhp_" for low life) -> [image, ox, oy]
     cur = nil,          ;; the image chosen: [image, ox, oy]
     low = false,

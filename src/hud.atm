@@ -12,21 +12,21 @@
 ;; log of messages (MenuHUDLog; its overlay over open menus is not ported). Not drawn: tooltips and the
 ;; labels of hotkeys (hidden by engine/widget_settings.txt).
 
-pin hud = [
+val hud = [
     img = [],           ;; the images by name
     icon = 64,          ;; resolutions.txt: icon_size
     bar = nil,          ;; the action bar: [x, y, w, h, slots]
     state = [],         ;; the slots of the action bar, by hud.logic
     stats = [],         ;; the bars: hp, mp, xp (MenuStatBar), by order
     emenu = nil,        ;; MenuEnemy: its menu, and its timer
-    enemy = nil,        ;; the enemy shown, set :out (nil when it ends)
+    enemy = nil,        ;; the enemy shown, set (nil when it ends)
     region = nil,       ;; MenuRegionTitle: its label, title, alpha, timers
     map_title = "",     ;; the title of the map (MapRenderer::title)
     mini = nil,         ;; MenuMiniMap: its menu, colors, zoom, button
     map_change = false, ;; a new map: the minimap is drawn again
-    ens = nil,          ;; the enemies of the map, set :out by MapRun
-    npcs = nil,         ;; the NPCs of the map, set :out by MapRun
-    events = nil,       ;; the events of the map, set :out by MapRun
+    ens = nil,          ;; the enemies of the map, set by MapRun
+    npcs = nil,         ;; the NPCs of the map, set by MapRun
+    events = nil,       ;; the events of the map, set by MapRun
     effects = [],       ;; MenuActiveEffects: [icon, x, y, overlay y], by hud.logic
     fx_pos = [8, 80],   ;; its window
     log = [],           ;; MenuHUDLog: [text, age] of each message
@@ -59,7 +59,7 @@ func hud.menu (path) {
             val k, v = kv@0, kv@1
             match k {
                 "pos" => {
-                    pin l = parse.list(v)
+                    val l = parse.list(v)
                     set m.x, m.y = parse.int(l@0), parse.int(l@1)
                     set m.w, m.h = parse.int(l@2), parse.int(l@3)
                 }
@@ -96,7 +96,7 @@ func hud.init () {
     loop _, kv in m.keys {
         val k = kv@0
         if (k == "slot") || (k == "slot_M1") || (k == "slot_M2") {
-            pin l = parse.list(kv@1)
+            val l = parse.list(kv@1)
             val i = match k {
                 "slot" => parse.int(l@0) - 1
                 "slot_M1" => 10
@@ -259,7 +259,7 @@ func hud.label_info (l) {
 ;; GameStatePlay::checkEnemyFocus: the enemy shown, and its time again
 func hud.enemy_focus (e) {
     if e && !e.suppress_hp {
-        set :out hud.enemy = e
+        set hud.enemy = e
         timer_begin(hud.emenu.timeout)
     }
 }

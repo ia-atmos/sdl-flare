@@ -12,7 +12,7 @@
 ;; An absent piece of a list is nil, which is 0 as a number (or the
 ;; default), as when `popFirstInt` pops from an empty string.
 
-```:prelude
+```:prelude.c
 #include <stdlib.h>
 // as `std::stringstream(s) >> int`: blanks, a sign, digits; or the default
 static double fl_toint (const char* s, double def) {
@@ -28,7 +28,7 @@ static double fl_tofloat (const char* s, double def) {
 }
 ```
 
-pin parse = []
+val parse = []
 
 func parse.list (s) {
     val ret = []
@@ -104,6 +104,6 @@ func parse.direction (s) {
 }
 
 func parse.rgb (s) {
-    pin l = parse.list(s)
+    val l = parse.list(s)
     ((parse.int(l@0) & 0xFF) << 16) | ((parse.int(l@1) & 0xFF) << 8) | (parse.int(l@2) & 0xFF)
 }
