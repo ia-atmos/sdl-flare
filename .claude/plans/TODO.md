@@ -35,7 +35,9 @@ Last review: 2026-11-18, through the whole conversation.
 | #22 | Excerpt, idiomatic (`@name`): `l@o` (src/hud.atm:106) | reported |
 | #23 | Excerpt, bad (`@name`): `emit @(task) :e`, now `emit :e` (src/hero.atm:568) | reported |
 | #24 | The idioms of IDIOMS.md (atmos#29) applied to the port | open, with #21 (b) |
-| #25 | The move to the new language: env by main.cfg, closed modules, pin off | done (2026-12-02); pin waits for its discussion |
+| #25 | The move to the new language: env by main.cfg, closed modules, pin off | done (2026-12-02); then strict pin (70f48a0) |
+| #28 | Excerpt, idiomatic (strict pin): the pinned pool is the list of the enemies | reported |
+| #29 | Excerpt, bad (strict pin): ref_set/ref_get, a task or a table | reported |
 | #26 | Excerpt, idiomatic (modules): a module and its table (src/base.atm) | reported |
 | #27 | Excerpt, bad (modules): the imports by name, and _G for cycles | reported |
 
@@ -277,4 +279,21 @@ the game (the hero acts through combat, combat hits the hero) is hidden
 in a global. Better: modules whose value is their table (`val hud = import
 "hud.atm"`, uses `hud.x`), and the cycles broken by structure (the hero
 told by an event, not by a call), in #21 (b).
+
+#25, after: the branch of strict pin (asked by the author) passed, and was
+merged once atmos-pin#36 reached lang main: the references from outer
+places to entities keep the task (set :out) and read its pub; the hero is
+a pinned task; the enemies are the pinned pool itself (spawn order). Then
+the new command line (890790c) and the renames of #178 (024ea1d).
+
+#28 (strict pin, idiomatic) `src/play.atm`, MapRun: `pin es = tasks()`,
+then `set :out hud.ens = es`: the pool is the list of the enemies, in
+spawn order; no vector beside it, and the HUD sees it while the map lives.
+
+#29 (strict pin, bad) `src/base.atm`, ref_set/ref_get, used as
+`m_base.ref_set(hz, "src", src)` and `m_base.ref_get(hz.src)`. Why: a
+helper for what the place should say itself; it tells a task from a table
+by `r.pub != nil`, and passes the field as a string for `set :out t@k`.
+Better: every source a task (the StatBlock of an event in a task of its
+own), then `set :out hz.src = src.task` at the place.
 
