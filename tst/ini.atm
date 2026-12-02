@@ -3,7 +3,9 @@
 ;; INCLUDE right after a header, CR at the end of a line, a file of a
 ;; later mod that replaces the earlier one, and a missing file.
 
-include "../src/ini.atm"
+
+val m_ini = import "../src/ini.atm"
+val ini = m_ini.ini
 
 ini.set_mods("tst/ini", ["a", "b"])
 

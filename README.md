@@ -4,8 +4,8 @@ A port of a slice of [Flare](https://flarerpg.org) (Free Libre Action
 Roleplaying Engine), a 2D action RPG, to
 [Atmos](https://github.com/ia-atmos/lang), over SDL2, through the
 environment [`ia-atmos/env-sdl`](https://github.com/ia-atmos/env-sdl)
-(a checkout at the commit of `env-sdl.txt`, linked as `env` by
-`run.sh`).
+(a checkout beside this one, `../env-sdl`, at the commit of
+`env-sdl.txt`).
 
 The goal is a study: in the C++ original, behavior is kept in state
 enums, timers, and flags that are tested every frame; here each entity,
@@ -83,6 +83,15 @@ In respect of the
       draws; enemies and hazards are drawn with the same pixels
       (`tools/compare-shot.sh`). The game over menu (with the respawn
       and the death penalty) and the combat text are of the HUD: F6.
+
+## Run
+
+    atmos main               # main.cfg gives the environment and the build
+
+with the compiler [`ia-atmos/lang`](https://github.com/ia-atmos/lang),
+`../env-sdl` (a checkout of env-sdl), and the data of the original in
+`../flare-orig/data` (`tools/bench/setup.sh`; or `FLARE_DATA=<dir>`).
+Each file of `src/` and `engine/engine.atm` is a module (`import`).
 
 ## Tests
 

@@ -19,6 +19,19 @@
 
 ;; a timer of the stats of an enemy: full if its file set it (setDuration),
 ;; empty otherwise (the constructor of Timer)
+val m_engine = import "../engine/engine.atm"
+val MOVE, COLLIDE, fl = m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
+val m_base = import "base.atm"
+val timer, timer_set, timer_tick, timer_end, timer_begin, rand_between, percent_f = m_base.timer, m_base.timer_set, m_base.timer_tick, m_base.timer_end, m_base.timer_begin, m_base.rand_between, m_base.percent_f
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_power = import "power.atm"
+val STATE, power = m_power.STATE, m_power.power
+val m_loot = import "loot.atm"
+val loot = m_loot.loot
+val m_effect = import "effect.atm"
+val effect, effect_take = m_effect.effect, m_effect.effect_take
+
 func timer_of (st, k, d) {
     val t = timer(d)
     if st.set_by_file@k {
@@ -625,3 +638,29 @@ task Enemy (st, me) {
         }
     }
 }
+
+;; the names of the module
+[
+    timer_of = timer_of,
+    ENCOUNTER_W = ENCOUNTER_W,
+    ENCOUNTER_H = ENCOUNTER_H,
+    ENCOUNTER_DIST = ENCOUNTER_DIST,
+    ai_power = ai_power,
+    ai_wander_point = ai_wander_point,
+    ai_move = ai_move,
+    ai_anim = ai_anim,
+    ai_find_target = ai_find_target,
+    ai_check_power = ai_check_power,
+    ai_move_stance = ai_move_stance,
+    ai_move_move = ai_move_move,
+    ai_check_move = ai_check_move,
+    ai_remove_summons = ai_remove_summons,
+    ai_stats_logic = ai_stats_logic,
+    EStance = EStance,
+    EPower = EPower,
+    ESpawn = ESpawn,
+    EHit = EHit,
+    EDead = EDead,
+    ai_act = ai_act,
+    Enemy = Enemy,
+]

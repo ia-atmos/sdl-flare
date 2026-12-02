@@ -448,3 +448,14 @@ val fl = [
     },
 ]
 
+;; the names of the module
+[
+    fl_mouse_button = fl_mouse_button,
+    fl_imgs = fl_imgs,
+    fl_snds = fl_snds,
+    fl_snds_by = fl_snds_by,
+    Input = Input,
+    MOVE = MOVE,
+    COLLIDE = COLLIDE,
+    fl = fl,
+]

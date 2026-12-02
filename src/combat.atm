@@ -11,6 +11,27 @@
 ;; A source or target is the `pub` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
+val m_engine = import "../engine/engine.atm"
+val MOVE, COLLIDE, fl = m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_base = import "base.atm"
+val timer_end, timer_begin, percent_f, rand_between_f, stat, resource_round = m_base.timer_end, m_base.timer_begin, m_base.percent_f, m_base.rand_between_f, m_base.stat, m_base.resource_round
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_ctext = import "ctext.atm"
+val ctext = m_ctext.ctext
+val m_power = import "power.atm"
+val STATE, power = m_power.STATE, m_power.power
+val m_loot = import "loot.atm"
+val loot_dropping = m_loot.loot_dropping
+val m_effect = import "effect.atm"
+val effect, effect_shields = m_effect.effect, m_effect.effect_shields
+val m_hero = import "hero.atm"
+val hero, HHit, HDead = m_hero.hero, m_hero.HHit, m_hero.HDead
+val m_ai = import "ai.atm"
+val ai_power = m_ai.ai_power
+
 val combat = [
     hazards = nil,      ;; the pool of hazards of the map
     list = nil,         ;; the hazards in order of creation
@@ -538,3 +559,16 @@ func hazards_logic (ens, hero) {
 
 ;; for the modules that come before this one and call it (a cycle)
 set _G.power_activate = power_activate
+
+;; the names of the module
+[
+    combat = combat,
+    DAMAGE = DAMAGE,
+    damage_index = damage_index,
+    hazard_new = hazard_new,
+    power_activate = power_activate,
+    power_buff = power_buff,
+    power_effect = power_effect,
+    take_hit = take_hit,
+    hazards_logic = hazards_logic,
+]

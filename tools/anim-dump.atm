@@ -3,10 +3,11 @@
 ;;
 ;;      atmos tools/anim-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-include "../engine/engine.atm"
-include "../src/ini.atm"
-include "../src/parse.atm"
-include "../src/anim.atm"
+
+val m_ini = import "../src/ini.atm"
+val ini = m_ini.ini
+val m_anim = import "../src/anim.atm"
+val DIRECTIONS, anim = m_anim.DIRECTIONS, m_anim.anim
 
 val dir, mods, list = ...
 ini.set_mods(dir, string.split(mods, ","))

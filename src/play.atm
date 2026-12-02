@@ -9,6 +9,41 @@
 ;;      the tiles, the camera       mapr->logic()
 ;;      the trace                   benchTrace()
 
+val m_engine = import "../engine/engine.atm"
+val Input, MOVE, COLLIDE, fl = m_engine.Input, m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val timer_end = m_base.timer_end
+val m_cursor = import "cursor.atm"
+val cursor = m_cursor.cursor
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_ctext = import "ctext.atm"
+val ctext = m_ctext.ctext
+val m_map = import "map.atm"
+val map = m_map.map
+val m_power = import "power.atm"
+val STATE, power = m_power.STATE, m_power.power
+val m_loot = import "loot.atm"
+val loot = m_loot.loot
+val m_effect = import "effect.atm"
+val anim_completed = m_effect.anim_completed
+val m_hero = import "hero.atm"
+val hero, hero_load_layers, hero_apply_equipment, hero_anim, Stance, Hero = m_hero.hero, m_hero.hero_load_layers, m_hero.hero_apply_equipment, m_hero.hero_anim, m_hero.Stance, m_hero.Hero
+val m_enemy = import "enemy.atm"
+val enemy, enemy_random, Enemy = m_enemy.enemy, m_enemy.enemy_random, m_enemy.Enemy
+val m_ai = import "ai.atm"
+val Enemy = m_ai.Enemy
+val m_combat = import "combat.atm"
+val combat, hazards_logic = m_combat.combat, m_combat.hazards_logic
+val m_event = import "event.atm"
+val event = m_event.event
+val m_npc = import "npc.atm"
+val npc = m_npc.npc
+val m_hud = import "hud.atm"
+val hud = m_hud.hud
+
 val play = [
     first_load = true,  ;; GameStatePlay::is_first_map_load
     world = nil,        ;; the world of the current map (see play_world)
@@ -426,8 +461,7 @@ task MapRun (path, pos, h) {
         if hp.hp > 0 {
             event.hotspots(play.events, w, hp)
         }
-        ;; the hero, outer to the map, refers to the enemy under the mouse
-        ;; while this map lives (the place returns to nil when it ends)
+        ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
         set hp.cursor_enemy = play.focus(hp, ens)
         if hp.cursor_enemy {
             hud.enemy_focus(hp.cursor_enemy)
@@ -532,3 +566,17 @@ task Play (path, pos, class) {
 set _G.play_id = play_id
 set _G.play_spawn_request = play_spawn_request
 set _G.play_check_events = play_check_events
+
+;; the names of the module
+[
+    play = play,
+    play_id = play_id,
+    play_spawn_request = play_spawn_request,
+    combat_src = combat_src,
+    play_draw_fx = play_draw_fx,
+    play_check_events = play_check_events,
+    play_world = play_world,
+    play_spawns = play_spawns,
+    MapRun = MapRun,
+    Play = Play,
+]

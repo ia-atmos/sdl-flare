@@ -8,6 +8,17 @@
 ;; not ported; their requirements of statuses are checked at the load.
 ;; Their behavior draws nothing in the stored runs, and is not ported.
 
+val m_engine = import "../engine/engine.atm"
+val fl = m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_event = import "event.atm"
+val campaign = m_event.campaign
+
 val npc = []
 
 func npc.load (m) {
@@ -60,3 +71,8 @@ func npc.logic (ns) {
         fl.col_block(n.x, n.y, false)
     }
 }
+
+;; the names of the module
+[
+    npc = npc,
+]

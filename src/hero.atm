@@ -18,6 +18,27 @@
 ;; drawing only).
 
 
+val m_engine = import "../engine/engine.atm"
+val Input, MOVE, fl = m_engine.Input, m_engine.MOVE, m_engine.fl
+val m_ini = import "ini.atm"
+val ini = m_ini.ini
+val m_parse = import "parse.atm"
+val parse = m_parse.parse
+val m_base = import "base.atm"
+val timer, timer_set, timer_tick, timer_begin, timer_end_now = m_base.timer, m_base.timer_set, m_base.timer_tick, m_base.timer_begin, m_base.timer_end_now
+val m_cursor = import "cursor.atm"
+val cursor = m_cursor.cursor
+val m_anim = import "anim.atm"
+val anim = m_anim.anim
+val m_power = import "power.atm"
+val STATE, power = m_power.STATE, m_power.power
+val m_item = import "item.atm"
+val item = m_item.item
+val m_loot = import "loot.atm"
+val loot = m_loot.loot
+val m_effect = import "effect.atm"
+val effect = m_effect.effect
+
 val hero = [
     steps = [],         ;; the sounds of steps (items/step_sounds.txt)
     sfx = [attack = [], hit = [], die = [], critdie = [], block = []],
@@ -620,3 +641,24 @@ func hero.reward_xp (h, amount) {
 
 ;; for effect.atm, which this module imports (a cycle)
 set _G.HDead = HDead
+
+;; the names of the module
+[
+    hero = hero,
+    hero_load_layers = hero_load_layers,
+    hero_meets = hero_meets,
+    hero_equip_slot = hero_equip_slot,
+    hero_apply_equipment = hero_apply_equipment,
+    hero_pressing_move = hero_pressing_move,
+    hero_key_dir = hero_key_dir,
+    hero_move = hero_move,
+    hero_anim = hero_anim,
+    Turning = Turning,
+    hero_turn = hero_turn,
+    Stance = Stance,
+    Move = Move,
+    HPower = HPower,
+    HHit = HHit,
+    HDead = HDead,
+    Hero = Hero,
+]

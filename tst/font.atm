@@ -1,10 +1,11 @@
 ;; Fonts: the styles of font_settings.txt, the colors of font_colors.txt,
 ;; justified and shadowed texts.
 
-include "../engine/engine.atm"
-include "../src/ini.atm"
-include "../src/parse.atm"
-include "../src/font.atm"
+
+val m_ini = import "../src/ini.atm"
+val ini = m_ini.ini
+val m_font = import "../src/font.atm"
+val font = m_font.font
 
 ini.set_mods(os.getenv("FLARE_DATA"), ini.resolve(os.getenv("FLARE_DATA"), ["alpha_demo"]))
 font.init()
