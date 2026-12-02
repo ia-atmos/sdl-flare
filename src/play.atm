@@ -461,8 +461,7 @@ task MapRun (path, pos, h) {
         if hp.hp > 0 {
             event.hotspots(play.events, w, hp)
         }
-        ;; the hero, outer to the map, refers to the enemy under the mouse
-        ;; while this map lives (the place returns to nil when it ends)
+        ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
         set hp.cursor_enemy = play.focus(hp, ens)
         if hp.cursor_enemy {
             hud.enemy_focus(hp.cursor_enemy)
