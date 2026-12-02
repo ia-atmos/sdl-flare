@@ -50,8 +50,8 @@ func effect.init () {
 }
 
 ;; the stat that resists an effect type, if any
-func effect_resist (type, m) {
-    match type {
+func effect_resist (kind, m) {
+    match kind {
         "damage" => "resist_damage_over_time"
         "damage_percent" => "resist_damage_over_time"
         "speed" => if m < 100 => "resist_slow" => nil
@@ -77,8 +77,8 @@ func effect.add (t, id, d, m) {
 }
 
 ;; EffectManager::removeEffectType
-func effect.remove (t, type) {
-    set t.fx_remove@+ = type
+func effect.remove (t, kind) {
+    set t.fx_remove@+ = kind
 }
 
 ;; An effect: alive while its timer runs (forever with no duration).
@@ -196,8 +196,8 @@ func effect.clear (e, t) {
 
 ;; EffectManager::logic of an entity, with its pool of effects
 func effect.logic (e, pool, t) {
-    loop _, type in e.fx_remove {
-        emit @t :fx.remove [type]
+    loop _, kind in e.fx_remove {
+        emit @t :fx.remove [kind]
     }
     set e.fx_remove = []
     loop _, fx in e.fx_add {

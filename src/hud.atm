@@ -285,10 +285,10 @@ func hud.enemy_focus (e) {
     }
 }
 
-;; MenuStatBar: menus/<k>.txt
-func hud.statbar (k) {
-    val m = hud.menu("menus/" ++ k ++ ".txt")
-    val b = [kind = k, x = m.x, y = m.y, pos = [0, 0, m.w, m.h], fill = nil,
+;; MenuStatBar: menus/<name>.txt
+func hud.statbar (name) {
+    val m = hud.menu("menus/" ++ name ++ ".txt")
+    val b = [kind = name, x = m.x, y = m.y, pos = [0, 0, m.w, m.h], fill = nil,
              off = [0, 0], gfx = nil, bg = nil, cur = 0, max = 0]
     loop _, kv in m.keys {
         val k, v = kv@0, kv@1

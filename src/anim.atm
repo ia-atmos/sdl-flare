@@ -81,10 +81,10 @@ func anim_sub (frames, duration) {
 }
 
 ;; a new animation, as the constructor and Animation::setup
-func anim_new (name, type, st, frames, duration) {
+func anim_new (name, kind, st, frames, duration) {
     val sub = anim_sub(frames, duration)
     var total = if #sub > 0 => (sub@# + 1) => 0
-    if type == "back_forth" {
+    if kind == "back_forth" {
         set total = 2 * total
     }
     ;; the first and the last sub-frame of each frame
@@ -108,7 +108,7 @@ func anim_new (name, type, st, frames, duration) {
         }
     }
     :Anim [
-        name = name, type = type, frames = frames, sub = sub, total = total,
+        name = name, type = kind, frames = frames, sub = sub, total = total,
         ;; (total_frame_count-1)/2 of an unsigned short
         active = [((total - 1) & 0xFFFF) // 2],
         active_sub = "end", default_active = true,
@@ -123,8 +123,8 @@ func anim_active (a, frames, sub) {
         set a.default_active = false
         if (#frames == 1) && (frames@0 == -1) {
             set a.active = []
-            loop i in a.total {
-                set a.active@+ = i
+            loop f in a.total {
+                set a.active@+ = f
             }
         } else {
             set a.active = X.copy(frames)
@@ -186,7 +186,7 @@ func anim.load (path) {
     var size = [0, 0]
     var offset = [0, 0]
     var active = []
-    var type = ""
+    var kind = ""
     var image_id = ""
     var active_sub = ""
     var first_section = true
@@ -195,7 +195,7 @@ func anim.load (path) {
 
     val func finish () {
         ;; owned by the set, in its order
-        val n = vector.insert(aset.order, anim_new(name, type, st, frames, duration))
+        val n = vector.insert(aset.order, anim_new(name, kind, st, frames, duration))
         anim_grid(n, size, offset, position, imgs@image_id || first_img, image_id)
         anim_active(n, active, active_sub)
         set active = []
@@ -254,7 +254,7 @@ func anim.load (path) {
                         set duration = parse.duration(v) & 0xFFFF
                     }
                     "type" => {
-                        set type = v
+                        set kind = v
                     }
                     "active_frame" => {
                         val l = parse.list(v)
@@ -283,7 +283,7 @@ func anim.load (path) {
                     }
                     "frame" => {
                         if !compressed {
-                            set aset.order@+ = anim_new(s.name, type, st, frames, duration)
+                            set aset.order@+ = anim_new(s.name, kind, st, frames, duration)
                             set a = aset.order@(#aset.order - 1)
                             anim_active(a, active, active_sub)
                             set active = []
