@@ -42,7 +42,7 @@ func enemy.init () {
 }
 
 ;; EnemyGroupManager::getRandomEnemy
-func enemy_random (cat, lo, hi) {
+func enemy.random (cat, lo, hi) {
     val cs = []
     loop _, e in enemy.cats@cat || [] {
         if ((e.level >= lo) && (e.level <= hi)) || ((lo == 0) && (hi == 0)) {
@@ -109,9 +109,9 @@ func enemy.groups (m) {
 }
 
 ;; MapRenderer::enemyGroupPlaceEnemy: true if the position is free
-func enemy_place_one (ret, x, y, g) {
+func enemy.place_one (ret, x, y, g) {
     if fl.col_valid(x, y, fl.MOVE.NORMAL, fl.COLLIDE.NONE) {
-        val e = enemy_random(g.category, g.lmin, g.lmax)
+        val e = enemy.random(g.category, g.lmin, g.lmax)
         if e {
             fl.rand()           ;; the constructor of Map_Enemy
             val dir = if g.dir == -1 => (fl.rand() % 8) => g.dir
@@ -135,7 +135,7 @@ func enemy.place (groups) {
                 while (n > 0) && (misses > 0)
                 val x = if g.area@0 == 0 => (g.pos@0 + 0.5) => (g.pos@0 + (fl.rand() % g.area@0) + 0.5)
                 val y = if g.area@1 == 0 => (g.pos@1 + 0.5) => (g.pos@1 + (fl.rand() % g.area@1) + 0.5)
-                if enemy_place_one(ret, x, y, g) {
+                if enemy.place_one(ret, x, y, g) {
                     set n -= 1
                 } else {
                     set misses -= 1
@@ -144,7 +144,7 @@ func enemy.place (groups) {
             ;; then the first free places of the area
             loop x in (g.pos@0, g.pos@0 + g.area@0 - 1) {
                 loop y in (g.pos@1, g.pos@1 + g.area@1 - 1) {
-                    if (n > 0) && enemy_place_one(ret, x + 0.5, y + 0.5, g) {
+                    if (n > 0) && enemy.place_one(ret, x + 0.5, y + 0.5, g) {
                         set n -= 1
                     }
                 }
@@ -258,6 +258,4 @@ func enemy.stats (path) {
 }
 
 ;; the module is its table, with its other names
-set enemy.enemy_random = enemy_random
-set enemy.enemy_place_one = enemy_place_one
 enemy

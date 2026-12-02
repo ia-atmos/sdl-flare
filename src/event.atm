@@ -31,7 +31,7 @@ val campaign = [
 ]
 
 ;; the components of a key: a list makes several components of a type
-func event_components (ev, k, v) {
+func event.components (ev, k, v) {
     val l = parse.list(v)
     match k {
         "mapmod" => {
@@ -127,7 +127,7 @@ func event.load (m) {
                     "cooldown" => { base.timer_set(ev.cooldown, parse.duration(v)) ; set ev.cooldown.cur = 0 }
                     "delay" => { base.timer_set(ev.delay, parse.duration(v)) ; set ev.delay.cur = 0 }
                     "reachable_from" => { set ev.reachable = parse.list(v) }
-                    else => { event_components(ev, k, v) }
+                    else => { event.components(ev, k, v) }
                 }
             }
         }
@@ -165,7 +165,7 @@ func event.load (m) {
 }
 
 ;; CampaignManager::checkRequirementsInVector (statuses only, for now)
-func event_active (ev, h) {
+func event.active (ev, h) {
     var ok = true
     loop _, c in ev.comps {
         ;; CampaignManager::checkItem: carried or equipped; the port has no
@@ -284,7 +284,7 @@ func event.on_load (evs, w, h) {
             while i > 0
             set i -= 1
             val ev = evs@i
-            if event_active(ev, h) && (ev.activate == act) {
+            if event.active(ev, h) && (ev.activate == act) {
                 if event.execute(ev, w, h) {
                     vector.remove(evs, i)
                 }
@@ -301,7 +301,7 @@ func event.check (evs, x, y, w, h) {
         while i > 0
         set i -= 1
         val ev = evs@i
-        if event_active(ev, h) {
+        if event.active(ev, h) {
             val inside = (mx >= ev.loc@0) && (my >= ev.loc@1) &&
                          (mx <= (ev.loc@0 + ev.loc@2 - 1)) && (my <= (ev.loc@1 + ev.loc@3 - 1))
             match ev.activate {
@@ -338,7 +338,7 @@ func event.hotspots (evs, w, h) {
         while i > 0
         set i -= 1
         val ev = evs@i
-        if event_active(ev, h) && (ev.hotspot@3 != 0) && base.timer_end(ev.cooldown) && base.timer_end(ev.delay) {
+        if event.active(ev, h) && (ev.hotspot@3 != 0) && base.timer_end(ev.cooldown) && base.timer_end(ev.delay) {
             var matched = false
             loop x in (ev.hotspot@0, ev.hotspot@0 + ev.hotspot@2 - 1) {
                 loop y in (ev.hotspot@1, ev.hotspot@1 + ev.hotspot@3 - 1) {
@@ -401,6 +401,4 @@ func event.logic (evs, w, h) {
 ;; the module is its table, with its other names
 set event.ACTIVATE = ACTIVATE
 set event.campaign = campaign
-set event.event_components = event_components
-set event.event_active = event_active
 event

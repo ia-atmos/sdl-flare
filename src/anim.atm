@@ -43,7 +43,7 @@ val anim = [
 
 ;; Animation::setup: the sub-frames of `frames` frames in `duration`
 ;; logic frames, evenly or by Bresenham's line
-func anim_sub (frames, duration) {
+func anim.sub (frames, duration) {
     val sub = []
     if (frames > 0) && ((duration % frames) == 0) {
         val div = duration // frames
@@ -78,8 +78,8 @@ func anim_sub (frames, duration) {
 }
 
 ;; a new animation, as the constructor and Animation::setup
-func anim_new (name, kind, st, frames, duration) {
-    val sub = anim_sub(frames, duration)
+func anim.new (name, kind, st, frames, duration) {
+    val sub = anim.sub(frames, duration)
     var total = if #sub > 0 => (sub@# + 1) => 0
     if kind == "back_forth" {
         set total = 2 * total
@@ -115,7 +115,7 @@ func anim_new (name, kind, st, frames, duration) {
 }
 
 ;; Animation::setActiveFrames and setActiveSubFrame
-func anim_active (a, frames, sub) {
+func anim.active (a, frames, sub) {
     if #frames > 0 {
         set a.default_active = false
         if (#frames == 1) && (frames@0 == -1) {
@@ -149,7 +149,7 @@ func anim_active (a, frames, sub) {
 }
 
 ;; Animation::setupUncompressed: frames in a grid, from `position`
-func anim_grid (a, size, offset, position, img, img_id) {
+func anim.grid (a, size, offset, position, img, img_id) {
     loop i in a.frames {
         loop dir in DIRECTIONS {
             set a.gfx@((DIRECTIONS * i) + dir) =
@@ -192,9 +192,9 @@ func anim.load (path) {
 
     val func finish () {
         ;; owned by the set, in its order
-        val n = vector.insert(aset.order, anim_new(name, kind, st, frames, duration))
-        anim_grid(n, size, offset, position, imgs@image_id || first_img, image_id)
-        anim_active(n, active, active_sub)
+        val n = vector.insert(aset.order, anim.new(name, kind, st, frames, duration))
+        anim.grid(n, size, offset, position, imgs@image_id || first_img, image_id)
+        anim.active(n, active, active_sub)
         set active = []
         set aset.anims@name = aset.anims@name || n
     }
@@ -280,9 +280,9 @@ func anim.load (path) {
                     }
                     "frame" => {
                         if !compressed {
-                            set aset.order@+ = anim_new(s.name, kind, st, frames, duration)
+                            set aset.order@+ = anim.new(s.name, kind, st, frames, duration)
                             set a = aset.order@(#aset.order - 1)
-                            anim_active(a, active, active_sub)
+                            anim.active(a, active, active_sub)
                             set active = []
                             set aset.anims@(s.name) = aset.anims@(s.name) || a
                             set compressed = true
@@ -430,7 +430,7 @@ func anim.is_second_last (c) {
 }
 
 ;; the frame (of the file) of the cursor
-func anim_cur (c) {
+func anim.cur (c) {
     if #c.a.sub == 0 => 0 => c.a.sub@(c.sub)
 }
 
@@ -440,8 +440,8 @@ func anim.is_active (c) {
     ifs {
         #a.active == 0 => false
         (a.type == "back_forth") && (c.rev || (c.times > 0)) => false
-        X.xin(anim_cur(c), a.active) => {
-            val cur = anim_cur(c)
+        X.xin(anim.cur(c), a.active) => {
+            val cur = anim.cur(c)
             ifs {
                 (a.active_sub == "end") && (c.sub == a.last@cur) && (c.f == c.sub) => {
                     if a.type == "play_once" {
@@ -475,9 +475,4 @@ func anim.played (c) {
 
 ;; the module is its table, with its other names
 set anim.DIRECTIONS = DIRECTIONS
-set anim.anim_sub = anim_sub
-set anim.anim_new = anim_new
-set anim.anim_active = anim_active
-set anim.anim_grid = anim_grid
-set anim.anim_cur = anim_cur
 anim

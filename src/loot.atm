@@ -31,7 +31,7 @@ val loot = [
 ;; LootManager::addLoot: a stack on the map, aligned to 1/16 of a tile,
 ;; merged with a stack of the same item at the same place, or with the
 ;; animation of its item for its quantity
-func loot_add (id, q, x, y) {
+func loot.add (id, q, x, y) {
     val ax = fl.f32(math.floor(fl.f32(x) / 0.0625) * 0.0625)
     val ay = fl.f32(math.floor(fl.f32(y) / 0.0625) * 0.0625)
     var i = #loot.ground
@@ -60,13 +60,13 @@ func loot_add (id, q, x, y) {
     }
 }
 
-func loot_entry (id, chance, l, k) {
+func loot.entry (id, chance, l, k) {
     val qmin = math.max(parse.int(l@k), 1)
     [id = id, chance = if chance == "fixed" => 0.0 => parse.float(chance),
      qmin = qmin, qmax = math.max(parse.int(l@(k+1)), qmin), max_drops = -1]
 }
 
-func loot_id (s) {
+func loot.id (s) {
     if s == "currency" => loot.currency => parse.int(s, -1)
 }
 
@@ -75,7 +75,7 @@ func loot.parse (l, list) {
     var k = 0
     loop {
         while (l@k != nil) && (l@k != "")
-        val id = loot_id(l@k)
+        val id = loot.id(l@k)
         if id == -1 {
             set list@+ = [table = true]
             loop _, e in loot.tables@(l@k) || [] {
@@ -83,7 +83,7 @@ func loot.parse (l, list) {
             }
             set k += 1
         } else {
-            set list@+ = loot_entry(id, l@(k+1) || "", l, k+2)
+            set list@+ = loot.entry(id, l@(k+1) || "", l, k+2)
             set k += 4
         }
     }
@@ -119,12 +119,12 @@ func loot.init () {
                 pin var q = []
                 loop _, kv in s.keys {
                     match kv@0 {
-                        "id" => { set id = loot_id(kv@1) }
+                        "id" => { set id = loot.id(kv@1) }
                         "chance" => { set chance = kv@1 }
                         "quantity" => { set q = parse.list(kv@1) }
                     }
                 }
-                set list@+ = loot_entry(id, chance, q, 0)
+                set list@+ = loot.entry(id, chance, q, 0)
             } else {
                 loop _, kv in s.keys {
                     if kv@0 == "loot" {
@@ -137,7 +137,7 @@ func loot.init () {
 }
 
 ;; LootManager::checkLootComponent: a stack at a free place
-func loot_drop (e, x, y, hero) {
+func loot.drop (e, x, y, hero) {
     val sx, sy = math.floor(x), math.floor(y)
     var px, py = sx + 0.5, sy + 0.5
     if !fl.col_valid(px, py, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
@@ -157,11 +157,11 @@ func loot_drop (e, x, y, hero) {
     ;; an item id of 0 is currency
     val id = if e.id == 0 => loot.currency => e.id
     fl.trace(string.format("loot %d %d %.9g %.9g", id, q, fl.f32(px), fl.f32(py)))
-    loot_add(id, q, px, py)
+    loot.add(id, q, px, py)
 }
 
 ;; LootManager::checkLoot
-func loot_check (list, x, y, hero) {
+func loot.check (list, x, y, hero) {
     val chance = base.rand_between_f(0, 100)
     ;; the fixed ones drop, and leave the list
     var i = #list
@@ -170,7 +170,7 @@ func loot_check (list, x, y, hero) {
         set i -= 1
         val e = list@i
         if !e.table && (e.chance == 0) {
-            loot_drop(e, x, y, hero)
+            loot.drop(e, x, y, hero)
             vector.remove(list, i)
         }
     }
@@ -193,7 +193,7 @@ func loot_check (list, x, y, hero) {
     }
     if #possible > 0 {
         val e = possible@(fl.rand() % #possible)
-        loot_drop(e, x, y, hero)
+        loot.drop(e, x, y, hero)
         if e.max_drops > 0 {
             set e.max_drops = e.max_drops - 1
         }
@@ -201,7 +201,7 @@ func loot_check (list, x, y, hero) {
 }
 
 ;; Loot::isFlying
-func loot_flying (g) {
+func loot.flying (g) {
     g.cur && !anim.is_last(g.cur) && (g.cur.times == 0)
 }
 
@@ -214,7 +214,7 @@ func loot.autopickup (hero) {
         while i > 0
         set i -= 1
         val g = loot.ground@i
-        if (fl.dist(hero.x, hero.y, g.x, g.y) < loot.autopickup_range) && !loot_flying(g) {
+        if (fl.dist(hero.x, hero.y, g.x, g.y) < loot.autopickup_range) && !loot.flying(g) {
             if (g.id == loot.currency) && loot.autopickup_currency {
                 val id, q = g.id, g.q
                 vector.remove(loot.ground, i)
@@ -240,7 +240,7 @@ func loot.pickup (hero) {
         while i > 0
         set i -= 1
         val g = loot.ground@i
-        if (m == nil) && !loot_flying(g) {
+        if (m == nil) && !loot.flying(g) {
             val sx, sy = fl.map2scr(g.x, g.y, cx, cy)
             val rx, ry = sx - (tw // 2), sy - (th // 2)
             if (mx >= rx) && (my >= ry) && (mx < (rx + tw)) && (my < (ry + th)) {
@@ -284,7 +284,7 @@ func loot.logic (hero) {
         if #en.loot > 0 {
             val n = if en.loot_count@1 != 0 => base.rand_between(en.loot_count@0, en.loot_count@1) => base.rand_between(1, loot.drop_max)
             loop in n {
-                loot_check(en.loot, en.x, en.y, hero)
+                loot.check(en.loot, en.x, en.y, hero)
             }
             set en.loot = []
         }
@@ -294,7 +294,7 @@ func loot.logic (hero) {
     loop _, m in loot.map {
         val n = if m.count@1 != 0 => base.rand_between(m.count@0, m.count@1) => base.rand_between(1, loot.drop_max)
         loop in n {
-            loot_check(m.entries, m.x, m.y, hero)
+            loot.check(m.entries, m.x, m.y, hero)
         }
     }
     set loot.map = []
@@ -306,11 +306,5 @@ func loot.logic (hero) {
 }
 
 ;; the module is its table, with its other names
-set loot.loot_add = loot_add
-set loot.loot_entry = loot_entry
-set loot.loot_id = loot_id
-set loot.loot_drop = loot_drop
-set loot.loot_check = loot_check
-set loot.loot_flying = loot_flying
 set loot.loot_dropping = loot_dropping
 loot

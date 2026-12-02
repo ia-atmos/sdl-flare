@@ -405,7 +405,7 @@ func take_hit (t, hz, src) {
         return false
     }
     ;; StatBlock::takeDamage
-    set t.hp = fl.f32(t.hp - effect.effect_shields(t, dmg))
+    set t.hp = fl.f32(t.hp - effect.shields(t, dmg))
     if t.hp <= 0 {
         set t.hp = 0.0
         ;; a critical death, if the entity has an animation for it
