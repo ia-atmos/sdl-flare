@@ -18,7 +18,7 @@
 ;; drawing only).
 
 
-pin hero = [
+val hero = [
     steps = [],         ;; the sounds of steps (items/step_sounds.txt)
     sfx = [attack = [], hit = [], die = [], critdie = [], block = []],
                         ;; the sounds of the avatar (engine/avatar/<base>.txt)
@@ -35,7 +35,7 @@ pin hero = [
 func hero.load_sfx (base) {
     loop _, s in ini.load("engine/avatar/" ++ base ++ ".txt") || [] {
         loop _, kv in s.keys {
-            pin l = parse.list(kv@1)
+            val l = parse.list(kv@1)
             match kv@0 {
                 "sfx_attack" => {
                     set hero.sfx.attack@(l@0) = hero.sfx.attack@(l@0) || []
@@ -54,16 +54,16 @@ func hero.load_sfx (base) {
 ;; and no effects: `stat=`, then `stat_per_primary=` times the primary
 ;; points above 1 (the class gives its `primary=`)
 func hero.stats (class) {
-    pin primary = [physical = 1, mental = 1, offense = 1, defense = 1]
+    val primary = [physical = 1, mental = 1, offense = 1, defense = 1]
     loop _, s in ini.load("engine/classes.txt") || [] {
-        pin keys = []
+        val keys = []
         loop _, kv in s.keys {
             set keys@(kv@0) = kv@1
         }
         if keys.name == class {
             loop _, kv in s.keys {
                 if kv@0 == "primary" {
-                    pin l = parse.list(kv@1)
+                    val l = parse.list(kv@1)
                     set primary@(l@0) = primary@(l@0) + parse.int(l@1)
                 }
                 if kv@0 == "currency" {
@@ -89,7 +89,7 @@ func hero.stats (class) {
     loop _, s in ini.load("engine/stats.txt") || [] {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
-            pin l = parse.list(v)
+            val l = parse.list(v)
             match k {
                 "stat" => {
                     set base@(l@0) = parse.float(l@1)
@@ -136,7 +136,7 @@ func hero.load_layers () {
     loop _, sec in ini.load("engine/hero_layers.txt") || [] {
         loop _, kv in sec.keys {
             if kv@0 == "layer" {
-                pin l = parse.list(kv@1)
+                val l = parse.list(kv@1)
                 val d = parse.direction(l@0)
                 var i = 1
                 loop {
@@ -526,8 +526,8 @@ task Hero (st, pos) {
     ;; the hit animation, from full (Timer::setDuration)
     val hd = #anim.get(h.anims, "hit").sub
     set h.cooldown_hit = [cur = hd, dur = hd]
-    pin turning = spawn Turning(h)
-    pin fx = tasks()
+    val turning = spawn Turning(h)
+    val fx = tasks()
 
     ;; the actions, one after the other
     spawn {

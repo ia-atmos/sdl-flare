@@ -33,7 +33,7 @@
 
 val DIRECTIONS = 8
 
-pin anim = [
+val anim = [
     cache = [],         ;; path -> set
 ]
 
@@ -161,17 +161,17 @@ func anim.load (path) {
     ;; built in place, owned by the cache of the module
     set anim.cache@path = :AnimSet [anims = [], order = [], first = nil]
     val aset = anim.cache@path
-    pin secs = ini.load(path)
+    val secs = ini.load(path)
     if secs == nil {
         return aset
     }
 
     ;; the images by id; the first one is used by frames with no id
-    pin imgs = []
+    val imgs = []
     var first_img = nil
 
     ;; the values that carry over sections
-    pin st = [blend = 0, alpha = 255, color = 0xFFFFFF]
+    val st = [blend = 0, alpha = 255, color = 0xFFFFFF]
     var name = ""
     var position = 0
     var frames = 0
@@ -210,7 +210,7 @@ func anim.load (path) {
             if s.name == "" {
                 match k {
                     "image" => {
-                        pin l = parse.list(v)
+                        val l = parse.list(v)
                         val img = fl.img(ini.locate(l@0) || l@0, true)
                         set imgs@(l@1 || "") = img
                         if first_img == nil {
@@ -218,11 +218,11 @@ func anim.load (path) {
                         }
                     }
                     "render_size" => {
-                        pin l = parse.list(v)
+                        val l = parse.list(v)
                         set size = [parse.int(l@0), parse.int(l@1)]
                     }
                     "render_offset" => {
-                        pin l = parse.list(v)
+                        val l = parse.list(v)
                         set offset = [parse.int(l@0), parse.int(l@1)]
                     }
                     "blend_mode" => {
@@ -250,7 +250,7 @@ func anim.load (path) {
                         set type = v
                     }
                     "active_frame" => {
-                        pin l = parse.list(v)
+                        val l = parse.list(v)
                         if l@0 == "all" {
                             set active = [-1]
                         } else {
@@ -284,7 +284,7 @@ func anim.load (path) {
                             set compressed = true
                         }
                         ;; index, direction, x, y, w, h, ox, oy, image id
-                        pin l = parse.list(v)
+                        val l = parse.list(v)
                         val idx = parse.int(l@0)
                         val dir = parse.direction(l@1)
                         if (idx < a.frames) && (dir < DIRECTIONS) {

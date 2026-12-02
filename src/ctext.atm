@@ -12,7 +12,7 @@
 ;;
 ;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
 
-pin ctext = [
+val ctext = [
     items = [],         ;; [x, y, off, text, life, kind, num, val, bx, by, bw, bh]
     dur = 60,           ;; duration: 1 s
     speed = 1.0,        ;; speed: LOGIC_FPS / max_frames_per_sec

@@ -8,7 +8,7 @@
 ;; not ported; their requirements of statuses are checked at the load.
 ;; Their behavior draws nothing in the stored runs, and is not ported.
 
-pin npc = []
+val npc = []
 
 func npc.load (m) {
     val ns = []
@@ -24,7 +24,7 @@ func npc.load (m) {
                     "filename" => { set file = v }
                     "direction" => { set dir = parse.direction(v) }
                     "location" => {
-                        pin l = parse.list(v)
+                        val l = parse.list(v)
                         set x, y = parse.int(l@0) + 0.5, parse.int(l@1) + 0.5
                     }
                     "requires_status" => { if !campaign.status@v { set ok = false } }

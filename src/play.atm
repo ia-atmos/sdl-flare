@@ -9,7 +9,7 @@
 ;;      the tiles, the camera       mapr->logic()
 ;;      the trace                   benchTrace()
 
-pin play = [
+val play = [
     first_load = true,  ;; GameStatePlay::is_first_map_load
     world = nil,        ;; the world of the current map (see play_world)
     events = [],        ;; the events of the current map
@@ -93,7 +93,7 @@ func play.focus (h, ens) {
         loop _, t in ens {
             val e = t.pub
             if (e.state != STATE.DEAD) && (e.state != STATE.CRITDEAD) {
-                pin r = play.bounds(e)
+                val r = play.bounds(e)
                 if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
                     val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
                     if (best == nil) || (d < best) {
@@ -120,7 +120,7 @@ func play.focus_dead (ens) {
         val e = t.pub
         val gone = e.corpse && timer_end(e.corpse_timer)
         if !gone {
-            pin r = play.bounds(e)
+            val r = play.bounds(e)
             if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
                 val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
                 if (best == nil) || (d < best) {
@@ -266,7 +266,7 @@ func play_spawns (w, es, ens) {
 task MapRun (path, pos, h) {
     val hp = h.pub
     fl.trace("map " ++ path)
-    pin m = map.load(path)
+    val m = map.load(path)
     set hud.map_title = m.title
     ctext.clear()
     set hud.map_change = true
@@ -290,16 +290,16 @@ task MapRun (path, pos, h) {
     set play.world = play_world()
     val w = play.world
     set play.events = event.load(m)
-    set :out hud.events = play.events
+    set hud.events = play.events
     ;; MapRenderer::load: the groups of enemies
-    pin placed = enemy.place(enemy.groups(m))
+    val placed = enemy.place(enemy.groups(m))
     ;; the events on load
     event.on_load(play.events, w, hp)
     ;; EntityManager::handleNewMap: its Map_Enemy, the enemies, the neighbor
     fl.rand()
-    pin es = tasks()
-    pin ens = []                ;; the enemies in order, as EntityManager
-    set :out hud.ens = ens
+    val es = tasks()
+    val ens = []                ;; the enemies in order, as EntityManager
+    set hud.ens = ens
     loop _, me in placed {
         val t = spawn @es Enemy(enemy.stats(me.type), me)
         set ens@+ = t
@@ -307,8 +307,8 @@ task MapRun (path, pos, h) {
     }
     play.new_map_draws(p@0, p@1, true)
     ;; NPCManager::handleNewMap, after the enemies
-    pin npcs = npc.load(m)
-    set :out hud.npcs = npcs
+    val npcs = npc.load(m)
+    set hud.npcs = npcs
     set combat.list = []
     set loot.ground = []
     set loot.map = []
@@ -428,7 +428,7 @@ task MapRun (path, pos, h) {
         }
         ;; the hero, outer to the map, refers to the enemy under the mouse
         ;; while this map lives (the place returns to nil when it ends)
-        set :out hp.cursor_enemy = play.focus(hp, ens)
+        set hp.cursor_enemy = play.focus(hp, ens)
         if hp.cursor_enemy {
             hud.enemy_focus(hp.cursor_enemy)
         } else {
@@ -483,7 +483,7 @@ task MapRun (path, pos, h) {
 ;; A new game in a map, at a position (or at the hero of the map), then the
 ;; maps it teleports to.
 task Play (path, pos, class) {
-    pin st = hero.stats(class)
+    val st = hero.stats(class)
     hero.load_sfx("male")
     hero.load_layers()
     hero.load_steps(st.sfx_step)
@@ -494,7 +494,7 @@ task Play (path, pos, class) {
     ;; frame 0: the hidden draw of the frame, then the map
     await :frame
     fl.rand()
-    pin h = spawn Hero(st, pos || [0, 0])
+    val h = spawn Hero(st, pos || [0, 0])
 
     spawn {
         var next = [map = path, pos = pos]

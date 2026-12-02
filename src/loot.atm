@@ -5,7 +5,7 @@
 ;; An entry: [table = true] for the name of a table (its entries follow
 ;; it), or [id, chance, qmin, qmax, max_drops]; a chance of 0 is fixed.
 
-pin loot = [
+val loot = [
     tables = [],        ;; path -> entries
     dropping = [],      ;; the enemies that died in this frame
     drop_max = 1,       ;; of engine/loot.txt
@@ -107,7 +107,7 @@ func loot.init () {
             if s.name == "loot" {
                 var id = nil
                 var chance = ""
-                pin var q = []
+                var q = []
                 loop _, kv in s.keys {
                     match kv@0 {
                         "id" => { set id = loot_id(kv@1) }
@@ -166,7 +166,7 @@ func loot_check (list, x, y, hero) {
         }
     }
     var threshold = 100.0
-    pin var possible = []
+    var possible = []
     loop _, e in list {
         if !e.table {
             if e.chance >= chance {
@@ -256,7 +256,7 @@ func loot.pickup (hero) {
 
 ;; LootManager::addEnemyLoot
 func loot_dropping (e) {
-    set :out loot.dropping@(#loot.dropping) = e
+    set loot.dropping@(#loot.dropping) = e
 }
 
 ;; LootManager::checkEnemiesForLoot, once per frame after the hazards

@@ -25,7 +25,7 @@ include "src/npc.atm"
 include "src/hud.atm"
 include "src/play.atm"
 
-val dir = os.getenv("FLARE_DATA")
+val dir = os.getenv("FLARE_DATA") || "../flare-orig/data"   ;; tools/bench/setup.sh
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))
 font.init()
 enemy.init()
@@ -38,8 +38,8 @@ hero.load_xp()
 hud.init()
 cursor.init()
 
-pin pos = if os.getenv("FLARE_POS") {
-    pin l = parse.list(os.getenv("FLARE_POS"))
+val pos = if os.getenv("FLARE_POS") {
+    val l = parse.list(os.getenv("FLARE_POS"))
     [parse.float(l@0), parse.float(l@1)]
 } else {
     ;; a new game goes to maps/spawn.txt at (0,0): the teleport destination of
