@@ -5,22 +5,14 @@
 ;; An entry: [table = true] for the name of a table (its entries follow
 ;; it), or [id, chance, qmin, qmax, max_drops]; a chance of 0 is fixed.
 
-val m_engine = import "../engine/engine.atm"
-val Input, MOVE, COLLIDE, fl = m_engine.Input, m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
-val m_base = import "base.atm"
-val rand_between, rand_between_f, list_dir = m_base.rand_between, m_base.rand_between_f, m_base.list_dir
-val m_cursor = import "cursor.atm"
-val cursor = m_cursor.cursor
-val m_anim = import "anim.atm"
-val anim = m_anim.anim
-val m_map = import "map.atm"
-val map = m_map.map
-val m_item = import "item.atm"
-val item = m_item.item
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
+val base = import "base.atm"
+val cursor = import "cursor.atm"
+val anim = import "anim.atm"
+val map = import "map.atm"
+val item = import "item.atm"
 
 val loot = [
     tables = [],        ;; path -> entries
@@ -116,7 +108,7 @@ func loot.init () {
             }
         }
     }
-    loop _, path in list_dir("loot") {
+    loop _, path in base.list_dir("loot") {
         ;; built in place, owned by the module
         set loot.tables@path = []
         val list = loot.tables@path
@@ -148,10 +140,10 @@ func loot.init () {
 func loot_drop (e, x, y, hero) {
     val sx, sy = math.floor(x), math.floor(y)
     var px, py = sx + 0.5, sy + 0.5
-    if !fl.col_valid(px, py, MOVE.NORMAL, COLLIDE.ALL) {
-        val nx, ny = fl.random_neighbor(sx, sy, loot.drop_radius, MOVE.NORMAL, COLLIDE.ALL)
+    if !fl.col_valid(px, py, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
+        val nx, ny = fl.random_neighbor(sx, sy, loot.drop_radius, fl.MOVE.NORMAL, fl.COLLIDE.ALL)
         set px, py = nx, ny
-        if !fl.col_valid(px, py, MOVE.NORMAL, COLLIDE.ALL) {
+        if !fl.col_valid(px, py, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
             set px, py = hero.x, hero.y
         } else {
             if (sx == math.floor(px)) && (sy == math.floor(py)) {
@@ -161,7 +153,7 @@ func loot_drop (e, x, y, hero) {
             set loot.unblock@+ = [px, py]
         }
     }
-    val q = rand_between(e.qmin, e.qmax)
+    val q = base.rand_between(e.qmin, e.qmax)
     ;; an item id of 0 is currency
     val id = if e.id == 0 => loot.currency => e.id
     fl.trace(string.format("loot %d %d %.9g %.9g", id, q, fl.f32(px), fl.f32(py)))
@@ -170,7 +162,7 @@ func loot_drop (e, x, y, hero) {
 
 ;; LootManager::checkLoot
 func loot_check (list, x, y, hero) {
-    val chance = rand_between_f(0, 100)
+    val chance = base.rand_between_f(0, 100)
     ;; the fixed ones drop, and leave the list
     var i = #list
     loop {
@@ -261,8 +253,8 @@ func loot.pickup (hero) {
         if fl.dist(hero.x, hero.y, g.x, g.y) < 3 {
             cursor.set("interact")
         }
-        if (fl.dist(hero.x, hero.y, g.x, g.y) < 3) && fl.pressed(Input.MAIN1) {
-            fl.lock(Input.MAIN1, true)
+        if (fl.dist(hero.x, hero.y, g.x, g.y) < 3) && fl.pressed(fl.Input.MAIN1) {
+            fl.lock(fl.Input.MAIN1, true)
             val id, q = g.id, g.q
             vector.remove(loot.ground, m)
             return id, q
@@ -273,7 +265,7 @@ func loot.pickup (hero) {
 
 ;; LootManager::addEnemyLoot
 func loot_dropping (e) {
-    m_base.ref_set(loot.dropping, #loot.dropping, e)
+    base.ref_set(loot.dropping, #loot.dropping, e)
 }
 
 ;; LootManager::checkEnemiesForLoot, once per frame after the hazards
@@ -288,9 +280,9 @@ func loot.logic (hero) {
         }
     }
     loop _, r in loot.dropping {
-        val en = m_base.ref_get(r)
+        val en = base.ref_get(r)
         if #en.loot > 0 {
-            val n = if en.loot_count@1 != 0 => rand_between(en.loot_count@0, en.loot_count@1) => rand_between(1, loot.drop_max)
+            val n = if en.loot_count@1 != 0 => base.rand_between(en.loot_count@0, en.loot_count@1) => base.rand_between(1, loot.drop_max)
             loop in n {
                 loot_check(en.loot, en.x, en.y, hero)
             }
@@ -300,7 +292,7 @@ func loot.logic (hero) {
     set loot.dropping = []
     ;; LootManager::checkMapForLoot
     loop _, m in loot.map {
-        val n = if m.count@1 != 0 => rand_between(m.count@0, m.count@1) => rand_between(1, loot.drop_max)
+        val n = if m.count@1 != 0 => base.rand_between(m.count@0, m.count@1) => base.rand_between(1, loot.drop_max)
         loop in n {
             loot_check(m.entries, m.x, m.y, hero)
         }
@@ -313,14 +305,12 @@ func loot.logic (hero) {
     set loot.unblock = []
 }
 
-;; the names of the module
-[
-    loot = loot,
-    loot_add = loot_add,
-    loot_entry = loot_entry,
-    loot_id = loot_id,
-    loot_drop = loot_drop,
-    loot_check = loot_check,
-    loot_flying = loot_flying,
-    loot_dropping = loot_dropping,
-]
+;; the module is its table, with its other names
+set loot.loot_add = loot_add
+set loot.loot_entry = loot_entry
+set loot.loot_id = loot_id
+set loot.loot_drop = loot_drop
+set loot.loot_check = loot_check
+set loot.loot_flying = loot_flying
+set loot.loot_dropping = loot_dropping
+loot

@@ -1,7 +1,6 @@
-val m_ini = import "../src/ini.atm"
-val ini = m_ini.ini
-val m_power = import "../src/power.atm"
-val power = m_power.power
+
+val ini = import "../src/ini.atm"
+val power = import "../src/power.atm"
 
 val dir = os.getenv("FLARE_DATA")
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))

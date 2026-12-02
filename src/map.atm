@@ -10,12 +10,9 @@
 ;; The other sections of the file (npcs, enemies, events) are read by
 ;; the tasks that use them, from `secs`.
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
 
 val map = [
     tileset_path = nil,     ;; the tileset in C
@@ -117,7 +114,5 @@ func map.load (path) {
     m
 }
 
-;; the names of the module
-[
-    map = map,
-]
+;; the module is its table
+map

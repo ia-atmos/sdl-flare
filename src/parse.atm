@@ -12,8 +12,7 @@
 ;; An absent piece of a list is nil, which is 0 as a number (or the
 ;; default), as when `popFirstInt` pops from an empty string.
 
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
+val ini = import "ini.atm"
 
 ```:prelude.c
 #include <stdlib.h>
@@ -111,7 +110,5 @@ func parse.rgb (s) {
     ((parse.int(l@0) & 0xFF) << 16) | ((parse.int(l@1) & 0xFF) << 8) | (parse.int(l@2) & 0xFF)
 }
 
-;; the names of the module
-[
-    parse = parse,
-]
+;; the module is its table
+parse

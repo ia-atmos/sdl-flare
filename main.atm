@@ -4,33 +4,19 @@
 ;; original with FLARE_NEWGAME=0: FLARE_MAP (default: the first map of the
 ;; alpha demo), FLARE_POS (default: the hero of the map).
 
-
-val m_ini = import "src/ini.atm"
-val ini = m_ini.ini
-val m_parse = import "src/parse.atm"
-val parse = m_parse.parse
-val m_cursor = import "src/cursor.atm"
-val cursor = m_cursor.cursor
-val m_font = import "src/font.atm"
-val font = m_font.font
-val m_power = import "src/power.atm"
-val power = m_power.power
-val m_item = import "src/item.atm"
-val item = m_item.item
-val m_loot = import "src/loot.atm"
-val loot = m_loot.loot
-val m_effect = import "src/effect.atm"
-val effect = m_effect.effect
-val m_hero = import "src/hero.atm"
-val hero = m_hero.hero
-val m_enemy = import "src/enemy.atm"
-val enemy = m_enemy.enemy
-val m_combat = import "src/combat.atm"
-val combat = m_combat.combat
-val m_hud = import "src/hud.atm"
-val hud = m_hud.hud
-val m_play = import "src/play.atm"
-val Play = m_play.Play
+val ini = import "src/ini.atm"
+val parse = import "src/parse.atm"
+val cursor = import "src/cursor.atm"
+val font = import "src/font.atm"
+val power = import "src/power.atm"
+val item = import "src/item.atm"
+val loot = import "src/loot.atm"
+val effect = import "src/effect.atm"
+val hero = import "src/hero.atm"
+val enemy = import "src/enemy.atm"
+val combat = import "src/combat.atm"
+val hud = import "src/hud.atm"
+val play = import "src/play.atm"
 
 val dir = os.getenv("FLARE_DATA") || "../flare-orig/data"   ;; tools/bench/setup.sh
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))
@@ -53,4 +39,4 @@ val pos = if os.getenv("FLARE_POS") {
     ;; GameStatePlay::resetGame is not set
     if os.getenv("FLARE_MAP") => nil => [0, 0]
 }
-await Play(os.getenv("FLARE_MAP") || "maps/spawn.txt", pos, "Brute")
+await play.Play(os.getenv("FLARE_MAP") || "maps/spawn.txt", pos, "Brute")

@@ -1,8 +1,6 @@
 ;; The values of the text files, as Parse:: of the original reads them.
 
-
-val m_parse = import "../src/parse.atm"
-val parse = m_parse.parse
+val parse = import "../src/parse.atm"
 
 X.print(parse.list("a,b;c,,d"), parse.list(""), parse.list("x"))
 print(parse.int("12"), parse.int(" -5"), parse.int("12abc"), parse.int("abc"), parse.int("abc", 7), parse.int(nil), parse.int("1.9"))

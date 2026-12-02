@@ -9,40 +9,23 @@
 ;;      the tiles, the camera       mapr->logic()
 ;;      the trace                   benchTrace()
 
-val m_engine = import "../engine/engine.atm"
-val Input, MOVE, COLLIDE, fl = m_engine.Input, m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
-val m_base = import "base.atm"
-val timer_end = m_base.timer_end
-val m_cursor = import "cursor.atm"
-val cursor = m_cursor.cursor
-val m_anim = import "anim.atm"
-val anim = m_anim.anim
-val m_ctext = import "ctext.atm"
-val ctext = m_ctext.ctext
-val m_map = import "map.atm"
-val map = m_map.map
-val m_power = import "power.atm"
-val STATE, power = m_power.STATE, m_power.power
-val m_loot = import "loot.atm"
-val loot = m_loot.loot
-val m_effect = import "effect.atm"
-val anim_completed = m_effect.anim_completed
-val m_hero = import "hero.atm"
-val hero, hero_load_layers, hero_apply_equipment, hero_anim, Stance, Hero = m_hero.hero, m_hero.hero_load_layers, m_hero.hero_apply_equipment, m_hero.hero_anim, m_hero.Stance, m_hero.Hero
-val m_enemy = import "enemy.atm"
-val enemy, enemy_random = m_enemy.enemy, m_enemy.enemy_random
-val m_ai = import "ai.atm"
-val Enemy = m_ai.Enemy
-val m_combat = import "combat.atm"
-val combat, hazards_logic = m_combat.combat, m_combat.hazards_logic
-val m_event = import "event.atm"
-val event = m_event.event
-val m_npc = import "npc.atm"
-val npc = m_npc.npc
-val m_hud = import "hud.atm"
-val hud = m_hud.hud
+val fl = import "../engine/engine.atm"
+val parse = import "parse.atm"
+val base = import "base.atm"
+val cursor = import "cursor.atm"
+val anim = import "anim.atm"
+val ctext = import "ctext.atm"
+val map = import "map.atm"
+val power = import "power.atm"
+val loot = import "loot.atm"
+val effect = import "effect.atm"
+val hero = import "hero.atm"
+val enemy = import "enemy.atm"
+val ai = import "ai.atm"
+val combat = import "combat.atm"
+val event = import "event.atm"
+val npc = import "npc.atm"
+val hud = import "hud.atm"
 
 val play = [
     first_load = true,  ;; GameStatePlay::is_first_map_load
@@ -120,14 +103,14 @@ func play.bounds (e) {
 func play.focus (h, ens) {
     var found = nil
     if combat.last_enemy {
-        set found = m_base.ref_get(combat.last_enemy)
+        set found = base.ref_get(combat.last_enemy)
         set combat.last_enemy = nil
     } else {
         val mx, my = fl.mouse()
         var best = nil
         loop _, t in ens {
             val e = t.pub
-            if (e.state != STATE.DEAD) && (e.state != STATE.CRITDEAD) {
+            if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
                 val r = play.bounds(e)
                 if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
                     val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
@@ -153,7 +136,7 @@ func play.focus_dead (ens) {
     var found = nil
     loop _, t in ens {
         val e = t.pub
-        val gone = e.corpse && timer_end(e.corpse_timer)
+        val gone = e.corpse && base.timer_end(e.corpse_timer)
         if !gone {
             val r = play.bounds(e)
             if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
@@ -172,16 +155,16 @@ func play.focus_dead (ens) {
 ;; of the slot, aimed at the mouse (aim_assist of misc.txt: 96)
 func play.actions (h) {
     loop _, i in [10, 11] {
-        val k = if i == 10 => Input.MAIN1 => Input.MAIN2
+        val k = if i == 10 => fl.Input.MAIN1 => fl.Input.MAIN2
         if fl.pressed(k) {
             val id = hero.actionbar@i || 0
             val pw = power.get(id)
             ;; the slot is disabled while the power is cast
-            val enabled = (h.casting@id == nil) || timer_end(h.casting@id)
+            val enabled = (h.casting@id == nil) || base.timer_end(h.casting@id)
             if pw && enabled && (pw.requires_mp <= h.mp) {
                 val mx, my = fl.mouse()
                 val tx, ty = fl.scr2map(mx, if pw.aim_assist => (my + 96) => my)
-                if timer_end(h.cooldown) && (h.state != STATE.POWER) && (h.state != STATE.HIT) {
+                if base.timer_end(h.cooldown) && (h.state != power.STATE.POWER) && (h.state != power.STATE.HIT) {
                     set h.actions@+ = [power = id, target = [tx, ty]]
                 }
             }
@@ -199,7 +182,7 @@ func play.new_map_draws (x, y, no_enemy) {
     loop i in (-1, 1) {
         loop j in (-1, 1) {
             if (i != 0) || (j != 0) {
-                if fl.col_valid(math.floor(x) + i + 0.5, math.floor(y) + j + 0.5, MOVE.NORMAL, COLLIDE.ALL) {
+                if fl.col_valid(math.floor(x) + i + 0.5, math.floor(y) + j + 0.5, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
                     set n += 1
                 }
             }
@@ -232,7 +215,7 @@ func play_spawn_request (sp) {
 ;; the entity, in direction 0, above (prio `above`) or below it (prio 0)
 func play_draw_fx (e, above) {
     loop _, v in e.fx_live || [] {
-        if !anim_completed(v.cur) {
+        if !effect.anim_completed(v.cur) {
             val g = anim.gfx(v.cur.a, v.cur.sub, 0)
             if g {
                 fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, if v.above => above => 0, false)
@@ -259,13 +242,13 @@ func play_world () {
 func play_spawns (w, es) {
     loop _, sp in w.spawns {
         fl.col_unblock(sp.x, sp.y)
-        val el = enemy_random(sp.type, 0, 0)
+        val el = enemy.enemy_random(sp.type, 0, 0)
         if el {
-            val t = spawn @es Enemy(enemy.stats(el.type),
+            val t = spawn @es ai.Enemy(enemy.stats(el.type),
                 [type = el.type, x = sp.x, y = sp.y, dir = sp.dir, wander = 0, waypoints = [], state = "spawn"])
             ;; the summoner, by its id (the world of the module holds no
             ;; entity): its summons die with it
-            val summoner = m_base.ref_get(sp.summoner)
+            val summoner = base.ref_get(sp.summoner)
             if summoner {
                 set summoner.summons = summoner.summons || []
                 set summoner.summons@+ = t.pub
@@ -315,7 +298,7 @@ task MapRun (path, pos, h) {
     pin es = tasks()            ;; the enemies, in order (EntityManager)
     set :out hud.es = es
     loop _, me in placed {
-        spawn @es Enemy(enemy.stats(me.type), me)
+        spawn @es ai.Enemy(enemy.stats(me.type), me)
         fl.col_block(me.x, me.y, false)
     }
     play.new_map_draws(p@0, p@1, true)
@@ -338,9 +321,9 @@ task MapRun (path, pos, h) {
     if hp.respawn {
         set hp.respawn = false
         set hp.corpse = false
-        set hp.state = STATE.STANCE
-        set hp.next = [act = Stance]
-        hero_apply_equipment(hp)
+        set hp.state = power.STATE.STANCE
+        set hp.next = [act = hero.Stance]
+        hero.hero_apply_equipment(hp)
         set hp.hp = hp.hp_max
         set hp.mp = hp.mp_max || hp.mp
     }
@@ -352,7 +335,7 @@ task MapRun (path, pos, h) {
         loop on :draw {
             loop _, t in es {
                 val e = t.pub
-                val gone = e.corpse && timer_end(e.corpse_timer)
+                val gone = e.corpse && base.timer_end(e.corpse_timer)
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
                 if g && !gone && !fl.col_outside(e.x, e.y) {
                     fl.ren(e.corpse, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, 1, false)
@@ -403,14 +386,14 @@ task MapRun (path, pos, h) {
         if hp.game_over {
             val mx, my = fl.mouse()
             val inside = (mx >= 661) && (my >= 264) && (mx < (661 + 384)) && (my < (264 + 48))
-            if !fl.locked(Input.MAIN1) {
+            if !fl.locked(fl.Input.MAIN1) {
                 if hp.go_pressed && inside {
                     set hp.go_pressed = false
                     set hp.continue_clicked = true
                 } else {
                     set hp.go_pressed = false
-                    if fl.pressing(Input.MAIN1) && inside {
-                        fl.lock(Input.MAIN1, true)
+                    if fl.pressing(fl.Input.MAIN1) && inside {
+                        fl.lock(fl.Input.MAIN1, true)
                         set hp.go_pressed = true
                     }
                 }
@@ -418,11 +401,11 @@ task MapRun (path, pos, h) {
         }
         ;; MenuManager::logic: the equipment changed in the last frame
         if hp.equip_changed {
-            hero_apply_equipment(hp)
+            hero.hero_apply_equipment(hp)
             ;; GameStatePlay::checkEquipmentChange: the layers again, and
             ;; the hero in stance (Entity::loadAnimations)
-            hero_load_layers(hp)
-            hero_anim(hp, "stance")
+            hero.hero_load_layers(hp)
+            hero.hero_anim(hp, "stance")
             set hp.equip_changed = false
         }
         ;; GameStatePlay::checkLoot: currency picked up goes to the hero
@@ -441,7 +424,7 @@ task MapRun (path, pos, h) {
         }
         ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
         val focus = play.focus(hp, es)
-        m_base.ref_set(hp, "cursor_enemy", focus)
+        base.ref_set(hp, "cursor_enemy", focus)
         if focus {
             hud.enemy_focus(focus)
         } else {
@@ -460,11 +443,11 @@ task MapRun (path, pos, h) {
         loop _, t in es {
             emit @t :enemy.logic [hero = hp]
         }
-        hazards_logic(es, hp)
+        combat.hazards_logic(es, hp)
         ;; StatBlock::takeDamage: the experience of the enemies that died
         ;; this frame (no xp_scaling in the data of the slice)
         loop _, r in loot.dropping {
-            hero.reward_xp(hp, m_base.ref_get(r).xp)
+            hero.reward_xp(hp, base.ref_get(r).xp)
         }
         loot.logic(hp)
         npc.logic(npcs)
@@ -507,7 +490,7 @@ task Play (path, pos, class) {
     ;; frame 0: the hidden draw of the frame, then the map
     await :frame
     fl.rand()
-    pin h = spawn Hero(st, pos || [0, 0])
+    pin h = spawn hero.Hero(st, pos || [0, 0])
 
     spawn {
         var dest = [map = path, pos = pos]
@@ -546,15 +529,13 @@ set _G.play_id = play_id
 set _G.play_spawn_request = play_spawn_request
 set _G.play_check_events = play_check_events
 
-;; the names of the module
-[
-    play = play,
-    play_id = play_id,
-    play_spawn_request = play_spawn_request,
-    play_draw_fx = play_draw_fx,
-    play_check_events = play_check_events,
-    play_world = play_world,
-    play_spawns = play_spawns,
-    MapRun = MapRun,
-    Play = Play,
-]
+;; the module is its table, with its other names
+set play.play_id = play_id
+set play.play_spawn_request = play_spawn_request
+set play.play_draw_fx = play_draw_fx
+set play.play_check_events = play_check_events
+set play.play_world = play_world
+set play.play_spawns = play_spawns
+set play.MapRun = MapRun
+set play.Play = Play
+play

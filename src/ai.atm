@@ -19,21 +19,16 @@
 
 ;; a timer of the stats of an enemy: full if its file set it (setDuration),
 ;; empty otherwise (the constructor of Timer)
-val m_engine = import "../engine/engine.atm"
-val MOVE, COLLIDE, fl = m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
-val m_base = import "base.atm"
-val timer, timer_set, timer_tick, timer_end, timer_begin, rand_between, percent_f = m_base.timer, m_base.timer_set, m_base.timer_tick, m_base.timer_end, m_base.timer_begin, m_base.rand_between, m_base.percent_f
-val m_anim = import "anim.atm"
-val anim = m_anim.anim
-val m_power = import "power.atm"
-val STATE, power = m_power.STATE, m_power.power
-val m_loot = import "loot.atm"
-val loot = m_loot.loot
-val m_effect = import "effect.atm"
-val effect, effect_take = m_effect.effect, m_effect.effect_take
+
+val fl = import "../engine/engine.atm"
+val base = import "base.atm"
+val anim = import "anim.atm"
+val power = import "power.atm"
+val loot = import "loot.atm"
+val effect = import "effect.atm"
 
 func timer_of (st, k, d) {
-    val t = timer(d)
+    val t = base.timer(d)
     if st.set_by_file@k {
         set t.cur = d
     }
@@ -50,7 +45,7 @@ func ai_power (e, kind) {
     val ok = []
     loop _, p in e.powers {
         if p.type == kind {
-            if percent_f(p.chance) && timer_end(p.cd) {
+            if base.percent_f(p.chance) && base.timer_end(p.cd) {
                 set ok@+ = p
             }
         }
@@ -62,7 +57,7 @@ func ai_power (e, kind) {
 func ai_wander_point (e) {
     val x = e.wander_area@0 + (fl.rand() % e.wander_area@2) + 0.5
     val y = e.wander_area@1 + (fl.rand() % e.wander_area@2) + 0.5
-    if fl.col_valid(x, y, e.movement, COLLIDE.ALL) && fl.line_move(e.x, e.y, x, y, e.movement) {
+    if fl.col_valid(x, y, e.movement, fl.COLLIDE.ALL) && fl.line_move(e.x, e.y, x, y, e.movement) {
         [x, y]
     } else {
         [e.x, e.y]
@@ -90,7 +85,7 @@ func ai_anim (e, name) {
 
 ;; EntityBehavior::findTarget, with the hero as the only target (no allies)
 func ai_find_target (e, hero_st) {
-    if (e.state == STATE.DEAD) || (e.state == STATE.CRITDEAD) {
+    if (e.state == power.STATE.DEAD) || (e.state == power.STATE.CRITDEAD) {
         return nil
     }
     ;; the hero, if alive
@@ -111,7 +106,7 @@ func ai_find_target (e, hero_st) {
         set e.los = false
     }
     if e.los {
-        timer_begin(e.cooldown_los)
+        base.timer_begin(e.cooldown_los)
     }
     if !e.in_combat && (e.combat_style == "aggressive") {
         set e.join_combat = true
@@ -123,7 +118,7 @@ func ai_find_target (e, hero_st) {
     }
     if e.join_combat {
         set e.in_combat = true
-        timer_begin(e.cooldown_los)
+        base.timer_begin(e.cooldown_los)
         val b = ai_power(e, "beacon")
         if b {
             _G.power_activate(b.id, e, e.x, e.y, e.x, e.y)
@@ -138,7 +133,7 @@ func ai_find_target (e, hero_st) {
             if e.target_dist > e.threat_range_far {
                 set e.in_combat = false
             }
-            if (e.cooldown_los.dur > 0) && timer_end(e.cooldown_los) {
+            if (e.cooldown_los.dur > 0) && base.timer_end(e.cooldown_los) {
                 set e.in_combat = false
             }
         }
@@ -149,13 +144,13 @@ func ai_find_target (e, hero_st) {
     set e.pursue = [hero_st.x, hero_st.y]
     if e.wander && (#e.waypoints == 0) {
         set e.waypoints@+ = ai_wander_point(e)
-        timer_begin(e.waypoint_timer)
+        base.timer_begin(e.waypoint_timer)
     }
     if !(e.in_combat || (#e.waypoints == 0)) {
         set e.pursue = e.waypoints@0
     }
-    if e.in_combat && (e.state == STATE.STANCE) && !e.move_to_safe_dist && (e.target_dist < e.flee_range) &&
-            (e.target_dist >= e.melee_range) && percent_f(e.chance_flee) && timer_end(e.flee_cooldown) {
+    if e.in_combat && (e.state == power.STATE.STANCE) && !e.move_to_safe_dist && (e.target_dist < e.flee_range) &&
+            (e.target_dist >= e.melee_range) && base.percent_f(e.chance_flee) && base.timer_end(e.flee_cooldown) {
         set e.move_to_safe_dist = true
     }
     if e.move_to_safe_dist {
@@ -167,7 +162,7 @@ func ai_find_target (e, hero_st) {
         loop k in (-2, 2) {
             val d = fl.rotate(middle, k)
             val tx, ty = fl.vector(e.x, e.y, d, 1)
-            if fl.col_valid(tx, ty, e.movement, COLLIDE.ALL) {
+            if fl.col_valid(tx, ty, e.movement, fl.COLLIDE.ALL) {
                 if d == e.dir {
                     set dirs@0 = d
                     loop {
@@ -184,11 +179,11 @@ func ai_find_target (e, hero_st) {
             set e.move_to_safe_dist = false
             set e.fleeing = false
         } else {
-            val i = rand_between(0, #dirs - 1)
+            val i = base.rand_between(0, #dirs - 1)
             val px, py = fl.vector(e.x, e.y, dirs@i, 1)
             set e.pursue = [px, py]
-            if timer_end(e.flee_timer) {
-                timer_begin(e.flee_timer)
+            if base.timer_end(e.flee_timer) {
+                base.timer_begin(e.flee_timer)
             }
         }
     }
@@ -196,16 +191,16 @@ func ai_find_target (e, hero_st) {
 
 ;; EntityBehavior::checkPower
 func ai_check_power (e) {
-    if e.fleeing || !e.in_combat || !timer_end(e.cooldown) {
+    if e.fleeing || !e.in_combat || !base.timer_end(e.cooldown) {
         return nil
     }
-    if (e.state == STATE.STANCE) || (e.state == STATE.MOVE) {
+    if (e.state == power.STATE.STANCE) || (e.state == power.STATE.MOVE) {
         val p = if e.target_dist > e.melee_range => ai_power(e, "ranged") => ai_power(e, "melee")
         if p {
             val pw = power.get(p.id)
             if pw && !(!e.los && (pw.requires_los || pw.requires_los_default)) {
                 set e.next = [act = "power", power = p]
-                set e.state = STATE.POWER
+                set e.state = power.STATE.POWER
                 if pw.new_state != "instant" {
                     set e.cur = anim.cursor(e.cur.a)      ;; resetActiveAnimation
                 }
@@ -220,16 +215,16 @@ func ai_move_stance (e) {
         return nil
     }
     val should = (e.in_combat || (#e.waypoints > 0)) &&
-        (((e.target_dist > e.melee_range) && percent_f(e.chance_pursue)) || ((e.target_dist <= e.melee_range) && !e.los))
+        (((e.target_dist > e.melee_range) && base.percent_f(e.chance_pursue)) || ((e.target_dist <= e.melee_range) && !e.los))
     if should || e.fleeing {
         if ai_move(e) {
-            set e.state = STATE.MOVE
+            set e.state = power.STATE.MOVE
         } else {
             set e.collided = true
             val prev = e.dir
             set e.dir = fl.face_next(e.dir, e.x, e.y, e.pursue@0, e.pursue@1)
             if ai_move(e) {
-                set e.state = STATE.MOVE
+                set e.state = power.STATE.MOVE
             } else {
                 set e.dir = prev
             }
@@ -240,24 +235,24 @@ func ai_move_stance (e) {
 ;; EntityBehavior::checkMoveStateMove
 func ai_move_move (e, hero_st) {
     var can_attack = false
-    if timer_end(e.cooldown) {
+    if base.timer_end(e.cooldown) {
         loop _, p in e.powers {
-            if timer_end(p.cd) {
+            if base.timer_end(p.cd) {
                 set can_attack = true
                 break
             }
         }
     }
-    val stop_fleeing = can_attack && e.fleeing && timer_end(e.flee_timer) && !percent_f(e.chance_flee)
-    if !stop_fleeing && timer_end(e.flee_timer) {
+    val stop_fleeing = can_attack && e.fleeing && base.timer_end(e.flee_timer) && !base.percent_f(e.chance_flee)
+    if !stop_fleeing && base.timer_end(e.flee_timer) {
         set e.flee_timer.cur = math.min(1, e.flee_timer.dur)
     }
     if (hero_st.hp > 0) && (((e.target_dist < e.melee_range) && !e.fleeing && e.in_combat && e.los) ||
             (e.move_to_safe_dist && (e.target_dist >= e.flee_range)) || stop_fleeing) {
         if stop_fleeing {
-            timer_begin(e.flee_cooldown)
+            base.timer_begin(e.flee_cooldown)
         }
-        set e.state = STATE.STANCE
+        set e.state = power.STATE.STANCE
         set e.move_to_safe_dist = false
         set e.fleeing = false
     } else {
@@ -266,7 +261,7 @@ func ai_move_move (e, hero_st) {
             val prev = e.dir
             set e.dir = fl.face_next(e.dir, e.x, e.y, e.pursue@0, e.pursue@1)
             if !ai_move(e) {
-                set e.state = STATE.STANCE
+                set e.state = power.STATE.STANCE
                 set e.dir = prev
             }
         }
@@ -275,28 +270,28 @@ func ai_move_move (e, hero_st) {
 
 ;; EntityBehavior::checkMove
 func ai_check_move (e, hero_st) {
-    if (e.state == STATE.DEAD) || (e.state == STATE.CRITDEAD) {
+    if (e.state == power.STATE.DEAD) || (e.state == power.STATE.CRITDEAD) {
         return nil
     }
-    if !e.in_combat && ((#e.waypoints == 0) || !timer_end(e.waypoint_timer)) {
-        if e.state == STATE.MOVE {
-            set e.state = STATE.STANCE
+    if !e.in_combat && ((#e.waypoints == 0) || !base.timer_end(e.waypoint_timer)) {
+        if e.state == power.STATE.MOVE {
+            set e.state = power.STATE.STANCE
         }
         return nil
     }
     val real_speed = fl.real_speed(e.speed, e.dir, 100)
     val ticks = e.turn_timer.cur
-    timer_set(e.turn_timer, e.turn_delay)
+    base.timer_set(e.turn_timer, e.turn_delay)
     val max_ticks = if real_speed == 0 => e.turn_delay => math.floor(fl.f32(1 / real_speed))
     if e.turn_delay > max_ticks {
-        timer_set(e.turn_timer, max_ticks)
+        base.timer_set(e.turn_timer, max_ticks)
     }
     set e.turn_timer.cur = math.min(ticks, e.turn_timer.dur)
     fl.col_unblock(e.x, e.y)
-    timer_tick(e.path_fail_timer)
+    base.timer_tick(e.path_fail_timer)
     if e.facing {
-        timer_tick(e.turn_timer)
-        if timer_end(e.turn_timer) {
+        base.timer_tick(e.turn_timer)
+        if base.timer_end(e.turn_timer) {
             if !fl.line_move(e.x, e.y, e.pursue@0, e.pursue@1, e.movement) {
                 var recalc = false
                 set e.chance_path = e.chance_path + 5
@@ -319,7 +314,7 @@ func ai_check_move (e, hero_st) {
                 } else {
                     set e.collided = false
                 }
-                if !timer_end(e.path_fail_timer) {
+                if !base.timer_end(e.path_fail_timer) {
                     set recalc = false
                     set e.chance_path = -100
                 }
@@ -331,7 +326,7 @@ func ai_check_move (e, hero_st) {
                     if !e.path_found {
                         set e.path_fails = e.path_fails + 1
                         if e.path_fails >= 1 {
-                            timer_begin(e.path_fail_timer)
+                            base.timer_begin(e.path_fail_timer)
                         }
                     } else {
                         set e.path_fails = 0
@@ -348,15 +343,15 @@ func ai_check_move (e, hero_st) {
                 set e.path = []
             }
             set e.dir = fl.direction(e.x, e.y, e.pursue@0, e.pursue@1)
-            timer_begin(e.turn_timer)
+            base.timer_begin(e.turn_timer)
         }
     }
-    timer_tick(e.flee_timer)
-    timer_tick(e.flee_cooldown)
-    if e.state == STATE.STANCE {
+    base.timer_tick(e.flee_timer)
+    base.timer_tick(e.flee_cooldown)
+    if e.state == power.STATE.STANCE {
         ai_move_stance(e)
     } else {
-        if e.state == STATE.MOVE {
+        if e.state == power.STATE.MOVE {
             ai_move_move(e, hero_st)
         }
     }
@@ -373,7 +368,7 @@ func ai_check_move (e, hero_st) {
             vector.remove(e.waypoints, 0)
             ;; a new point, or the same one again (as a copy: always fresh)
             set e.waypoints@+ = if e.wander => ai_wander_point(e) => [w@0, w@1]
-            timer_begin(e.waypoint_timer)
+            base.timer_begin(e.waypoint_timer)
         }
     }
     fl.col_block(e.x, e.y, false)
@@ -382,7 +377,7 @@ func ai_check_move (e, hero_st) {
 ;; StatBlock::removeSummons, recursively
 func ai_remove_summons (e) {
     loop _, s in e.summons || [] {
-        effect_take(s, s.hp_max)
+        effect.effect_take(s, s.hp_max)
         ai_remove_summons(s)
     }
     set e.summons = []
@@ -390,13 +385,13 @@ func ai_remove_summons (e) {
 
 ;; StatBlock::logic for an enemy: its timers and the regeneration of hp
 func ai_stats_logic (e, hero_st) {
-    timer_tick(e.cooldown_hit)
-    timer_tick(e.state_timer)
-    timer_tick(e.waypoint_timer)
-    timer_tick(e.cooldown)
-    timer_tick(e.cooldown_los)
+    base.timer_tick(e.cooldown_hit)
+    base.timer_tick(e.state_timer)
+    base.timer_tick(e.waypoint_timer)
+    base.timer_tick(e.cooldown)
+    base.timer_tick(e.cooldown_los)
     loop _, p in e.powers {
-        timer_tick(p.cd)
+        base.timer_tick(p.cd)
     }
     if (e.hp <= e.hp_max) && (e.hp > 0) {
         var regen = 0.0
@@ -422,7 +417,7 @@ task EStance (e) {
         await :enemy.step
         ;; a decision of this frame: the next action takes this step
         until e.next, e.next
-        if e.state == STATE.MOVE {
+        if e.state == power.STATE.MOVE {
             ai_anim(e, "run")
         } else {
             ai_anim(e, "stance")
@@ -434,7 +429,7 @@ task EStance (e) {
 ;; and the stance at its last frame, after which the cooldown begins. It
 ;; starts in the step of the decision.
 task EPower (e, p) {
-    set e.state = STATE.POWER
+    set e.state = power.STATE.POWER
     val pw = power.get(p.id)
     loop {
         if pw.new_state == "attack" {
@@ -453,17 +448,17 @@ task EPower (e, p) {
             _G.power_activate(p.id, e, e.x, e.y, e.pursue@0, e.pursue@1)
             loop _, q in e.powers {
                 if q.id == p.id {
-                    timer_set(q.cd, pw.cooldown)
+                    base.timer_set(q.cd, pw.cooldown)
                 }
             }
         }
-        if (anim.is_last(e.cur) && timer_end(e.state_timer)) ||
+        if (anim.is_last(e.cur) && base.timer_end(e.state_timer)) ||
                 ((pw.new_state == "attack") && (e.cur.a.name != pw.attack_anim)) || (pw.new_state == "instant") {
             if pw.new_state != "instant" {
-                timer_begin(e.cooldown)
+                base.timer_begin(e.cooldown)
             }
             if e.hp > 0 {
-                set e.state = STATE.STANCE
+                set e.state = power.STATE.STANCE
             }
             break [act = "stance"]
         }
@@ -474,7 +469,7 @@ task EPower (e, p) {
 
 ;; ENTITY_SPAWN: the animation of the spawn, to its last frame
 task ESpawn (e) {
-    set e.state = STATE.SPAWN
+    set e.state = power.STATE.SPAWN
     loop {
         await :enemy.step
         if e.next {
@@ -482,7 +477,7 @@ task ESpawn (e) {
         }
         ai_anim(e, "spawn")
         if anim.is_last(e.cur) || (e.cur.a.name != "spawn") {
-            set e.state = STATE.STANCE
+            set e.state = power.STATE.STANCE
             break [act = "stance"]
         }
     }
@@ -490,11 +485,11 @@ task ESpawn (e) {
 
 ;; ENTITY_HIT: the animation of the hit, to its last frame
 task EHit (e) {
-    set e.state = STATE.HIT
+    set e.state = power.STATE.HIT
     loop {
         ai_anim(e, "hit")
         if anim.is_last(e.cur) || (e.cur.a.name != "hit") {
-            set e.state = STATE.STANCE
+            set e.state = power.STATE.STANCE
             break [act = "stance"]
         }
         await :enemy.step
@@ -505,7 +500,7 @@ task EHit (e) {
 ;; ENTITY_DEAD: the animation of death, then the corpse
 ;; (or ENTITY_CRITDEAD, with its animation and sounds)
 task EDead (e, crit) {
-    set e.state = if crit => STATE.CRITDEAD => STATE.DEAD
+    set e.state = if crit => power.STATE.CRITDEAD => power.STATE.DEAD
     val name = if crit => "critdie" => "die"
     val sfx = if crit => e.sfx_critdie => e.sfx_die
     loop {
@@ -518,9 +513,9 @@ task EDead (e, crit) {
             fl.col_unblock(e.x, e.y)
             ;; a corpse lasts corpse_timeout (60s by default), or nothing
             ;; on a blocked tile; aligned to 1/16, against "jumping"
-            set e.corpse_timer = timer(60 * 60)
+            set e.corpse_timer = base.timer(60 * 60)
             set e.corpse_timer.cur = e.corpse_timer.dur
-            if !fl.col_valid(e.x, e.y, MOVE.NORMAL, COLLIDE.ALL) {
+            if !fl.col_valid(e.x, e.y, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
                 set e.corpse_timer.cur = 0
             }
             set e.x = fl.f32(math.floor(e.x / 0.0625) * 0.0625)
@@ -549,7 +544,7 @@ task Enemy (st, me) {
         hp = st.hp, hp_max = st.hp, mp = st.mp, base = st.base, speed = st.speed, xp = st.xp,
         level = st.level, suppress_hp = st.suppress_hp, lifeform = st.lifeform,
         hero_ally = false, corpse_has_collision = st.corpse_has_collision,
-        state = if me.state == "spawn" => STATE.SPAWN => STATE.STANCE, movement = st.movement,
+        state = if me.state == "spawn" => power.STATE.SPAWN => power.STATE.STANCE, movement = st.movement,
         melee_range = st.melee_range, threat_range = st.threat_range,
         threat_range_far = st.threat_range_far, flee_range = st.flee_range,
         chance_pursue = st.chance_pursue, chance_flee = st.chance_flee,
@@ -559,11 +554,11 @@ task Enemy (st, me) {
         corpse = false, ai_hit_power = nil, dot = 0.0, dot_percent = 0.0, loot = [], loot_count = st.loot_count, stun = false, fx_add = [], fx_remove = [],
         cooldown = timer_of(st, "cooldown", st.cooldown),
         cooldown_hit = timer_of(st, "cooldown_hit", st.cooldown_hit || 0),
-        cooldown_los = timer_of(st, "cooldown_los", st.cooldown_los), state_timer = timer(0),
+        cooldown_los = timer_of(st, "cooldown_los", st.cooldown_los), state_timer = base.timer(0),
         waypoint_timer = timer_of(st, "waypoint_pause", st.waypoint_pause),
         flee_timer = timer_of(st, "flee_duration", st.flee_duration),
-        flee_cooldown = timer_of(st, "flee_cooldown", st.flee_cooldown), turn_timer = timer(0),
-        path_fail_timer = timer(60 * 2),
+        flee_cooldown = timer_of(st, "flee_cooldown", st.flee_cooldown), turn_timer = base.timer(0),
+        path_fail_timer = base.timer(60 * 2),
         powers = [],
         encountered = false, in_combat = false, join_combat = false, los = false,
         fleeing = false, move_to_safe_dist = false, collided = false,
@@ -580,7 +575,7 @@ task Enemy (st, me) {
     }
     val fx = tasks()
     loop _, p in st.powers {
-        set e.powers@+ = [type = p.type, id = p.id, chance = p.chance, cd = timer(0)]
+        set e.powers@+ = [type = p.type, id = p.id, chance = p.chance, cd = base.timer(0)]
     }
     set e.cur = anim.cursor(anim.get(e.anims, ""))
     ;; EntityManager::loadEntity: with no cooldown_hit in its file, the
@@ -610,7 +605,7 @@ task Enemy (st, me) {
         ;; EntityBehavior::logic
         if e.corpse {
             ;; a corpse only waits
-            timer_tick(e.corpse_timer)
+            base.timer_tick(e.corpse_timer)
         } else {
           if fl.dist(e.x, e.y, hero_st.x, hero_st.y) <= ENCOUNTER_DIST {
             set e.encountered = true
@@ -639,7 +634,7 @@ task Enemy (st, me) {
     }
 }
 
-;; the names of the module
+;; the module is the table of its names
 [
     timer_of = timer_of,
     ENCOUNTER_W = ENCOUNTER_W,

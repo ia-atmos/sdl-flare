@@ -1,13 +1,9 @@
 ;; Animations: a set of an enemy (compressed frames), and the sub-frames of
 ;; the three types, drawn as `anim.Loop` plays them.
 
-
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "../src/ini.atm"
-val ini = m_ini.ini
-val m_anim = import "../src/anim.atm"
-val DIRECTIONS, anim, anim_sub = m_anim.DIRECTIONS, m_anim.anim, m_anim.anim_sub
+val fl = import "../engine/engine.atm"
+val ini = import "../src/ini.atm"
+val anim = import "../src/anim.atm"
 
 ini.set_mods(os.getenv("FLARE_DATA"), ini.resolve(os.getenv("FLARE_DATA"), ["alpha_demo"]))
 
@@ -23,7 +19,7 @@ loop _, n in names {
     print(n, a.type, a.frames, #a.sub, a.total, X.tostring(a.active), a.active_sub, a.default_active)
 }
 X.print(z.anims.stance.sub)
-X.print(anim_sub(3, 10), anim_sub(4, 6))
+X.print(anim.anim_sub(3, 10), anim.anim_sub(4, 6))
 X.print(anim.gfx(z.anims.stance, 0, 0), anim.gfx(z.anims.run, 5, 3))
 print("cached", anim.load("animations/enemies/zombie.txt") == z)
 
@@ -37,7 +33,7 @@ spawn {
     }
 }
 loop on :draw {
-    loop dir in DIRECTIONS {
+    loop dir in anim.DIRECTIONS {
         val g = anim.gfx(z.anims.stance, t.pub, dir)
         fl.part(g@0, g@1, g@2, g@3, g@4, 150 + (dir * 180) - g@5, 400 - g@6)
     }

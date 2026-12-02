@@ -9,12 +9,10 @@
 ;; a later mod) keeps its fields, as in the original.
 
 ;; the states of an entity (StatBlock::ENTITY_*), for the trace and drawing
-val m_engine = import "../engine/engine.atm"
-val MOVE, fl = m_engine.MOVE, m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
+
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
 
 val STATE = [STANCE=0, MOVE=1, POWER=2, SPAWN=3, BLOCK=4, HIT=5, DEAD=6, CRITDEAD=7]
 
@@ -165,9 +163,7 @@ func power.get (id) {
     power.all@id
 }
 
-;; the names of the module
-[
-    STATE = STATE,
-    power = power,
-    power_new = power_new,
-]
+;; the module is its table, with its other names
+set power.STATE = STATE
+set power.power_new = power_new
+power

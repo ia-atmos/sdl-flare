@@ -11,26 +11,16 @@
 ;; A source or target is the `pub` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
-val m_engine = import "../engine/engine.atm"
-val MOVE, COLLIDE, fl = m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_base = import "base.atm"
-val timer_end, timer_begin, percent_f, rand_between_f, stat, resource_round = m_base.timer_end, m_base.timer_begin, m_base.percent_f, m_base.rand_between_f, m_base.stat, m_base.resource_round
-val m_anim = import "anim.atm"
-val anim = m_anim.anim
-val m_ctext = import "ctext.atm"
-val ctext = m_ctext.ctext
-val m_power = import "power.atm"
-val STATE, power = m_power.STATE, m_power.power
-val m_loot = import "loot.atm"
-val loot_dropping = m_loot.loot_dropping
-val m_effect = import "effect.atm"
-val effect, effect_shields = m_effect.effect, m_effect.effect_shields
-val m_hero = import "hero.atm"
-val hero, HHit, HDead = m_hero.hero, m_hero.HHit, m_hero.HDead
-val m_ai = import "ai.atm"
-val ai_power = m_ai.ai_power
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val base = import "base.atm"
+val anim = import "anim.atm"
+val ctext = import "ctext.atm"
+val power = import "power.atm"
+val loot = import "loot.atm"
+val effect = import "effect.atm"
+val hero = import "hero.atm"
+val ai = import "ai.atm"
 
 val combat = [
     hazards = nil,      ;; the pool of hazards of the map
@@ -77,34 +67,34 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
     val hz = [
         power = pw, power_id = id, src_id = _G.play_id(src),
         source = pw.source_type || (if src.hero => "hero" => "enemy"),
-        crit = stat(src, "crit"), accuracy = stat(src, "accuracy"),
+        crit = base.stat(src, "crit"), accuracy = base.stat(src, "accuracy"),
         damage = [], dir = 0, lifespan = pw.lifespan, active = !pw.no_attack,
         delay = 0, x = ox, y = oy, hit = [], sx = 0.0, sy = 0.0,
         cur = if pw.animation != "" => anim.cursor(anim.get(anim.load(pw.animation), "")) => nil,
     ]
     ;; the damage of the base type of the power, converted to its element,
     ;; or with the elements of the source if the base is not elemental
-    val base = damage_index(pw.base_damage)
+    val bi = damage_index(pw.base_damage)
     val conv = damage_index(pw.converted_damage)
     loop i, d in DAMAGE {
         set hz.damage@i = [0, 0]
     }
-    if base != nil {
+    if bi != nil {
         loop i, d in DAMAGE {
             if conv != nil {
-                if (i == conv) || (i == base) {
-                    set hz.damage@conv = [fl.f32(hz.damage@conv@0 + stat(src, d.min)),
-                                          fl.f32(hz.damage@conv@1 + stat(src, d.max))]
+                if (i == conv) || (i == bi) {
+                    set hz.damage@conv = [fl.f32(hz.damage@conv@0 + base.stat(src, d.min)),
+                                          fl.f32(hz.damage@conv@1 + base.stat(src, d.max))]
                 }
             } else {
-                if (i == base) || (!DAMAGE@base.elemental && d.elemental) {
-                    set hz.damage@i = [fl.f32(hz.damage@i@0 + stat(src, d.min)),
-                                       fl.f32(hz.damage@i@1 + stat(src, d.max))]
+                if (i == bi) || (!DAMAGE@bi.elemental && d.elemental) {
+                    set hz.damage@i = [fl.f32(hz.damage@i@0 + base.stat(src, d.min)),
+                                       fl.f32(hz.damage@i@1 + base.stat(src, d.max))]
                 }
             }
         }
     }
-    set hz.base, hz.conv = base, conv
+    set hz.base, hz.conv = bi, conv
     if pw.directional {
         set hz.dir = fl.direction(ox, oy, tx, ty)
     } else {
@@ -129,7 +119,7 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
         }
     }
     if pw.target_neighbor > 0 {
-        val nx, ny = fl.random_neighbor(hz.x, hz.y, pw.target_neighbor, MOVE.FLYING, COLLIDE.HAZARD)
+        val nx, ny = fl.random_neighbor(hz.x, hz.y, pw.target_neighbor, fl.MOVE.FLYING, fl.COLLIDE.HAZARD)
         set hz.x, hz.y = nx, ny
     }
     hz
@@ -161,7 +151,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
                 loop in pw.count {
                     ;; created in the queue of the module, which owns it
                     val hz = vector.insert(combat.new, hazard_new(id, pw, src, ox, oy, tx, ty))
-                    m_base.ref_set(hz, "src", src)
+                    base.ref_set(hz, "src", src)
                     set hz.delay = delay
                     set delay += pw.delay
                 }
@@ -177,12 +167,12 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             loop i in pw.count {
                 ;; created in the queue of the module, which owns it
                 val hz = vector.insert(combat.new, hazard_new(id, pw, src, ox, oy, tx, ty))
-                m_base.ref_set(hz, "src", src)
+                base.ref_set(hz, "src", src)
                 val cnt, ang = pw.count, pw.missile_angle
                 val off = `:number.float (double)(((1.0f - (float)a_dbl($cnt)) / 2 + (float)a_dbl($i)) * ((float)a_dbl($ang) * (float)M_PI / 180.0f))`
                 var variance = 0.0
                 if pw.angle_variance != 0 {
-                    set variance = fl.f32(fl.f32(rand_between_f(fl.f32(pw.angle_variance * -1), pw.angle_variance) * `:number.float (double)(float)M_PI`) / 180)
+                    set variance = fl.f32(fl.f32(base.rand_between_f(fl.f32(pw.angle_variance * -1), pw.angle_variance) * `:number.float (double)(float)M_PI`) / 180)
                 }
                 val alpha = fl.f32(fl.f32(theta + off) + variance)
                 val vx, vy = fl.missile_speed(pw.speed, alpha)
@@ -220,11 +210,11 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             var hit = nil
             loop i in pw.count {
                 set lx, ly = fl.f32(lx + vx), fl.f32(ly + vy)
-                val wall = !fl.col_valid(lx, ly, MOVE.FLYING, COLLIDE.HAZARD)
+                val wall = !fl.col_valid(lx, ly, fl.MOVE.FLYING, fl.COLLIDE.HAZARD)
                 until wall && (i > 0)
                 ;; created in the queue of the module, which owns it
                 val hz = vector.insert(combat.new, hazard_new(id, pw, src, ox, oy, tx, ty))
-                m_base.ref_set(hz, "src", src)
+                base.ref_set(hz, "src", src)
                 set hz.x, hz.y = lx, ly
                 set hz.delay = delay
                 set delay += pw.delay
@@ -246,21 +236,21 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
                 }
             }
             if pw.target_neighbor > 0 {
-                val nx, ny = fl.random_neighbor(px, py, pw.target_neighbor, MOVE.FLYING, COLLIDE.ALL)
+                val nx, ny = fl.random_neighbor(px, py, pw.target_neighbor, fl.MOVE.FLYING, fl.COLLIDE.ALL)
                 set px, py = nx, ny
             }
-            if !fl.col_valid(px, py, MOVE.FLYING, COLLIDE.ALL) {
-                val nx, ny = fl.random_neighbor(ox, oy, 1, MOVE.FLYING, COLLIDE.ALL)
+            if !fl.col_valid(px, py, fl.MOVE.FLYING, fl.COLLIDE.ALL) {
+                val nx, ny = fl.random_neighbor(ox, oy, 1, fl.MOVE.FLYING, fl.COLLIDE.ALL)
                 set px, py = nx, ny
             }
-            if !fl.col_valid(px, py, MOVE.FLYING, COLLIDE.ALL) {
+            if !fl.col_valid(px, py, fl.MOVE.FLYING, fl.COLLIDE.ALL) {
                 return false
             }
             val dir = fl.direction(ox, oy, tx, ty)
             fl.col_block(px, py, src.hero)
             loop in pw.count {
                 val sp = _G.play_spawn_request([type = pw.spawn_type, x = fl.f32(px), y = fl.f32(py), dir = dir])
-                m_base.ref_set(sp, "summoner", src)
+                base.ref_set(sp, "summoner", src)
             }
             power_buff(id, pw, src, tx, ty)
             true
@@ -276,7 +266,7 @@ func power_buff (id, pw, src, tx, ty) {
         val lx, ly = fl.clamp_dist(0, pw.target_range, src.x, src.y, tx, ty)
         if pw.target_neighbor > 0 {
             ;; the movement of a power is flying
-            val nx, ny = fl.random_neighbor(lx, ly, pw.target_neighbor, MOVE.FLYING, COLLIDE.ALL)
+            val nx, ny = fl.random_neighbor(lx, ly, pw.target_neighbor, fl.MOVE.FLYING, fl.COLLIDE.ALL)
             if (math.floor(nx) == math.floor(lx)) && (math.floor(ny) == math.floor(ly)) {
                 set src.teleport = nil
             } else {
@@ -295,7 +285,7 @@ func power_buff (id, pw, src, tx, ty) {
 ;; themselves come later)
 func power_effect (t, caster, id, pw) {
     loop _, pe in pw.post_effects {
-        if percent_f(pe.chance) {
+        if base.percent_f(pe.chance) {
             val dest = t
             if dest.hp > 0 {
                 var m = pe.magnitude
@@ -308,14 +298,14 @@ func power_effect (t, caster, id, pw) {
                     if b == nil {
                         set ok = false
                     } else {
-                        val mx = stat(caster, DAMAGE@b.max)
+                        val mx = base.stat(caster, DAMAGE@b.max)
                         set m = match pw.mod_damage_mode {
                             "multiply" => fl.f32(fl.f32(mx * pw.mod_damage_min) / 100)
                             "add" => fl.f32(mx + pw.mod_damage_min)
-                            "absolute" => rand_between_f(pw.mod_damage_min, pw.mod_damage_max)
+                            "absolute" => base.rand_between_f(pw.mod_damage_min, pw.mod_damage_max)
                             else => mx
                         }
-                        set m = resource_round(m)
+                        set m = base.resource_round(m)
                         ctext.add("+" ++ string.format("%.0f", m) ++ " Shield", dest.x, dest.y, "buff")
                     }
                 }
@@ -330,7 +320,7 @@ func power_effect (t, caster, id, pw) {
 ;; Entity::takeHit: true if the target was hit
 func take_hit (t, hz, src) {
     val pw = hz.power
-    if (t.state == STATE.DEAD) || (t.state == STATE.CRITDEAD) {
+    if (t.state == power.STATE.DEAD) || (t.state == power.STATE.CRITDEAD) {
         return false
     }
     if !t.in_combat && !t.hero {
@@ -340,38 +330,38 @@ func take_hit (t, hz, src) {
         return false
     }
     ;; a missile may be reflected (a draw, even with no reflect)
-    if (pw.type == "missile") && percent_f(stat(t, "reflect_chance")) {
+    if (pw.type == "missile") && base.percent_f(base.stat(t, "reflect_chance")) {
         return false
     }
     ;; accuracy against avoidance
     val accuracy = hz.accuracy
-    val avoidance = stat(t, "avoidance")
+    val avoidance = base.stat(t, "avoidance")
     var true_avoidance = fl.f32(100 - fl.f32(accuracy - avoidance))
     ;; a source of perfect accuracy (the StatBlock of an event) draws neither
     val perfect = src && src.perfect_accuracy
-    val overhit = if (true_avoidance < 0) && !perfect => percent_f(math.abs(true_avoidance)) => false
+    val overhit = if (true_avoidance < 0) && !perfect => base.percent_f(math.abs(true_avoidance)) => false
     set true_avoidance = math.min(math.max(true_avoidance, 0), 100)
-    val missed = !perfect && percent_f(true_avoidance)
+    val missed = !perfect && base.percent_f(true_avoidance)
     ;; the damage of each type
     var dmg = 0.0
     loop i, d in hz.damage {
-        var part = rand_between_f(d@0, d@1)
+        var part = base.rand_between_f(d@0, d@1)
         if ((i == hz.base) && (hz.conv == nil)) || (i == hz.conv) {
             match pw.mod_damage_mode {
                 "multiply" => { set part = fl.f32(fl.f32(part * pw.mod_damage_min) / 100) }
                 "add" => { set part = fl.f32(part + pw.mod_damage_min) }
-                "absolute" => { set part = rand_between_f(pw.mod_damage_min, pw.mod_damage_max) }
+                "absolute" => { set part = base.rand_between_f(pw.mod_damage_min, pw.mod_damage_max) }
             }
         }
         ;; StatBlock::applyResistToDamage
-        var r = stat(t, DAMAGE@i.resist)
+        var r = base.stat(t, DAMAGE@i.resist)
         if r >= 0 {
             set r = math.min(math.max(r, 0), 100)
         }
         set dmg = fl.f32(dmg + fl.f32(fl.f32(part * fl.f32(100 - r)) / 100))
     }
     ;; absorption
-    var absorb = rand_between_f(stat(t, "absorb_min"), stat(t, "absorb_max"))
+    var absorb = base.rand_between_f(base.stat(t, "absorb_min"), base.stat(t, "absorb_max"))
     if (absorb > 0) && (dmg > 0) {
         ;; within min_absorb and max_absorb (0 and 100: engine/combat.txt)
         if fl.f32(fl.f32(absorb * 100) / dmg) > 100 {
@@ -386,7 +376,7 @@ func take_hit (t, hz, src) {
         ;; max_absorb is 100: no damage
         set dmg = 0.0
     }
-    val crit = percent_f(hz.crit)
+    val crit = base.percent_f(hz.crit)
     if crit {
         set dmg = fl.f32(fl.f32(dmg * 200) / 100)
         if !t.hero {
@@ -400,7 +390,7 @@ func take_hit (t, hz, src) {
     if missed {
         set dmg = fl.f32(fl.f32(dmg * 0) / 100)
     }
-    set dmg = resource_round(dmg)
+    set dmg = base.resource_round(dmg)
     ;; the combat text of the hit (Entity::takeHit)
     if !pw.ignore_zero_damage {
         ifs {
@@ -415,16 +405,16 @@ func take_hit (t, hz, src) {
         return false
     }
     ;; StatBlock::takeDamage
-    set t.hp = fl.f32(t.hp - effect_shields(t, dmg))
+    set t.hp = fl.f32(t.hp - effect.effect_shields(t, dmg))
     if t.hp <= 0 {
         set t.hp = 0.0
         ;; a critical death, if the entity has an animation for it
         val critdie = !t.hero && crit && (t.anims.anims.critdie != nil)
-        set t.state = if critdie => STATE.CRITDEAD => STATE.DEAD
-        set t.next = if t.hero => [act = HDead] => [act = if critdie => "critdead" => "dead"]
+        set t.state = if critdie => power.STATE.CRITDEAD => power.STATE.DEAD
+        set t.next = if t.hero => [act = hero.HDead] => [act = if critdie => "critdead" => "dead"]
         if !t.hero {
             fl.col_unblock(t.x, t.y)
-            loot_dropping(t)
+            loot.loot_dropping(t)
         }
     }
     ;; a hit breaks a stun; then the effects of the power, and its post powers
@@ -435,7 +425,7 @@ func take_hit (t, hz, src) {
     }
     loop _, c in pw.chain {
         if c.type == "post_power" {
-            if percent_f(c.chance) {
+            if base.percent_f(c.chance) {
                 power_activate(c.id, src, hz.x, hz.y, t.x, t.y)
             }
         }
@@ -444,26 +434,26 @@ func take_hit (t, hz, src) {
         return true
     }
     ;; the sound of the hit
-    if timer_end(t.cooldown_hit) && (#(t.sfx_hit || []) > 0) {
+    if base.timer_end(t.cooldown_hit) && (#(t.sfx_hit || []) > 0) {
         fl.rand()
     }
     ;; on_hit powers of an enemy
     if !t.hero {
-        val ap = ai_power(t, "on_hit")
+        val ap = ai.ai_power(t, "on_hit")
         if ap {
             set t.ai_hit_power = ap
         }
     }
     ;; poise, as a chance (POISE_STYLE_CHANCE)
-    val poise = percent_f(stat(t, "poise"))
-    if timer_end(t.cooldown_hit) {
-        timer_begin(t.cooldown_hit)
+    val poise = base.percent_f(base.stat(t, "poise"))
+    if base.timer_end(t.cooldown_hit) {
+        base.timer_begin(t.cooldown_hit)
         if !poise || crit {
-            if !t.hero && (t.state == STATE.POWER) {
-                timer_begin(t.cooldown)
+            if !t.hero && (t.state == power.STATE.POWER) {
+                base.timer_begin(t.cooldown)
             }
-            set t.state = STATE.HIT
-            set t.next = if t.hero => [act = HHit] => [act = "hit"]
+            set t.state = power.STATE.HIT
+            set t.next = if t.hero => [act = hero.HHit] => [act = "hit"]
         }
     }
     true
@@ -504,13 +494,13 @@ func hazards_logic (ens, hp) {
             if (hz.sx != 0) || (hz.sy != 0) {
                 set hz.x = fl.f32(hz.x + hz.sx)
                 set hz.y = fl.f32(hz.y + hz.sy)
-                if !fl.col_valid(hz.x, hz.y, MOVE.FLYING, COLLIDE.HAZARD) {
+                if !fl.col_valid(hz.x, hz.y, fl.MOVE.FLYING, fl.COLLIDE.HAZARD) {
                     set hz.lifespan = 0
                     ;; the wall powers of the chain, at the hazard
                     loop _, c in hz.power.chain {
-                        if (c.type == "wall_power") && percent_f(c.chance) {
+                        if (c.type == "wall_power") && base.percent_f(c.chance) {
                             val n = #combat.new
-                            power_activate(c.id, m_base.ref_get(hz.src), hz.x, hz.y, hz.x, hz.y)
+                            power_activate(c.id, base.ref_get(hz.src), hz.x, hz.y, hz.x, hz.y)
                             if power.get(c.id).directional && (#combat.new > n) {
                                 set combat.new@(#combat.new - 1).dir = hz.dir
                             }
@@ -528,9 +518,9 @@ func hazards_logic (ens, hp) {
                 } else {
                     if (e.hp > 0) && hz.active && (fl.dist(hz.x, hz.y, e.x, e.y) < hz.power.radius) && X.nin(e.id, hz.hit) {
                         set hz.hit@+ = e.id
-                        val hit = take_hit(e, hz, m_base.ref_get(hz.src))
+                        val hit = take_hit(e, hz, base.ref_get(hz.src))
                         if !hz.power.beacon {
-                            m_base.ref_set(combat, "last_enemy", e)
+                            base.ref_set(combat, "last_enemy", e)
                         }
                         if hit && !hz.power.multitarget {
                             set hz.active = false
@@ -545,7 +535,7 @@ func hazards_logic (ens, hp) {
                 val h = hp
                 if (h.hp > 0) && hz.active && (fl.dist(hz.x, hz.y, h.x, h.y) < hz.power.radius) && X.nin(0, hz.hit) {
                     set hz.hit@+ = 0
-                    if take_hit(h, hz, m_base.ref_get(hz.src)) && !hz.power.multitarget {
+                    if take_hit(h, hz, base.ref_get(hz.src)) && !hz.power.multitarget {
                         set hz.active = false
                         if !hz.power.complete_animation {
                             set hz.lifespan = 0
@@ -560,15 +550,13 @@ func hazards_logic (ens, hp) {
 ;; for the modules that come before this one and call it (a cycle)
 set _G.power_activate = power_activate
 
-;; the names of the module
-[
-    combat = combat,
-    DAMAGE = DAMAGE,
-    damage_index = damage_index,
-    hazard_new = hazard_new,
-    power_activate = power_activate,
-    power_buff = power_buff,
-    power_effect = power_effect,
-    take_hit = take_hit,
-    hazards_logic = hazards_logic,
-]
+;; the module is its table, with its other names
+set combat.DAMAGE = DAMAGE
+set combat.damage_index = damage_index
+set combat.hazard_new = hazard_new
+set combat.power_activate = power_activate
+set combat.power_buff = power_buff
+set combat.power_effect = power_effect
+set combat.take_hit = take_hit
+set combat.hazards_logic = hazards_logic
+combat

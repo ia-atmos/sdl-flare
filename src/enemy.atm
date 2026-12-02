@@ -7,16 +7,11 @@
 ;;                              MapRenderer::pushEnemyGroup, in order
 ;;      enemy.stats(path)       the stats of an enemy file, loaded once
 
-val m_engine = import "../engine/engine.atm"
-val MOVE, COLLIDE, fl = m_engine.MOVE, m_engine.COLLIDE, m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
-val m_base = import "base.atm"
-val rand_between, percent_f, list_dir = m_base.rand_between, m_base.percent_f, m_base.list_dir
-val m_loot = import "loot.atm"
-val loot = m_loot.loot
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
+val base = import "base.atm"
+val loot = import "loot.atm"
 
 val enemy = [
     all = [],           ;; [type, level, rarity] of each enemy file
@@ -25,7 +20,7 @@ val enemy = [
 ]
 
 func enemy.init () {
-    loop _, path in list_dir("enemies") {
+    loop _, path in base.list_dir("enemies") {
         ;; owned by the module, then in the lists of its categories
         val e = vector.insert(enemy.all, [type = path, level = 0, rarity = "common"])
         var cats = ""
@@ -115,7 +110,7 @@ func enemy.groups (m) {
 
 ;; MapRenderer::enemyGroupPlaceEnemy: true if the position is free
 func enemy_place_one (ret, x, y, g) {
-    if fl.col_valid(x, y, MOVE.NORMAL, COLLIDE.NONE) {
+    if fl.col_valid(x, y, fl.MOVE.NORMAL, fl.COLLIDE.NONE) {
         val e = enemy_random(g.category, g.lmin, g.lmax)
         if e {
             fl.rand()           ;; the constructor of Map_Enemy
@@ -133,8 +128,8 @@ func enemy_place_one (ret, x, y, g) {
 func enemy.place (groups) {
     val ret = []
     loop _, g in groups {
-        if percent_f(g.chance) {
-            var n = rand_between(g.nmin, g.nmax)
+        if base.percent_f(g.chance) {
+            var n = base.rand_between(g.nmin, g.nmax)
             var misses = 5 * g.nmax
             loop {
                 while (n > 0) && (misses > 0)
@@ -173,7 +168,7 @@ func enemy.stats (path) {
         speed = fl.f32(0.1), turn_delay = 0, chance_pursue = 0.0, chance_flee = 0.0,
         melee_range = 1.0, threat_range = 0.0, threat_range_far = 0.0, flee_range = nil,
         cooldown = 0, cooldown_hit = nil, cooldown_los = 0, combat_style = "default",
-        facing = true, movement = MOVE.NORMAL, waypoint_pause = 60,
+        facing = true, movement = fl.MOVE.NORMAL, waypoint_pause = 60,
         flee_duration = 60, flee_cooldown = 60, animations = "",
         powers = [], loot = [], loot_count = [0, 0],
         set_by_file = [],       ;; the timers set by the file (setDuration: full)
@@ -218,8 +213,8 @@ func enemy.stats (path) {
                 }
                 "combat_style" => { set st.combat_style = v }
                 "facing" => { set st.facing = parse.bool(v) }
-                "flying" => { set st.movement = if parse.bool(v) => MOVE.FLYING => MOVE.NORMAL }
-                "intangible" => { set st.movement = if parse.bool(v) => MOVE.INTANGIBLE => MOVE.NORMAL }
+                "flying" => { set st.movement = if parse.bool(v) => fl.MOVE.FLYING => fl.MOVE.NORMAL }
+                "intangible" => { set st.movement = if parse.bool(v) => fl.MOVE.INTANGIBLE => fl.MOVE.NORMAL }
                 "waypoint_pause" => {
                     set st.waypoint_pause = parse.duration(v)
                     set st.set_by_file.waypoint_pause = true
@@ -262,9 +257,7 @@ func enemy.stats (path) {
     st
 }
 
-;; the names of the module
-[
-    enemy = enemy,
-    enemy_random = enemy_random,
-    enemy_place_one = enemy_place_one,
-]
+;; the module is its table, with its other names
+set enemy.enemy_random = enemy_random
+set enemy.enemy_place_one = enemy_place_one
+enemy

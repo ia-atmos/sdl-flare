@@ -12,10 +12,8 @@
 ;;
 ;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_font = import "font.atm"
-val font, font_style = m_font.font, m_font.font_style
+val fl = import "../engine/engine.atm"
+val font = import "font.atm"
 
 val ctext = [
     items = [],         ;; [x, y, off, text, life, kind, num, val, bx, by, bw, bh]
@@ -56,7 +54,7 @@ func ctext.add_num (n, x, y, kind) {
 func ctext_place (it, cx, cy) {
     val sx, sy = fl.map2scr(it.x, it.y, cx, cy)
     val py = sy - math.floor(it.off)
-    val st = font_style(ctext.font)
+    val st = font.font_style(ctext.font)
     set it.bw = fl.text_width(st.img, it.text)
     set it.bh = fl.label_height(st.img, it.text)
     set it.bx = sx - (it.bw // 2)
@@ -105,7 +103,7 @@ func ctext.draw () {
     if os.getenv("FLARE_NOHUD") {
         return nil
     }
-    val st = font_style(ctext.font)
+    val st = font.font_style(ctext.font)
     loop _, it in ctext.items {
         if it.life > 0 {
             val a = if it.life < ctext.fade => math.floor(fl.f32(fl.f32(it.life / ctext.fade) * 255)) => 255
@@ -119,10 +117,8 @@ func ctext.clear () {
     set ctext.items = []
 }
 
-;; the names of the module
-[
-    ctext = ctext,
-    ctext_place = ctext_place,
-    ctext_in = ctext_in,
-    ctext_corner_in = ctext_corner_in,
-]
+;; the module is its table, with its other names
+set ctext.ctext_place = ctext_place
+set ctext.ctext_in = ctext_in
+set ctext.ctext_corner_in = ctext_corner_in
+ctext

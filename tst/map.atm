@@ -1,15 +1,10 @@
 ;; A map drawn: its layers, with no objects, the camera at the hero of the
 ;; map (or at FLARE_POS), as the original with FLARE_ONLYMAP.
 
-
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "../src/ini.atm"
-val ini = m_ini.ini
-val m_parse = import "../src/parse.atm"
-val parse = m_parse.parse
-val m_map = import "../src/map.atm"
-val map = m_map.map
+val fl = import "../engine/engine.atm"
+val ini = import "../src/ini.atm"
+val parse = import "../src/parse.atm"
+val map = import "../src/map.atm"
 
 val dir = os.getenv("FLARE_DATA")
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))

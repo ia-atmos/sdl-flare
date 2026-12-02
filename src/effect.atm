@@ -10,20 +10,13 @@
 ;; `fx_remove`), clears its status, and emits `:fx.logic` to its effects:
 ;; each live one sets the status (`stun`), and ends after its duration.
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
-val m_base = import "base.atm"
-val percent_f, stat, resource_round = m_base.percent_f, m_base.stat, m_base.resource_round
-val m_anim = import "anim.atm"
-val anim = m_anim.anim
-val m_power = import "power.atm"
-val STATE = m_power.STATE
-val m_loot = import "loot.atm"
-val loot_dropping = m_loot.loot_dropping
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
+val base = import "base.atm"
+val anim = import "anim.atm"
+val power = import "power.atm"
+val loot = import "loot.atm"
 
 val effect = [
     defs = [],          ;; id -> [id, type, can_stack]
@@ -67,7 +60,7 @@ func effect.add (t, id, d, m) {
     set effect.defs@id = effect.defs@id || [id = id, type = id, can_stack = true]
     val def = effect.defs@id
     val r = effect_resist(def.type, m)
-    if r && percent_f(stat(t, r)) {
+    if r && base.percent_f(base.stat(t, r)) {
         return false
     }
     set t.fx_add@+ = [id = id, type = def.type, dur = d, m = m, can_stack = def.can_stack,
@@ -217,10 +210,10 @@ func effect.logic (e, pool, t) {
 func effect.damage (e) {
     if e.hp > 0 {
         if e.dot > 0 {
-            effect_take(e, resource_round(e.dot))
+            effect_take(e, base.resource_round(e.dot))
         }
         if e.dot_percent > 0 {
-            effect_take(e, resource_round(fl.f32(fl.f32(e.hp_max * e.dot_percent) / 100)))
+            effect_take(e, base.resource_round(fl.f32(fl.f32(e.hp_max * e.dot_percent) / 100)))
         }
     }
 }
@@ -230,21 +223,19 @@ func effect_take (e, d) {
     set e.hp = fl.f32(e.hp - effect_shields(e, d))
     if e.hp <= 0 {
         set e.hp = 0.0
-        set e.state = STATE.DEAD
+        set e.state = power.STATE.DEAD
         set e.next = if e.hero => [act = _G.HDead] => [act = "dead"]
         if !e.hero {
             fl.col_unblock(e.x, e.y)
-            loot_dropping(e)
+            loot.loot_dropping(e)
         }
     }
 }
 
-;; the names of the module
-[
-    effect = effect,
-    effect_resist = effect_resist,
-    Effect = Effect,
-    effect_shields = effect_shields,
-    anim_completed = anim_completed,
-    effect_take = effect_take,
-]
+;; the module is its table, with its other names
+set effect.effect_resist = effect_resist
+set effect.Effect = Effect
+set effect.effect_shields = effect_shields
+set effect.anim_completed = anim_completed
+set effect.effect_take = effect_take
+effect

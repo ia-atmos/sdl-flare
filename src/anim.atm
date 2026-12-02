@@ -31,12 +31,9 @@
 ;; As in the original, the keys of a section carry over to the next ones
 ;; (frames, duration, type, ...), but not the active frames.
 
-val m_engine = import "../engine/engine.atm"
-val fl = m_engine.fl
-val m_ini = import "ini.atm"
-val ini = m_ini.ini
-val m_parse = import "parse.atm"
-val parse = m_parse.parse
+val fl = import "../engine/engine.atm"
+val ini = import "ini.atm"
+val parse = import "parse.atm"
 
 val DIRECTIONS = 8
 
@@ -476,13 +473,11 @@ func anim.played (c) {
     c.times
 }
 
-;; the names of the module
-[
-    DIRECTIONS = DIRECTIONS,
-    anim = anim,
-    anim_sub = anim_sub,
-    anim_new = anim_new,
-    anim_active = anim_active,
-    anim_grid = anim_grid,
-    anim_cur = anim_cur,
-]
+;; the module is its table, with its other names
+set anim.DIRECTIONS = DIRECTIONS
+set anim.anim_sub = anim_sub
+set anim.anim_new = anim_new
+set anim.anim_active = anim_active
+set anim.anim_grid = anim_grid
+set anim.anim_cur = anim_cur
+anim
