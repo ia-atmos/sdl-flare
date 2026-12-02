@@ -419,7 +419,7 @@ task HPower (h, turning) {
         }
         if anim.is_active(h.cur) {
             fl.col_block(h.x, h.y, false)
-            power_activate(id, h, h.x, h.y, tx, ty)
+            _G.power_activate(id, h, h.x, h.y, tx, ty)
         }
         if anim.is_last(h.cur) || (h.cur.a.name != pw.attack_anim) {
             timer_begin(h.cooldown)
@@ -487,10 +487,6 @@ task HDead (h, turning) {
             break h.next.act
         }
     }
-}
-
-func timer_end_now (t) {
-    set t.cur = 0
 }
 
 ;; The hero in a map, from `pos`. `st`: the stats of hero.stats.
@@ -580,7 +576,7 @@ task Hero (st, pos) {
         }
         fl.cam_target(h.x, h.y)
         ;; MapRenderer::checkEvents at the hero
-        play_check_events(h)
+        _G.play_check_events(h)
         ;; the timers of the casts of the powers
         loop _, t in h.casting {
             timer_tick(t)
@@ -621,3 +617,6 @@ func hero.reward_xp (h, amount) {
     set h.xp = math.min(h.xp + whole, hero.level_xp(#hero.xp_table))
     set h.xp_bonus = fl.f32(h.xp_bonus - whole)
 }
+
+;; for effect.atm, which this module imports (a cycle)
+set _G.HDead = HDead

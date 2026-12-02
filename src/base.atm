@@ -1,0 +1,94 @@
+;; The small helpers of the game, used by most modules: the timers of the
+;; original, its draws of chance, the stats of an entity, and the listing
+;; of the text files of a folder across the mods.
+;;
+;;      timer(d), timer_set, timer_tick, timer_end, timer_begin,
+;;      timer_end_now               a Timer of the original: [cur, dur]
+;;      rand_between, rand_between_f, percent_f     Math:: of the original
+;;      stat(s, k), resource_round(x)
+;;      list_dir(dir)
+
+;; a Timer of the original: [cur, dur]
+func timer (d) {
+    [cur = 0, dur = d]
+}
+
+func timer_set (t, d) {
+    set t.cur = d
+    set t.dur = d
+}
+
+func timer_tick (t) {
+    if t.cur > 0 {
+        set t.cur = t.cur - 1
+    }
+}
+
+func timer_end (t) {
+    t.cur == 0
+}
+
+func timer_begin (t) {
+    set t.cur = t.dur
+}
+
+func timer_end_now (t) {
+    set t.cur = 0
+}
+
+;; Math::randBetween and percentChanceF
+func rand_between (lo, hi) {
+    if lo == hi => lo => (lo + (fl.rand() % ((hi - lo) + (if hi > lo => 1 => -1))))
+}
+
+func percent_f (p) {
+    ;; randBetweenF(0, 100) < p, in floats
+    val n = fl.rand()
+    val r = `:number.float (double)(0.0f + (((float)a_dbl($n) / (float)2147483647) * (100.0f - 0.0f)))`
+    r < fl.f32(p)
+}
+
+;; Math::randBetweenF, with 32-bit floats
+func rand_between_f (lo, hi) {
+    if fl.f32(lo) == fl.f32(hi) {
+        fl.f32(lo)
+    } else {
+        val r = fl.rand()
+        `:number.float (double)((float)a_dbl($lo) + (((float)a_dbl($r) / (float)2147483647) * ((float)a_dbl($hi) - (float)a_dbl($lo))))`
+    }
+}
+
+;; a stat of a source (StatBlock::get), with no effects nor items yet
+func stat (s, k) {
+    s.base@k || 0
+}
+
+;; EngineSettings::Combat::resourceRound, by rounding
+func resource_round (x) {
+    `:number.float (double)roundf((float)a_dbl($x))`
+}
+
+;; The files of a directory in the mods (ModManager::list): each mod in
+;; order, its files in the order of readdir, a file of a later mod in the
+;; place of the same file of an earlier one. The paths are relative.
+func list_dir (dir) {
+    val ret = []
+    loop _,m in ini.mods {
+        loop _, f in fl.dir(ini.dir ++ "/mods/" ++ m ++ "/" ++ dir, "txt") || [] {
+            val p = dir ++ "/" ++ f
+            ;; as the loop that removes duplicates: the earlier one goes
+            var k = nil
+            loop i, q in ret {
+                if q == p {
+                    set k = i
+                    break
+                }
+            }
+            if k != nil {
+                vector.remove(ret, k)
+            }
+            set ret@+ = p
+        }
+    }
+    ret
+}

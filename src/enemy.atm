@@ -13,31 +13,6 @@ val enemy = [
     protos = [],        ;; path -> stats
 ]
 
-;; The files of a directory in the mods (ModManager::list): each mod in
-;; order, its files in the order of readdir, a file of a later mod in the
-;; place of the same file of an earlier one. The paths are relative.
-func list_dir (dir) {
-    val ret = []
-    loop _,m in ini.mods {
-        loop _, f in fl.dir(ini.dir ++ "/mods/" ++ m ++ "/" ++ dir, "txt") || [] {
-            val p = dir ++ "/" ++ f
-            ;; as the loop that removes duplicates: the earlier one goes
-            var k = nil
-            loop i, q in ret {
-                if q == p {
-                    set k = i
-                    break
-                }
-            }
-            if k != nil {
-                vector.remove(ret, k)
-            }
-            set ret@+ = p
-        }
-    }
-    ret
-}
-
 func enemy.init () {
     loop _, path in list_dir("enemies") {
         ;; owned by the module, then in the lists of its categories
@@ -58,17 +33,6 @@ func enemy.init () {
             set enemy.cats@c@+ = e
         }
     }
-}
-
-;; Math::randBetween and percentChanceF
-func rand_between (lo, hi) {
-    if lo == hi => lo => (lo + (fl.rand() % ((hi - lo) + (if hi > lo => 1 => -1))))
-}
-func percent_f (p) {
-    ;; randBetweenF(0, 100) < p, in floats
-    val n = fl.rand()
-    val r = `:number.float (double)(0.0f + (((float)a_dbl($n) / (float)2147483647) * (100.0f - 0.0f)))`
-    r < fl.f32(p)
 }
 
 ;; EnemyGroupManager::getRandomEnemy
