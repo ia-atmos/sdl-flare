@@ -17,26 +17,6 @@
 ;; of the original, since the order of their tests in a frame is that of
 ;; the original, and the draws of the generator follow it.
 
-;; a Timer of the original: [cur, dur]
-func timer (d) {
-    [cur = 0, dur = d]
-}
-func timer_set (t, d) {
-    set t.cur = d
-    set t.dur = d
-}
-func timer_tick (t) {
-    if t.cur > 0 {
-        set t.cur = t.cur - 1
-    }
-}
-func timer_end (t) {
-    t.cur == 0
-}
-func timer_begin (t) {
-    set t.cur = t.dur
-}
-
 ;; a timer of the stats of an enemy: full if its file set it (setDuration),
 ;; empty otherwise (the constructor of Timer)
 func timer_of (st, k, d) {
@@ -133,7 +113,7 @@ func ai_find_target (e, hero_st) {
         timer_begin(e.cooldown_los)
         val b = ai_power(e, "beacon")
         if b {
-            power_activate(b.id, e, e.x, e.y, e.x, e.y)
+            _G.power_activate(b.id, e, e.x, e.y, e.x, e.y)
         }
         val j = ai_power(e, "on_join_combat")
         if j {
@@ -457,7 +437,7 @@ task EPower (e, p) {
             }
         }
         if (anim.is_active(e.cur) || (pw.new_state == "instant")) {
-            power_activate(p.id, e, e.x, e.y, e.pursue@0, e.pursue@1)
+            _G.power_activate(p.id, e, e.x, e.y, e.pursue@0, e.pursue@1)
             loop _, q in e.powers {
                 if q.id == p.id {
                     timer_set(q.cd, pw.cooldown)

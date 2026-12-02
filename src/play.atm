@@ -527,3 +527,8 @@ task Play (path, pos, class) {
         cursor.draw()
     }
 }
+
+;; for the modules that come before this one and call them (cycles)
+set _G.play_id = play_id
+set _G.play_spawn_request = play_spawn_request
+set _G.play_check_events = play_check_events

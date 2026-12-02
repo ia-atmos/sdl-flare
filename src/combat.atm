@@ -18,11 +18,6 @@ val combat = [
     new = [],           ;; hazards made in this frame (PowerManager::hazards)
 ]
 
-;; a stat of a source (StatBlock::get), with no effects nor items yet
-func stat (s, k) {
-    s.base@k || 0
-}
-
 ;; the damage types of engine/damage_types.txt, in order
 val DAMAGE = [
     [id = "melee", min = "dmg_melee_min", max = "dmg_melee_max", resist = "melee_resist", elemental = false],
@@ -56,25 +51,10 @@ func damage_index (id) {
     r
 }
 
-;; EngineSettings::Combat::resourceRound, by rounding
-func resource_round (x) {
-    `:number.float (double)roundf((float)a_dbl($x))`
-}
-
-;; Math::randBetweenF, with 32-bit floats
-func rand_between_f (lo, hi) {
-    if fl.f32(lo) == fl.f32(hi) {
-        fl.f32(lo)
-    } else {
-        val r = fl.rand()
-        `:number.float (double)((float)a_dbl($lo) + (((float)a_dbl($r) / (float)2147483647) * ((float)a_dbl($hi) - (float)a_dbl($lo))))`
-    }
-}
-
 ;; PowerManager::initHazard: a new hazard of a power
 func hazard_new (id, pw, src, ox, oy, tx, ty) {
     val hz = [
-        power = pw, power_id = id, src_id = play_id(src),
+        power = pw, power_id = id, src_id = _G.play_id(src),
         source = pw.source_type || (if src.hero => "hero" => "enemy"),
         crit = stat(src, "crit"), accuracy = stat(src, "accuracy"),
         damage = [], dir = 0, lifespan = pw.lifespan, active = !pw.no_attack,
@@ -140,7 +120,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
     if pw == nil {
         return false
     }
-    fl.trace("power " ++ play_id(src) ++ " " ++ id ++ " " ++ string.format("%.9g", fl.f32(tx0)) ++ " " ++ string.format("%.9g", fl.f32(ty0)))
+    fl.trace("power " ++ _G.play_id(src) ++ " " ++ id ++ " " ++ string.format("%.9g", fl.f32(tx0)) ++ " " ++ string.format("%.9g", fl.f32(ty0)))
     if src.hero && (pw.requires_mp > src.mp) {
         return false
     }
@@ -258,7 +238,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             val dir = fl.direction(ox, oy, tx, ty)
             fl.col_block(px, py, src.hero)
             loop in pw.count {
-                val sp = play_spawn_request([type = pw.spawn_type, x = fl.f32(px), y = fl.f32(py), dir = dir])
+                val sp = _G.play_spawn_request([type = pw.spawn_type, x = fl.f32(px), y = fl.f32(py), dir = dir])
                 set sp.summoner = src
             }
             power_buff(id, pw, src, tx, ty)
@@ -555,3 +535,6 @@ func hazards_logic (ens, hero) {
         }
     }
 }
+
+;; for the modules that come before this one and call it (a cycle)
+set _G.power_activate = power_activate
