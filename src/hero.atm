@@ -363,6 +363,7 @@ func hero.turn (h, turning) {
 ;; ENTITY_STANCE: until the hero starts to move
 task Stance (h, turning) {
     set h.state = power.STATE.STANCE
+    set h.next = nil
     loop {
         await :hero.step
         if h.next {
