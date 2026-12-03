@@ -22,6 +22,8 @@ val hero = import "hero.atm"
 val enemy = import "enemy.atm"
 val event = import "event.atm"
 val npc = import "npc.atm"
+val item = import "item.atm"
+val loot = import "loot.atm"
 
 val hud = [
     img = [],           ;; the images by name
@@ -40,6 +42,7 @@ val hud = [
     events = nil,       ;; the events of the map, set by MapRun
     effects = [],       ;; MenuActiveEffects: [icon, x, y, overlay y], by hud.logic
     fx_pos = [8, 80],   ;; its window
+    tips = nil,         ;; engine/tooltips.txt: offset, width, margin, border
     log = [],           ;; MenuHUDLog: [text, age] of each message
     log_area = nil,     ;; its window [x, y, w, h], and its spacing
 ]
@@ -180,6 +183,18 @@ func hud.init () {
     ;; visible_radius
     set mi.radius = fl.f32(fl.f32(math.max(mi.pos@2, mi.pos@3)) * fl.f32(0.7071))
     set hud.mini = mi
+    ;; EngineSettings::Tooltips: engine/tooltips.txt
+    set hud.tips = [offset = 0, width = 1, margin = 0, border = 0]
+    loop _, sec in ini.load("engine/tooltips.txt") || [] {
+        loop _, kv in sec.keys {
+            match kv@0 {
+                "tooltip_offset" => { set hud.tips.offset = parse.int(kv@1) }
+                "tooltip_width" => { set hud.tips.width = parse.int(kv@1) }
+                "tooltip_margin" => { set hud.tips.margin = parse.int(kv@1) }
+                "tooltip_background_border" => { set hud.tips.border = parse.int(kv@1) }
+            }
+        }
+    }
     val fm = hud.menu("menus/activeeffects.txt")
     set hud.fx_pos = [fm.x, fm.y]
     ;; MenuHUDLog: menus/hudlog.txt; the spacing of paragraphs is half a
@@ -485,6 +500,101 @@ func hud.draw_region () {
     }
 }
 
+;; Utils::rectsOverlap: a corner of one inside the other (isWithinRect,
+;; the right and bottom edges out)
+func hud.overlap (a, b) {
+    val func inside (r, x, y) {
+        (x >= r.x) && (y >= r.y) && (x < (r.x + r.w)) && (y < (r.y + r.h))
+    }
+    val func corner (p, q) {
+        inside(q, p.x, p.y) || inside(q, p.x + p.w, p.y) ||
+        inside(q, p.x, p.y + p.h) || inside(q, p.x + p.w, p.y + p.h)
+    }
+    corner(a, b) || corner(b, a)
+}
+
+;; EntityManager::getNearestEntity, not the dead, within a range: the
+;; enemies and the NPCs (NPCManager adds them to the entities)
+func hud.entity_near (x, y, range) {
+    var best = nil
+    loop _, t in hud.ens || [] {
+        val e = t.pub
+        if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
+            val d = fl.dist(x, y, e.x, e.y)
+            if (best == nil) || (d < best) {
+                set best = d
+            }
+        }
+    }
+    loop _, n in hud.npcs || [] {
+        val d = fl.dist(x, y, n.x, n.y)
+        if (best == nil) || (d < best) {
+            set best = d
+        }
+    }
+    (best != nil) && (best <= range)
+}
+
+;; LootManager::renderTooltips: the name of each stack on the ground, near
+;; it, unless the hero or an entity is near it (then only under the mouse,
+;; or with ALT); a tooltip over one before it moves below it, or above it,
+;; by turns
+func hud.draw_loot_tips (h) {
+    val vw, vh = fl.view()
+    val cx, cy = fl.cam()
+    val tw, th = fl.tile()
+    val mx, my = fl.mouse()
+    val t = hud.tips
+    val st = font.style("font_regular")
+    val shown = []
+    var below = true
+    loop _, g in loot.ground {
+        val px, py = fl.map2scr(g.x, g.y, cx, cy)
+        val on_screen = (px >= 0) && (py >= 0) && (px < vw) && (py < vh)
+        if g.on_ground && on_screen {
+            val dx = px
+            var dy = py + (th // 2) - loot.tooltip_margin
+            val hx, hy = px - (tw // 2), py - (th // 2)
+            var vis = true
+            if loot.hide_radius > 0 {
+                if fl.dist(h.x, h.y, g.x, g.y) < loot.hide_radius {
+                    set vis = false
+                } else {
+                    if hud.entity_near(g.x, g.y, loot.hide_radius) {
+                        set vis = false
+                    }
+                }
+            }
+            if !vis {
+                set vis = ((mx >= hx) && (my >= hy) && (mx < (hx + tw)) && (my < (hy + th))) ||
+                          fl.pressing(fl.Input.ALT)
+            }
+            if vis {
+                val it = item.get(g.id)
+                val name = (it && it.name) || ""
+                val text = if g.q > 1 => (name ++ " (" ++ g.q ++ ")") => name
+                val sx, sy = fl.wrap_size(st.img, text, t.width - (t.margin * 2))
+                val w, hh = sx + (t.margin * 2), sy + (t.margin * 2)
+                val b = [x = dx - (w // 2), y = dy - t.offset, w = w, h = hh]
+                loop _, o in shown {
+                    if hud.overlap(o, b) {
+                        set dy = if below => (o.y + o.h + t.offset) => ((o.y - o.h) + t.offset)
+                        set b.y = dy
+                    }
+                }
+                set b.y = dy - t.offset
+                fl.tooltip(hud.image("images/menus/tooltips.png"), st.img, text,
+                           item.color(it, font.color("widget_normal")), b.x, b.y,
+                           t.width - (t.margin * 2), t.margin, t.border, st.shadow@0, st.shadow@1, st.blend)
+                set shown@+ = b
+            }
+        }
+        if on_screen || !g.on_ground {
+            set below = !below
+        }
+    }
+}
+
 ;; MenuMiniMap::render(hero_pos): the background, the title of the map,
 ;; the tiles and the entities around the hero, the compass, the button
 func hud.draw_mini (h) {
@@ -640,6 +750,7 @@ func hud.draw (h) {
     if os.getenv("FLARE_NOHUD") {
         return nil
     }
+    hud.draw_loot_tips(h)
     hud.draw_mini(h)
     hud.region_title(hud.map_title)
     loop _, b in hud.stats {

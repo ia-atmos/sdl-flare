@@ -429,6 +429,55 @@ static void fl_label_wrap (int fi, const char* s, int x, int y, int color, int s
 #include "engine/geom.h"
 #include "engine/astar.h"
 
+// A tooltip (WidgetTooltip::createBuffer and render): an image of the size
+// of the wrapped text and its margins, its background the four pieces of
+// the image `bg` (the body, the right and the bottom borders, the corner),
+// the text shadowed (each line blitted twice, as fl_label_wrap), then the
+// image at x,y.
+static void fl_tooltip (int bgi, int fi, const char* s, int color, int x, int y,
+                        int wrap, int margin, int border, int sx, int sy, int blend) {
+    fl_wrap(fi, s, wrap);
+    int w = FL_WRAP_W + margin * 2, h = FL_WRAP_H + margin * 2;
+    SDL_Surface* img = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
+    if (img == NULL) return;
+    FlImg* bg = fl_img(bgi);
+    if (bg == NULL) {
+        SDL_FillRect(img, NULL, SDL_MapRGBA(img->format, 0, 0, 0, 255));
+    } else {
+        int bw = bg->w, bh = bg->h, b = border;
+        SDL_Rect s1 = { 0, 0, w - b, h - b }, d1 = { 0, 0, 0, 0 };
+        SDL_BlitSurface(bg->tex, &s1, img, &d1);
+        SDL_Rect s2 = { bw - b, 0, b, h - b }, d2 = { w - b, 0, 0, 0 };
+        SDL_BlitSurface(bg->tex, &s2, img, &d2);
+        SDL_Rect s3 = { 0, bh - b, w - b, b }, d3 = { 0, h - b, 0, 0 };
+        SDL_BlitSurface(bg->tex, &s3, img, &d3);
+        SDL_Rect s4 = { bw - b, bh - b, b, b }, d4 = { w - b, h - b, 0, 0 };
+        SDL_BlitSurface(bg->tex, &s4, img, &d4);
+    }
+    int lh = TTF_FontLineSkip(FL_FONTS[fi]);
+    // the lines of the text wrapped again to its own width, as render does
+    fl_wrap(fi, s, FL_WRAP_W);
+    for (int k=0; k<2; k++) {
+        SDL_Color c = (k == 0) ? (SDL_Color){ 0, 0, 0, 255 }
+                               : (SDL_Color){ (color>>16)&0xFF, (color>>8)&0xFF, color&0xFF, 255 };
+        for (int i=0; i<FL_WRAP_N; i++) {
+            if (FL_WRAP[i][0] == '\0') continue;
+            SDL_Surface* t = blend ? TTF_RenderUTF8_Blended(FL_FONTS[fi], FL_WRAP[i], c)
+                                   : TTF_RenderUTF8_Solid(FL_FONTS[fi], FL_WRAP[i], c);
+            if (t == NULL) continue;
+            for (int j=0; j<2; j++) {
+                SDL_Rect d = { margin + ((k == 0) ? sx : 0), margin + i * lh + ((k == 0) ? sy : 0), t->w, t->h };
+                SDL_BlitSurface(t, NULL, img, &d);
+            }
+            SDL_FreeSurface(t);
+        }
+    }
+    SDL_Rect dst = { x, y, w, h };
+    SDL_SetSurfaceBlendMode(img, SDL_BLENDMODE_BLEND);
+    SDL_BlitSurface(img, NULL, FL_SCREEN, &dst);
+    SDL_FreeSurface(img);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // INPUT, as InputState and SDLInputState of the original
 ///////////////////////////////////////////////////////////////////////////////
