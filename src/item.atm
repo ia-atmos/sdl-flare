@@ -16,6 +16,7 @@ val base = import "base.atm"
 
 val item = [
     all = [],       ;; id -> item
+    colors = [],    ;; the color of each quality (items/qualities.txt)
 ]
 
 func item.init () {
@@ -41,6 +42,8 @@ func item.init () {
                 }
                 it == nil => nil
                 k == "item_type" => { set it.type = v }
+                k == "name" => { set it.name = v }
+                k == "quality" => { set it.quality = v }
                 k == "gfx" => { set it.gfx = v }
                 k == "dmg" => {
                     val l = parse.list(v)
@@ -79,10 +82,25 @@ func item.init () {
             }
         }
     }
+    ;; the qualities (ItemManager::loadQualities)
+    loop _, sec in ini.load("items/qualities.txt") || [] {
+        var id = nil
+        loop _, kv in sec.keys {
+            match kv@0 {
+                "id" => { set id = kv@1 }
+                "color" => { if id { set item.colors@id = parse.rgb(kv@1) } }
+            }
+        }
+    }
 }
 
 func item.get (id) {
     item.all@id
+}
+
+;; ItemManager::getItemColor: the color of its quality, else widget_normal
+func item.color (it, widget_normal) {
+    (it && item.colors@(it.quality)) || widget_normal
 }
 
 ;; the module is its table

@@ -192,6 +192,12 @@ val fl = [
         `fl_wrap(fl_int($f), fl_cstr($s), fl_int($width));`
         return `:number FL_WRAP_W`, `:number FL_WRAP_H`
     },
+    ;; fl.tooltip(bg, font, s, color, x, y, wrap, margin, border, sx, sy, blend):
+    ;; a tooltip (see fl_tooltip)
+    tooltip = func (bg, f, s, color, x, y, wrap, margin, border, sx, sy, blend) {
+        val b = if blend == false => 0 => 1
+        `fl_tooltip(fl_int($bg), fl_int($f), fl_cstr($s), fl_int($color), fl_int($x), fl_int($y), fl_int($wrap), fl_int($margin), fl_int($border), fl_int($sx), fl_int($sy), fl_int($b));`
+    },
     line_height = func (f) {
         `:number ((fl_int($f) >= 0 && fl_int($f) < FL_FONTS_N) ? TTF_FontLineSkip(FL_FONTS[fl_int($f)]) : 1)`
     },

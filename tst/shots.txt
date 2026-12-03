@@ -20,3 +20,8 @@ shield-hit-cave_goblins 350
 shield-cave_goblins 120
 pickup-averguard_academy 200
 respawn-ice_hall 300
+duel-goblin_warrens 750
+pickup-goblin_warrens 166
+pickup-goblin_warrens 499
+duel-lost_mines1 500
+duel-white_wind 375

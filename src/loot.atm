@@ -23,6 +23,8 @@ val loot = [
     ground = [],        ;; the stacks on the map: [id, q, x, y, cur, on_ground]
     autopickup_currency = false,    ;; of engine/loot.txt
     currency_name = "Gold",         ;; of engine/loot.txt
+    tooltip_margin = 0,             ;; of engine/loot.txt
+    hide_radius = 3.0,              ;; of engine/loot.txt
     autopickup_range = 1.0,
     map = [],           ;; the loot of events, to drop in the next loot step
     unblock = [],       ;; the tiles blocked by drops of this loot step
@@ -98,6 +100,8 @@ func loot.init () {
                 "autopickup_currency" => { set loot.autopickup_currency = parse.bool(kv@1) }
                 "autopickup_range" => { set loot.autopickup_range = parse.float(kv@1) }
                 "currency_name" => { set loot.currency_name = kv@1 }
+                "tooltip_margin" => { set loot.tooltip_margin = parse.int(kv@1) }
+                "hide_radius" => { set loot.hide_radius = parse.float(kv@1) }
             }
         }
     }
