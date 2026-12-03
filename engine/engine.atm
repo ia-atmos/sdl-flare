@@ -124,14 +124,14 @@ val fl = [
         `:boolean (FL_TRACE != NULL)`
     },
 
-    ;; images: an index, or -1
-    img = func (path, raw) {
-        val r = if raw => 1 => 0
+    ;; images: an index, or -1; `as_file`: the format of the file kept (sdl.image)
+    img = func (path, as_file) {
+        val r = if as_file => 1 => 0
         val i = `:number fl_img_find(fl_cstr($path), fl_int($r))`
         if i != -2 {
             return i
         }
-        val v = sdl.image(path, raw)
+        val v = sdl.image(path, as_file)
         set fl_imgs@+ = v
         `:number fl_img_add($v, fl_cstr($path), fl_int($r))`
     },
