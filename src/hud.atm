@@ -43,6 +43,7 @@ val hud = [
     effects = [],       ;; MenuActiveEffects: [icon, x, y, overlay y], by hud.logic
     fx_pos = [8, 80],   ;; its window
     tips = nil,         ;; engine/tooltips.txt: offset, width, margin, border
+    go = nil,           ;; MenuGameOver: its window, label, and buttons
     log = [],           ;; MenuHUDLog: [text, age] of each message
     log_area = nil,     ;; its window [x, y, w, h], and its spacing
 ]
@@ -183,6 +184,27 @@ func hud.init () {
     ;; visible_radius
     set mi.radius = fl.f32(fl.f32(math.max(mi.pos@2, mi.pos@3)) * fl.f32(0.7071))
     set hud.mini = mi
+    ;; MenuGameOver: menus/game_over.txt, its buttons of button_default.png
+    val gm = hud.menu("menus/game_over.txt")
+    val bi = hud.image("images/menus/buttons/button_default.png")
+    val bw, bh4 = fl.size(bi)
+    val func button (text) {
+        [x = 0, y = 0, w = bw, h = bh4 // 4, text = text, hover = false, pressed = false]
+    }
+    val go = [x = gm.x, y = gm.y, w = gm.w, h = gm.h, bg = nil,
+              label = hud.label_info(["96", "8", "center", "top"]),
+              cont = button("Continue"), exit = button("Save & Exit")]
+    loop _, kv in gm.keys {
+        val k, v = kv@0, kv@1
+        val l = parse.list(v)
+        match k {
+            "background" => { set go.bg = v }
+            "label_title" => { set go.label = hud.label_info(l) }
+            "button_continue" => { set go.cont.x, go.cont.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+            "button_exit" => { set go.exit.x, go.exit.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+        }
+    }
+    set hud.go = go
     ;; EngineSettings::Tooltips: engine/tooltips.txt
     set hud.tips = [offset = 0, width = 1, margin = 0, border = 0]
     loop _, sec in ini.load("engine/tooltips.txt") || [] {
@@ -326,9 +348,8 @@ func hud.draw_icon (n, x, y) {
     fl.part(ic, (n % cols) * hud.icon, (n // cols) * hud.icon, hud.icon, hud.icon, x, y)
 }
 
-;; MenuActionBar::logic, at the start of the logic of a frame (before the
-;; hero's): per slot, nil (empty), or [icon, enabled, cooldown]
-func hud.logic (h) {
+;; MenuActionBar::logic: per slot, nil (empty), or [icon, enabled, cooldown]
+func hud.bar_logic (h) {
     val st = []
     loop i in (0, 11) {
         val id = hero.actionbar@i || 0
@@ -343,6 +364,15 @@ func hud.logic (h) {
         }
     }
     set hud.state = st
+}
+
+;; the logic of the menus, at the start of the logic of a frame (before the
+;; hero's)
+func hud.logic (h) {
+    ;; MenuManager::logic skips the action bar while the game over menu shows
+    if !h.game_over {
+        hud.bar_logic(h)
+    }
     ;; MenuEnemy::logic: hidden after its time, or with its corpse gone
     base.timer_tick(hud.emenu.timeout)
     if base.timer_end(hud.emenu.timeout) {
@@ -497,6 +527,66 @@ func hud.draw_region () {
     if r.visible {
         val l = r.label
         font.label(l.style, r.title, r.x + l.x, r.y + l.y, l.justify, l.valign, font.color("menu_normal"), r.alpha)
+    }
+}
+
+;; WidgetButton::checkClickAt, with the mouse: true when released inside
+;; after a press inside; a press inside locks MAIN1
+func hud.button_click (b) {
+    val mx, my = fl.mouse()
+    val inside = (mx >= b.x) && (my >= b.y) && (mx < (b.x + b.w)) && (my < (b.y + b.h))
+    set b.hover = inside
+    if fl.locked(fl.Input.MAIN1) {
+        return false
+    }
+    if b.pressed && inside {
+        set b.pressed = false
+        return true
+    }
+    set b.pressed = false
+    if fl.pressing(fl.Input.MAIN1) && inside {
+        fl.lock(fl.Input.MAIN1, true)
+        set b.pressed = true
+    }
+    false
+}
+
+;; MenuGameOver::logic: its buttons, while it shows (Save & Exit is not
+;; ported: its click does nothing)
+func hud.game_over_logic (h) {
+    if h.game_over {
+        if hud.button_click(hud.go.cont) {
+            set h.continue_clicked = true
+        } else {
+            hud.button_click(hud.go.exit)
+        }
+    }
+}
+
+;; WidgetButton::render: its row of the image by its state, and its label
+func hud.draw_button (b) {
+    val bi = hud.image("images/menus/buttons/button_default.png")
+    val row = ifs {
+        b.pressed => 1
+        b.hover => 2
+        else => 0
+    }
+    fl.part(bi, 0, row * b.h, b.w, b.h, b.x, b.y)
+    font.label("font_regular", b.text, b.x + (b.w // 2), b.y + (b.h // 2), font.CENTER, font.CENTER,
+               font.color("widget_normal"))
+}
+
+;; MenuGameOver::render: its background, its title, its buttons
+func hud.draw_game_over (h) {
+    val go = hud.go
+    if h.game_over {
+        if go.bg {
+            fl.part(hud.image(go.bg), 0, 0, go.w, go.h, go.x, go.y)
+        }
+        val l = go.label
+        font.label(l.style, "Game Over", go.x + l.x, go.y + l.y, l.justify, l.valign, font.color("menu_normal"))
+        hud.draw_button(go.cont)
+        hud.draw_button(go.exit)
     }
 }
 
@@ -761,6 +851,7 @@ func hud.draw (h) {
     hud.draw_bar()
     hud.draw_enemy()
     hud.draw_region()
+    hud.draw_game_over(h)
 }
 
 

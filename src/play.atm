@@ -351,23 +351,8 @@ task MapRun (path, pos, h) {
             }
             set hp.log_msg@+ = ["Lost 50% of " ++ loot.currency_name ++ ". ", false]
         }
-        ;; MenuGameOver::logic: the button Continue (WidgetButton::checkClick)
-        if hp.game_over {
-            val mx, my = fl.mouse()
-            val inside = (mx >= 661) && (my >= 264) && (mx < (661 + 384)) && (my < (264 + 48))
-            if !fl.locked(fl.Input.MAIN1) {
-                if hp.go_pressed && inside {
-                    set hp.go_pressed = false
-                    set hp.continue_clicked = true
-                } else {
-                    set hp.go_pressed = false
-                    if fl.pressing(fl.Input.MAIN1) && inside {
-                        fl.lock(fl.Input.MAIN1, true)
-                        set hp.go_pressed = true
-                    }
-                }
-            }
-        }
+        ;; MenuGameOver::logic: its buttons
+        hud.game_over_logic(hp)
         ;; MenuManager::logic: the equipment changed in the last frame
         if hp.equip_changed {
             hero.apply_equipment(hp)
