@@ -38,6 +38,9 @@ Last review: 2026-11-18, through the whole conversation.
 | #25 | The move to the new language: env by main.cfg, closed modules, pin off | done (2026-12-02); then strict pin (70f48a0) |
 | #28 | Excerpt, idiomatic (strict pin): the pinned pool is the list of the enemies | reported |
 | #29 | Excerpt, bad (strict pin): ref_set/ref_get, a task or a table | reported |
+| #30 | F6: what is left on screen after the game over menu | open, work |
+| #31 | Excerpt, idiomatic (game over): the row of a button by `ifs` | to report |
+| #32 | Excerpt, bad (game over): the button as a polled table | to report |
 | #26 | Excerpt, idiomatic (modules): a module and its table (src/base.atm) | reported |
 | #27 | Excerpt, bad (modules): the imports by name, and _G for cycles | reported |
 
@@ -297,3 +300,22 @@ by `r.pub != nil`, and passes the field as a string for `set :out t@k`.
 Better: every source a task (the StatBlock of an event in a task of its
 own), then `set :out hz.src = src.task` at the place.
 
+
+#30 F6, after the game over menu (its window, title, Continue and Save &
+Exit drawn, Save & Exit clicks to nothing; the action bar frozen while it
+shows): the whole screen equals the original's up to the click of
+Continue. Left: the box "Loading..." of a map change (respawn-ice_hall
+455). The hero lay dead after the respawn (respawn-ice_hall 460): Stance
+did not clear `h.next`, and broke to itself each frame; fixed.
+
+#31 (game over, idiomatic) `src/hud.atm`, hud.draw_button: the row of
+the image chosen by one `ifs` (pressed, hover, else) and the label
+centered in it; the state is read, the drawing does not decide it.
+
+#32 (game over, bad) `src/hud.atm`, hud.button_click: a button is a
+table with `hover` and `pressed`, polled each frame by the logic of the
+menus. Why: WidgetButton::checkClick as is, a state machine spread over
+frames by flags. Better: a task per button, `await` the press inside, then
+the release, and `emit` its click; kept as is for now because the menus'
+logic runs at a fixed place of the frame (MenuManager::logic) that the
+traces fix.

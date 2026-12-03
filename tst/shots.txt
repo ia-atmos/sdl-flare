@@ -25,3 +25,10 @@ pickup-goblin_warrens 166
 pickup-goblin_warrens 499
 duel-lost_mines1 500
 duel-white_wind 375
+duel-goblin_warrens 1499
+stand-cave_goblins 450
+respawn-ice_hall 400
+respawn-ice_hall 451
+shield-hit-cave_goblins 419
+respawn-ice_hall 460
+respawn-ice_hall 600
