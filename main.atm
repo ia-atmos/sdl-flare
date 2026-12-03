@@ -8,6 +8,7 @@ val ini = import "src/ini.atm"
 val parse = import "src/parse.atm"
 val cursor = import "src/cursor.atm"
 val font = import "src/font.atm"
+val ctext = import "src/ctext.atm"
 val power = import "src/power.atm"
 val item = import "src/item.atm"
 val loot = import "src/loot.atm"
@@ -21,6 +22,7 @@ val play = import "src/play.atm"
 val dir = os.getenv("FLARE_DATA") || "../flare-orig/data"   ;; tools/bench/setup.sh
 ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))
 font.init()
+ctext.init()
 enemy.init()
 power.init()
 effect.init()

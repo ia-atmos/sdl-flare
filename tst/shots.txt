@@ -1,0 +1,22 @@
+# The frames whose whole screen (map, hero, HUD, cursor) is identical to
+# the original's (checked with HUD=1 HERO=1 tools/compare-shot.sh): the
+# suite keeps the md5 of the port's pixels at each.
+walk 60
+walk 239
+maps 100
+maps 399
+fight 100
+fight 300
+fight 600
+shield-hit-cave_goblins 100
+shield-hit-cave_goblins 150
+shield-cave_goblins 60
+shield-cave_goblins 239
+pickup-averguard_academy 399
+chest-ancient_temple 199
+shield-hit-cave_goblins 104
+shield-hit-cave_goblins 250
+shield-hit-cave_goblins 350
+shield-cave_goblins 120
+pickup-averguard_academy 200
+respawn-ice_hall 300
