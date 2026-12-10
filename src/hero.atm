@@ -17,6 +17,7 @@
 ;; stats, and the state of the original (`state`, for the trace and the
 ;; drawing only).
 
+import math, data
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -30,7 +31,7 @@ val effect = import "effect.atm"
 val combat = import "combat.atm"
 val event = import "event.atm"
 
-val hero = [
+pin hero = [
     steps = [],         ;; the sounds of steps (items/step_sounds.txt)
     sfx = [attack = [], hit = [], die = [], critdie = [], block = []],
                         ;; the sounds of the avatar (engine/avatar/<base>.txt)
@@ -49,14 +50,15 @@ func hero.load_sfx (avatar) {
         loop _, kv in s.keys {
             val l = parse.list(kv@1)
             match kv@0 {
-                "sfx_attack" => {
-                    set hero.sfx.attack@(l@0) = hero.sfx.attack@(l@0) || []
-                    set hero.sfx.attack@(l@0)@+ = l@1
+                ("sfx_attack") => {
+                    val key = parse.key(l@0)
+                    set hero.sfx.attack@key = hero.sfx.attack@key || []
+                    set hero.sfx.attack@key@+ = l@1
                 }
-                "sfx_hit" => { set hero.sfx.hit@+ = kv@1 }
-                "sfx_die" => { set hero.sfx.die@+ = kv@1 }
-                "sfx_critdie" => { set hero.sfx.critdie@+ = kv@1 }
-                "sfx_block" => { set hero.sfx.block@+ = kv@1 }
+                ("sfx_hit") => { set hero.sfx.hit@+ = kv@1 }
+                ("sfx_die") => { set hero.sfx.die@+ = kv@1 }
+                ("sfx_critdie") => { set hero.sfx.critdie@+ = kv@1 }
+                ("sfx_block") => { set hero.sfx.block@+ = kv@1 }
             }
         }
     }
@@ -70,24 +72,24 @@ func hero.stats (class) {
     loop _, s in ini.load("engine/classes.txt") || [] {
         val keys = []
         loop _, kv in s.keys {
-            set keys@(kv@0) = kv@1
+            set keys@(parse.name(kv@0)) = kv@1
         }
-        if keys.name == class {
+        if keys.name ?? class {
             loop _, kv in s.keys {
-                if kv@0 == "primary" {
+                if kv@0 ?? ("primary") {
                     val l = parse.list(kv@1)
-                    set primary@(l@0) = primary@(l@0) + parse.int(l@1)
+                    set primary@(parse.name(l@0)) = primary@(parse.name(l@0)) + parse.int(l@1)
                 }
-                if kv@0 == "currency" {
+                if kv@0 ?? ("currency") {
                     set hero.currency = parse.int(kv@1)
                 }
-                if kv@0 == "equipment" {
+                if kv@0 ?? ("equipment") {
                     set hero.equipment = []
                     loop _, x in parse.list(kv@1) {
                         set hero.equipment@+ = parse.int(x)
                     }
                 }
-                if kv@0 == "actionbar" {
+                if kv@0 ?? ("actionbar") {
                     set hero.actionbar = []
                     loop _, x in parse.list(kv@1) {
                         set hero.actionbar@+ = parse.int(x)
@@ -103,18 +105,18 @@ func hero.stats (class) {
             val k, v = kv@0, kv@1
             val l = parse.list(v)
             match k {
-                "stat" => {
-                    set stats@(l@0) = parse.float(l@1)
+                ("stat") => {
+                    set stats@(parse.name(l@0)) = parse.float(l@1)
                 }
-                "stat_per_primary" => {
-                    val p = math.max((primary@(l@0) || 1) - 1, 0)
-                    set stats@(l@1) = (stats@(l@1) || 0) + (p * parse.float(l@2))
+                ("stat_per_primary") => {
+                    val p = math.max((primary@(parse.name(l@0)) || 1) - 1, 0)
+                    set stats@(parse.name(l@1)) = (stats@(parse.name(l@1)) || 0) + (p * parse.float(l@2))
                 }
-                "speed" => {
+                ("speed") => {
                     ;; per logic frame, as a float
                     set st.speed = fl.f32(parse.float(v) / 60)
                 }
-                "sfx_step" => {
+                ("sfx_step") => {
                     set st.sfx_step = v
                 }
             }
@@ -124,14 +126,14 @@ func hero.stats (class) {
     set hero.slots = []
     loop _, sec in ini.load("menus/inventory.txt") || [] {
         loop _, kv in sec.keys {
-            if kv@0 == "equipment_slot" {
+            if kv@0 ?? ("equipment_slot") {
                 set hero.slots@+ = parse.list(kv@1)@2
             }
         }
     }
-    set st.primary = X.copy(primary)
+    set st.primary = data.copy(primary)
     ;; the stats of the class, before the items (see hero.apply_equipment)
-    set st.class_base = X.copy(stats)
+    set st.class_base = data.copy(stats)
     set st.hp = stats.hp || 0
     set st.mp = stats.mp || 0
     set st.base = stats
@@ -147,15 +149,15 @@ func hero.load_layers () {
     }
     loop _, sec in ini.load("engine/hero_layers.txt") || [] {
         loop _, kv in sec.keys {
-            if kv@0 == "layer" {
+            if kv@0 ?? ("layer") {
                 val l = parse.list(kv@1)
                 val d = parse.direction(l@0)
                 var i = 1
                 loop {
-                    while (l@i != nil) && (l@i != "")
+                    while (l@i != nil) && (l@i !? (""))
                     var pos = nil
                     loop j, t in hero.layers {
-                        if (pos == nil) && (t == l@i) {
+                        if (pos == nil) && (t ?? l@i) {
                             set pos = j
                         }
                     }
@@ -181,11 +183,11 @@ func hero_load_layers (h) {
         loop s, st in hero.slots {
             val e = h.equip@s
             val it = e && item.get(e.id)
-            if it && (st == t) && it.gfx {
+            if it && (st ?? t) && it.gfx {
                 set gfx = it.gfx
             }
         }
-        if (gfx == nil) && (t == "head") {
+        if (gfx == nil) && (t ?? ("head")) {
             set gfx = "head_short"
         }
         if (gfx == nil) && ini.locate("animations/avatar/male/default_" ++ t ++ ".txt") {
@@ -216,7 +218,7 @@ func hero.equip_slot (h, id) {
     var slot = -1
     if it && hero.meets(h, it) {
         loop i, t in hero.slots {
-            if (slot == -1) && (t == it.type) && (h.equip@i == nil) {
+            if (slot == -1) && (t ?? it.type) && (h.equip@i == nil) {
                 set slot = i
             }
         }
@@ -240,7 +242,7 @@ func hero.apply_equipment (h) {
         val it = e && item.get(e.id)
         if it {
             loop _, d in it.dmg {
-                val kmin, kmax = "dmg_" ++ d.type ++ "_min", "dmg_" ++ d.type ++ "_max"
+                val kmin, kmax = parse.name("dmg_" ++ d.type ++ "_min"), parse.name("dmg_" ++ d.type ++ "_max")
                 set h.base@kmin = (h.base@kmin || 0) + d.min
                 set h.base@kmax = (h.base@kmax || 0) + d.max
             }
@@ -277,10 +279,10 @@ func hero.load_steps (id) {
     loop _, s in ini.load("items/step_sounds.txt") || [] {
         loop _, kv in s.keys {
             ifs {
-                kv@0 == "id" => {
+                kv@0 ?? ("id") => {
                     set cur = kv@1
                 }
-                (kv@0 == "step") && (cur == id) => {
+                (kv@0 ?? ("step")) && (cur ?? id) => {
                     set hero.steps@+ = fl.snd(ini.locate(kv@1) || "")
                 }
             }
@@ -326,7 +328,7 @@ func hero.move (h) {
 
 ;; Entity::setAnimation: a new cursor if the name changes
 func hero.anim (h, name) {
-    if h.cur.a.name != name {
+    if h.cur.a.name !? name {
         set h.cur = anim.cursor(anim.get(h.anims, name))
     }
 }
@@ -393,7 +395,7 @@ task Move (h, turning) {
         hero.turn(h, turning)
         until !hero.pressing_move(h), Stance
         until !hero.move(h), Stance
-        until h.cur.a.name != "run", Stance
+        until h.cur.a.name !? ("run"), Stance
     }
 }
 
@@ -409,8 +411,8 @@ task HPower (h, turning) {
     loop {
         hero.anim(h, pw.attack_anim)
         ;; Avatar::logic: the cursor of attack while the hero attacks
-        if !pw.buff && !pw.buff_teleport && (pw.type != "transform") && (pw.type != "block") &&
-           !((pw.starting_pos == "source") && (pw.speed == 0)) {
+        if !pw.buff && !pw.buff_teleport && (pw.type !? ("transform")) && (pw.type !? ("block")) &&
+           !((pw.starting_pos ?? ("source")) && (pw.speed == 0)) {
             cursor.set("attack")
         }
         if anim.is_first(h.cur) {
@@ -423,7 +425,7 @@ task HPower (h, turning) {
                 set h.dir = fl.direction(h.x, h.y, tx, ty)
             }
             ;; Entity::playAttackSound
-            val snds = hero.sfx.attack@(pw.attack_anim) || []
+            val snds = hero.sfx.attack@(parse.key(pw.attack_anim)) || []
             if #snds > 0 {
                 fl.rand()
             }
@@ -435,7 +437,7 @@ task HPower (h, turning) {
             fl.col_block(h.x, h.y, false)
             combat.power_activate(id, h, h.x, h.y, tx, ty)
         }
-        if anim.is_last(h.cur) || (h.cur.a.name != pw.attack_anim) {
+        if anim.is_last(h.cur) || (h.cur.a.name !? pw.attack_anim) {
             base.timer_begin(h.cooldown)
             break Stance
         }
@@ -452,7 +454,7 @@ task HHit (h, turning) {
     set h.next = nil
     loop {
         hero.anim(h, "hit")
-        until (anim.played(h.cur) >= 1) || (h.cur.a.name != "hit"), Stance
+        until (anim.played(h.cur) >= 1) || (h.cur.a.name !? ("hit")), Stance
         await :hero.step
         if h.next {
             break h.next.act
@@ -486,7 +488,7 @@ task HDead (h, turning) {
             }
         }
         ;; the corpse, then the menu of the game over
-        if !h.corpse && ((anim.played(h.cur) >= 1) || (h.cur.a.name != "die")) {
+        if !h.corpse && ((anim.played(h.cur) >= 1) || (h.cur.a.name !? ("die"))) {
             set h.corpse = true
             set h.game_over = true
         }
@@ -605,7 +607,7 @@ func hero.load_xp () {
     val t = []
     loop _, s in ini.load("engine/xp_table.txt") || [] {
         loop _, kv in s.keys {
-            if kv@0 == "level" {
+            if kv@0 ?? ("level") {
                 val l = parse.list(kv@1)
                 set t@(parse.int(l@0) - 1) = parse.int(l@1)
             }

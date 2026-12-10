@@ -1,8 +1,9 @@
 ;; The values of the text files, as Parse:: of the original reads them.
 
+import string
 val parse = import "../src/parse.atm"
 
-X.print(parse.list("a,b;c,,d"), parse.list(""), parse.list("x"))
+print(parse.list("a,b;c,,d"), parse.list(""), parse.list("x"))
 print(parse.int("12"), parse.int(" -5"), parse.int("12abc"), parse.int("abc"), parse.int("abc", 7), parse.int(nil), parse.int("1.9"))
 print(parse.float("1.5"), parse.float("abc"), parse.float("0.1"))
 print(parse.bool("true"), parse.bool(" Yes "), parse.bool("1"), parse.bool("0"), parse.bool("x"))

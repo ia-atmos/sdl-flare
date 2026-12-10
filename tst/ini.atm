@@ -3,23 +3,24 @@
 ;; INCLUDE right after a header, CR at the end of a line, a file of a
 ;; later mod that replaces the earlier one, and a missing file.
 
+import os
 val ini = import "../src/ini.atm"
 
 ini.set_mods("tst/ini", ["a", "b"])
 
-X.print(ini.list("x.txt"))
+print(ini.list("x.txt"))
 print(ini.locate("y.txt"), ini.locate("none.txt"))
 print(ini.load("none.txt"))
 
 loop _,f in ["x.txt", "y.txt"] {
     print("== " ++ f)
     loop _,s in ini.load(f) {
-        X.print(s)
+        print(s)
     }
 }
 
 ;; the mods of the original, with their dependencies
 val dir = os.getenv("FLARE_DATA")
-X.print(ini.resolve(dir, ["alpha_demo"]))
-X.print(ini.resolve(dir, ["fantasycore", "empyrean_campaign"]))
-X.print(ini.resolve(dir, ["empyrean_campaign", "centered_statbars"]))
+print(ini.resolve(dir, ["alpha_demo"]))
+print(ini.resolve(dir, ["fantasycore", "empyrean_campaign"]))
+print(ini.resolve(dir, ["empyrean_campaign", "centered_statbars"]))

@@ -32,7 +32,8 @@
 ;;    started: the section has `cont=true`, as a continuation of the
 ;;    section before it.
 
-val ini = [
+import vector, io, is, data
+pin ini = [
     dir  = nil,         ;; the directory with the folder `mods`
     mods = [],          ;; the names of the active mods, in order
 ]
@@ -47,14 +48,14 @@ func ini.trim (s) {
     var i = 0
     var j = #s - 1
     loop {
-        while (i <= j) && ini_blank(string.byte(s, i))
+        while (i <= j) && ini_blank(s@i)
         set i += 1
     }
     loop {
-        while (j >= i) && ini_blank(string.byte(s, j))
+        while (j >= i) && ini_blank(s@j)
         set j -= 1
     }
-    if (i == 0) && (j == (#s - 1)) => s => string.sub(s, i, j)
+    if (i == 0) && (j == (#s - 1)) && (type(s) ?? :bytes) => s => data.copy(s@(i, j + 1))
 }
 
 ;; does the file exist
@@ -74,9 +75,9 @@ val func ini_mod_key (dir, mod, key) {
     if f {
         loop l in io.lines(f) {
             val t = ini.trim(l)
-            val e = string.find(t, "=")
-            if e && (ini.trim(string.sub(t, 0, e - 1)) == key) {
-                break ini.trim(string.sub(t, e + 1))
+            val e = vector.find(t, "=")
+            if e && (ini.trim(t@(0, e)) ?? key) {
+                break ini.trim(t@(e + 1, #))
             }
         }
     }
@@ -89,11 +90,11 @@ val func ini_mod_key (dir, mod, key) {
 func ini.resolve (dir, names) {
     val ret = ["default"]
     val func add (name) {
-        if X.nin(name, ret) {
+        if !is.in(name, ret) {
             val req = ini_mod_key(dir, name, "requires")
             if req {
-                loop _,r in string.split(req, ",") {
-                    add(ini.trim(string.split(r, ":")@0))
+                loop _,r in vector.slices(req, ",") {
+                    add(ini.trim(vector.slices(r, ":")@0))
                 }
             }
             set ret@+ = name
@@ -132,8 +133,8 @@ func ini.locate (path) {
 val func ini_append (full) {
     loop l in io.lines(full) {
         val t = ini.trim(l)
-        if (#t > 0) && (string.byte(t, 0) != 35) {     ;; 35: '#'
-            break (t == "APPEND")
+        if (#t > 0) && (t@0 != '#') {
+            break (t ?? ("APPEND"))
         }
     } || false
 }
@@ -154,7 +155,7 @@ func ini_read (st, path) {
             break
         }
     }
-    loop k in (first, #fs - 1) {
+    loop k in (first, #fs) {
         if k > first {
             set st.cur = nil        ;; a new file starts a new section
             set st.cont = false
@@ -163,17 +164,17 @@ func ini_read (st, path) {
             val t = ini.trim(l)
             ifs {
                 (#t == 0) => nil
-                string.byte(t, 0) == 35 => nil                  ;; '#'
-                string.byte(t, 0) == 91 => {                    ;; '['
-                    val e = string.find(t, "]")
-                    set st.name = if e => string.sub(t, 1, e - 1) => ""
+                t@0 == '#' => nil
+                t@0 == '[' => {
+                    val e = vector.find(t, "]")
+                    set st.name = if e => data.copy(t@(1, e)) => ""
                     set st.cur = nil
                     set st.cont = false
                 }
-                t == "APPEND" => nil
-                string.sub(t, 0, 7) == "INCLUDE " => {
-                    val other = string.sub(t, 8)
-                    if other != path {
+                t ?? ("APPEND") => nil
+                t@(0, 8) ?? ("INCLUDE ") => {
+                    val other = data.copy(t@(8, #))
+                    if other !? path {
                         if st.cur == nil {
                             set st.cont = true
                         }
@@ -186,9 +187,9 @@ func ini_read (st, path) {
                         set st.cont = false
                         set st.secs@+ = st.cur
                     }
-                    val e = string.find(t, "=")
+                    val e = vector.find(t, "=")
                     set st.cur.keys@+ = if e {
-                        [ini.trim(string.sub(t, 0, e - 1)), ini.trim(string.sub(t, e + 1))]
+                        [ini.trim(t@(0, e)), ini.trim(t@(e + 1, #))]
                     } else {
                         ["", t]
                     }

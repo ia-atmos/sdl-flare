@@ -7,10 +7,12 @@
 ;;
 ;;      atmos tools/ini-dump.atm <data dir> <mod,mod,...> <list of paths>
 
+import io
 val ini = import "../src/ini.atm"
+val parse = import "../src/parse.atm"
 
 val dir, mods, list = ...
-ini.set_mods(dir, string.split(mods, ","))
+ini.set_mods(dir, parse.split(mods, ","))
 
 loop path in io.lines(list) {
     if #path > 0 {
@@ -23,11 +25,11 @@ loop path in io.lines(list) {
                 ;; the first section of a file starts with no header if
                 ;; its keys come before any `[...]`, and a continuation
                 ;; has no header
-                if ((i > 0) || (s.name != "")) && !s.cont {
+                if ((i > 0) || (s.name !? (""))) && !s.cont {
                     print("[" ++ s.name ++ "]")
                 }
                 loop _,kv in s.keys {
-                    print(if kv@0 == "" => "=" => (kv@0 ++ "=" ++ kv@1))
+                    print(if kv@0 ?? ("") => "=" => (kv@0 ++ "=" ++ kv@1))
                 }
             }
         }

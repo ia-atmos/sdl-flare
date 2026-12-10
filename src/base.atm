@@ -10,6 +10,7 @@
 
 ;; a Timer of the original: [cur, dur]
 
+import vector
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 
@@ -83,7 +84,7 @@ func list_dir (dir) {
             ;; as the loop that removes duplicates: the earlier one goes
             var k = nil
             loop i, q in ret {
-                if q == p {
+                if q ?? p {
                     set k = i
                     break
                 }
@@ -119,7 +120,7 @@ func ref_get (r) {
 func ai_power (e, kind) {
     val ok = []
     loop _, p in e.powers {
-        if p.type == kind {
+        if p.type ?? kind {
             if percent_f(p.chance) && timer_end(p.cd) {
                 set ok@+ = p
             }

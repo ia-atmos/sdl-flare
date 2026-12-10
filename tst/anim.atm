@@ -1,6 +1,7 @@
 ;; Animations: a set of an enemy (compressed frames), and the sub-frames of
 ;; the three types, drawn as `anim.Loop` plays them.
 
+import vector, os, to
 val fl = import "../engine/engine.atm"
 val ini = import "../src/ini.atm"
 val anim = import "../src/anim.atm"
@@ -11,16 +12,16 @@ val z = anim.load("animations/enemies/zombie.txt")
 print("first", z.first)
 pin names = []
 loop k, _ in z.anims {
-    set names@+ = k
+    set names@+ = to.string(k, true)
 }
 vector.sort(names)
 loop _, n in names {
-    val a = z.anims@n
-    print(n, a.type, a.frames, #a.sub, a.total, X.tostring(a.active), a.active_sub, a.default_active)
+    val a = z.anims@(to.tag(n, :name))
+    print(n, a.type, a.frames, #a.sub, a.total, to.string(a.active), a.active_sub, a.default_active)
 }
-X.print(z.anims.stance.sub)
-X.print(anim.sub(3, 10), anim.sub(4, 6))
-X.print(anim.gfx(z.anims.stance, 0, 0), anim.gfx(z.anims.run, 5, 3))
+print(z.anims.stance.sub)
+print(anim.sub(3, 10), anim.sub(4, 6))
+print(anim.gfx(z.anims.stance, 0, 0), anim.gfx(z.anims.run, 5, 3))
 print("cached", anim.load("animations/enemies/zombie.txt") == z)
 
 ;; the stance (back_forth) of the zombie in its 8 directions
@@ -28,7 +29,7 @@ pin t = spawn anim.Loop(z.anims.stance)
 spawn {
     loop on :frame {
         if fl.frame() < 70 {
-            fl.trace("stance " ++ t.pub)
+            fl.trace("stance " ++ to.string(t.pub))
         }
     }
 }

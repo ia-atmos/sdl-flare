@@ -45,6 +45,10 @@ static int fl_int (AVal v) {
 }
 
 static const char* fl_cstr (AVal v) {
+    if (v.type == A_SLICE) {            // a slice has no text of its own
+        fprintf(stderr, "fl_cstr : unexpected slice\n");
+        abort();
+    }
     return (v.type == A_STR) ? A_STR_OF(v)->s : "";
 }
 
@@ -84,7 +88,7 @@ static AVal fl_dir (const char* path, const char* ext) {
     while ((d = readdir(dp)) != NULL) {
         size_t m = strlen(d->d_name);
         if (m > n && strcmp(d->d_name + m - n, ext) == 0) {
-            AVal s = a_strz(d->d_name);
+            AVal s = a_bytesz(d->d_name);
             a_setindex_next(ret, s);
             a_dec(s);
         }

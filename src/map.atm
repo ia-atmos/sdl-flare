@@ -14,12 +14,12 @@ val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 
-val map = [
+pin map = [
     tileset_path = nil,     ;; the tileset in C
 ]
 
 func map.tileset (path) {
-    if path == map.tileset_path {
+    if path ?? map.tileset_path {
         return nil
     }
     set map.tileset_path = path
@@ -28,27 +28,27 @@ func map.tileset (path) {
     var first = true
     loop i, s in ini.load(path) || [] {
         ;; a new image at each `[tileset]`, or with keys before any section
-        if (s.name == "tileset") && !((i == 0) && s.cont) {
+        if (s.name ?? ("tileset")) && !((i == 0) && s.cont) {
             set img = -1
         }
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             match k {
-                "img" => {
+                ("img") => {
                     set img = fl.img(ini.locate(v) || v)
                 }
-                "tile" => {
+                ("tile") => {
                     val l = parse.list(v)
                     fl.tset_tile(parse.int(l@0), img, parse.int(l@1), parse.int(l@2),
                         parse.int(l@3), parse.int(l@4), parse.int(l@5), parse.int(l@6))
                 }
-                "animation" => {
+                ("animation") => {
                     ;; index, then x, y, duration for each frame
                     val l = parse.list(v)
                     val idx = parse.int(l@0)
                     var j = 1
                     loop {
-                        while (l@j != nil) && (l@j != "")
+                        while (l@j != nil) && (l@j !? (""))
                         fl.tset_anim(idx, parse.int(l@j), parse.int(l@(j+1)), parse.duration(l@(j+2) || ""))
                         set j += 3
                     }
@@ -65,20 +65,20 @@ func map.load (path) {
                   hero = [0, 0], bg = 0x000000FF, secs = secs]
     ;; the header first: the size of the layers
     loop _, s in secs {
-        if s.name == "header" {
+        if s.name ?? ("header") {
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
                 match k {
-                    "width"    => { set m.w = parse.int(v) }
-                    "height"   => { set m.h = parse.int(v) }
-                    "title"    => { set m.title = v }
-                    "music"    => { set m.music = v }
-                    "tileset"  => { set m.tileset = v }
-                    "hero_pos" => {
+                    ("width")    => { set m.w = parse.int(v) }
+                    ("height")   => { set m.h = parse.int(v) }
+                    ("title")    => { set m.title = v }
+                    ("music")    => { set m.music = v }
+                    ("tileset")  => { set m.tileset = v }
+                    ("hero_pos") => {
                         val l = parse.list(v)
                         set m.hero = [parse.int(l@0) + 0.5, parse.int(l@1) + 0.5]
                     }
-                    "background_color" => {
+                    ("background_color") => {
                         val l = parse.list(v)
                         set m.bg = ((parse.int(l@0) & 0xFF) << 24) | ((parse.int(l@1) & 0xFF) << 16) |
                                    ((parse.int(l@2) & 0xFF) << 8) | (parse.int(l@3) & 0xFF)
@@ -89,19 +89,19 @@ func map.load (path) {
     }
     fl.map_new(m.w, m.h)
     loop _, s in secs {
-        if s.name == "layer" {
+        if s.name ?? ("layer") {
             var l = -1
             var y = nil         ;; the next row, after `data=`
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
                 ifs {
-                    k == "type" => {
+                    k ?? ("type") => {
                         set l = fl.map_layer(v)
                     }
-                    k == "data" => {
+                    k ?? ("data") => {
                         set y = 0
                     }
-                    (k == "") && (y != nil) && (y < m.h) => {
+                    (k ?? ("")) && (y != nil) && (y < m.h) => {
                         fl.map_row(l, y, v)
                         set y += 1
                     }

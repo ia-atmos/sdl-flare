@@ -13,12 +13,13 @@
 ;;
 ;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
 
+import math, string, vector, os
 val fl = import "../engine/engine.atm"
 val font = import "font.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 
-val ctext = [
+pin ctext = [
     items = [],         ;; [x, y, off, text, life, kind, num, val, bx, by, bw, bh]
     dur = 60,           ;; duration: 1 s
     speed = 1.0,        ;; speed: LOGIC_FPS / max_frames_per_sec
@@ -33,11 +34,11 @@ func ctext.init () {
         loop _, kv in s.keys {
             val v = kv@1
             match kv@0 {
-                "duration" => { set ctext.dur = parse.duration(v) }
-                "speed" => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
-                "offset" => { set ctext.offset = parse.int(v) }
-                "fade_duration" => { set ctext.fade = parse.duration(v) }
-                "font" => { set ctext.font = v }
+                ("duration") => { set ctext.dur = parse.duration(v) }
+                ("speed") => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
+                ("offset") => { set ctext.offset = parse.int(v) }
+                ("fade_duration") => { set ctext.fade = parse.duration(v) }
+                ("font") => { set ctext.font = v }
             }
         }
     }
@@ -46,8 +47,8 @@ func ctext.init () {
 
 func ctext.add (s, x, y, kind) {
     loop _, it in ctext.items {
-        if !it.num && (it.kind == kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
-           (it.x == x) && (it.y == y) && (it.text == s) {
+        if !it.num && (it.kind ?? kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
+           (it.x == x) && (it.y == y) && (it.text ?? s) {
             return nil
         }
     }
@@ -57,7 +58,7 @@ func ctext.add (s, x, y, kind) {
 
 func ctext.add_num (n, x, y, kind) {
     loop _, it in ctext.items {
-        if it.num && (it.kind == kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
+        if it.num && (it.kind ?? kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
             set it.val = fl.f32(it.val + n)
             set it.text = string.format("%.0f", it.val)
             return nil

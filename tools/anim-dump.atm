@@ -3,19 +3,21 @@
 ;;
 ;;      atmos tools/anim-dump.atm <data dir> <mod,mod,...> <list of paths>
 
+import string, io, to
 val ini = import "../src/ini.atm"
+val parse = import "../src/parse.atm"
 val anim = import "../src/anim.atm"
 
 val dir, mods, list = ...
-ini.set_mods(dir, string.split(mods, ","))
+ini.set_mods(dir, parse.split(mods, ","))
 
 pin TYPES = [play_once=1, looped=2, back_forth=3]
 pin SUBS = [end=0, start=1, all=2]
 
 func ints (t) {
-    var s = ""
+    var s = *""
     loop _, v in t {
-        set s = s ++ " " ++ v
+        set s ++= " " ++ to.string(v)
     }
     s
 }
@@ -25,11 +27,12 @@ loop path in io.lines(list) {
         val aset = anim.load(path)
         print("file " ++ path ++ " " ++ (aset.first || "default"))
         loop _, a in aset.order {
-            print("anim " ++ a.name ++ " " ++ (TYPES@(a.type) || 0) ++ " " ++ a.frames)
+            val kind = (#a.type > 0) && TYPES@(parse.name(a.type))
+            print(string.format("anim %s %d %d", a.name, kind || 0, a.frames))
             print("sub" ++ ints(a.sub))
-            print("total " ++ a.total)
+            print(string.format("total %d", a.total))
             print("active" ++ ints(a.active))
-            print("active_sub " ++ SUBS@(a.active_sub) ++ " " ++ (if a.default_active => 1 => 0))
+            print(string.format("active_sub %s %d", SUBS@(parse.name(a.active_sub)), if a.default_active => 1 => 0))
             print(string.format("blend %d %d %d,%d,%d", a.blend, a.alpha,
                 (a.color >> 16) & 0xFF, (a.color >> 8) & 0xFF, a.color & 0xFF))
             loop i in anim.DIRECTIONS * a.frames {

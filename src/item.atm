@@ -14,7 +14,7 @@ val ini = import "ini.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
 
-val item = [
+pin item = [
     all = [],       ;; id -> item
     colors = [],    ;; the color of each quality (items/qualities.txt)
 ]
@@ -28,7 +28,7 @@ func item.init () {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             ifs {
-                k == "id" => {
+                k ?? ("id") => {
                     val id = parse.int(v)
                     if item.all@id {
                         set clear_anim = true
@@ -41,37 +41,37 @@ func item.init () {
                     set it = item.all@id
                 }
                 it == nil => nil
-                k == "item_type" => { set it.type = v }
-                k == "name" => { set it.name = v }
-                k == "quality" => { set it.quality = v }
-                k == "gfx" => { set it.gfx = v }
-                k == "dmg" => {
+                k ?? ("item_type") => { set it.type = v }
+                k ?? ("name") => { set it.name = v }
+                k ?? ("quality") => { set it.quality = v }
+                k ?? ("gfx") => { set it.gfx = v }
+                k ?? ("dmg") => {
                     val l = parse.list(v)
                     val lo = parse.float(l@1)
-                    set it.dmg@+ = [type = l@0, min = lo, max = if (l@2 != nil) && (l@2 != "") => parse.float(l@2) => lo]
+                    set it.dmg@+ = [type = l@0, min = lo, max = if (l@2 != nil) && (l@2 !? ("")) => parse.float(l@2) => lo]
                 }
-                k == "abs" => {
+                k ?? ("abs") => {
                     val l = parse.list(v)
                     val lo = parse.float(l@0)
-                    set it.abs = [lo, if (l@1 != nil) && (l@1 != "") => parse.float(l@1) => lo]
+                    set it.abs = [lo, if (l@1 != nil) && (l@1 !? ("")) => parse.float(l@1) => lo]
                 }
-                k == "requires_stat" => {
+                k ?? ("requires_stat") => {
                     if clear_req {
                         set it.requires = []
                         set clear_req = false
                     }
                     val l = parse.list(v)
-                    set it.requires@(l@0) = parse.int(l@1)
+                    set it.requires@(parse.name(l@0)) = parse.int(l@1)
                 }
-                k == "bonus" => {
+                k ?? ("bonus") => {
                     if clear_bonus {
                         set it.bonus = []
                         set clear_bonus = false
                     }
                     val l = parse.list(v)
-                    set it.bonus@+ = [stat = l@0, value = parse.float(l@1)]
+                    set it.bonus@+ = [stat = parse.name(l@0), value = parse.float(l@1)]
                 }
-                k == "loot_animation" => {
+                k ?? ("loot_animation") => {
                     if clear_anim {
                         set it.loot_animation = []
                         set clear_anim = false
@@ -87,8 +87,8 @@ func item.init () {
         var id = nil
         loop _, kv in sec.keys {
             match kv@0 {
-                "id" => { set id = kv@1 }
-                "color" => { if id { set item.colors@id = parse.rgb(kv@1) } }
+                ("id") => { set id = kv@1 }
+                ("color") => { if id { set item.colors@(parse.key(id)) = parse.rgb(kv@1) } }
             }
         }
     }
@@ -100,7 +100,7 @@ func item.get (id) {
 
 ;; ItemManager::getItemColor: the color of its quality, else widget_normal
 func item.color (it, widget_normal) {
-    (it && item.colors@(it.quality)) || widget_normal
+    (it && it.quality && item.colors@(parse.key(it.quality))) || widget_normal
 }
 
 ;; the module is its table

@@ -14,12 +14,12 @@ val parse = import "parse.atm"
 val anim = import "anim.atm"
 val event = import "event.atm"
 
-val npc = []
+pin npc = []
 
 func npc.load (m) {
     val ns = []
     loop _, s in m.secs {
-        if s.name == "npc" {
+        if s.name ?? ("npc") {
             var file = nil
             var x, y = 0.5, 0.5
             var dir = 7         ;; the direction of NPC::NPC
@@ -27,14 +27,14 @@ func npc.load (m) {
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
                 match k {
-                    "filename" => { set file = v }
-                    "direction" => { set dir = parse.direction(v) }
-                    "location" => {
+                    ("filename") => { set file = v }
+                    ("direction") => { set dir = parse.direction(v) }
+                    ("location") => {
                         val l = parse.list(v)
                         set x, y = parse.int(l@0) + 0.5, parse.int(l@1) + 0.5
                     }
-                    "requires_status" => { if !event.campaign.status@v { set ok = false } }
-                    "requires_not_status" => { if event.campaign.status@v { set ok = false } }
+                    ("requires_status") => { if !event.campaign.status@(parse.key(v)) { set ok = false } }
+                    ("requires_not_status") => { if event.campaign.status@(parse.key(v)) { set ok = false } }
                 }
             }
             if ok && file {
@@ -42,7 +42,7 @@ func npc.load (m) {
                 var path = nil
                 loop _, sec in ini.load(file) || [] {
                     loop _, kv in sec.keys {
-                        if kv@0 == "animations" {
+                        if kv@0 ?? ("animations") {
                             set path = kv@1
                         }
                     }

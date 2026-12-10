@@ -31,13 +31,14 @@
 ;; As in the original, the keys of a section carry over to the next ones
 ;; (frames, duration, type, ...), but not the active frames.
 
+import math, vector, is, data
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 
 val DIRECTIONS = 8
 
-val anim = [
+pin anim = [
     cache = [],         ;; path -> set
 ]
 
@@ -81,7 +82,7 @@ func anim.sub (frames, duration) {
 func anim.new (name, kind, st, frames, duration) {
     val sub = anim.sub(frames, duration)
     var total = if #sub > 0 => (sub@# + 1) => 0
-    if kind == "back_forth" {
+    if kind ?? ("back_forth") {
         set total = 2 * total
     }
     ;; the first and the last sub-frame of each frame
@@ -124,11 +125,11 @@ func anim.active (a, frames, sub) {
                 set a.active@+ = f
             }
         } else {
-            set a.active = X.copy(frames)
+            set a.active = data.copy(frames)
         }
         ;; frames out of bounds: dropped if the last one is there, else
         ;; the first one becomes the last frame
-        var have_last = X.xin(a.total - 1, a.active)
+        var have_last = is.in(a.total - 1, a.active)
         var i = 0
         loop {
             while i < #a.active
@@ -144,7 +145,7 @@ func anim.active (a, frames, sub) {
             }
             set i += 1
         }
-        set a.active_sub = if (sub == "start") || (sub == "all") => sub => "end"
+        set a.active_sub = if (sub ?? ("start")) || (sub ?? ("all")) => sub => "end"
     }
 }
 
@@ -158,13 +159,20 @@ func anim.grid (a, size, offset, position, img, img_id) {
     }
 }
 
+;; the key of an animation in its set: the tag of its name, as
+;; `set.anims.stance`
+val func anim_key (name) {
+    if (name == nil) || (#name == 0) => :empty => parse.name(name)
+}
+
 func anim.load (path) {
-    if anim.cache@path {
-        return anim.cache@path
+    val key = parse.key(path)
+    if anim.cache@key {
+        return anim.cache@key
     }
     ;; built in place, owned by the cache of the module
-    set anim.cache@path = :AnimSet [anims = [], order = [], first = nil]
-    val aset = anim.cache@path
+    set anim.cache@key = :AnimSet [anims = [], order = [], first = nil]
+    val aset = anim.cache@key
     val secs = ini.load(path)
     if secs == nil {
         return aset
@@ -193,16 +201,16 @@ func anim.load (path) {
     val func finish () {
         ;; owned by the set, in its order
         val n = vector.insert(aset.order, anim.new(name, kind, st, frames, duration))
-        anim.grid(n, size, offset, position, imgs@image_id || first_img, image_id)
+        anim.grid(n, size, offset, position, imgs@(parse.key(image_id)) || first_img, image_id)
         anim.active(n, active, active_sub)
         set active = []
-        set aset.anims@name = aset.anims@name || n
+        set aset.anims@(anim_key(name)) = aset.anims@(anim_key(name)) || n
     }
 
     loop i, s in secs {
         ;; a new section ends the previous animation, if it was in a grid
         ;; (the keys before any header do not start a section)
-        if !s.cont && !((i == 0) && (s.name == "")) {
+        if !s.cont && !((i == 0) && (s.name ?? (""))) {
             if !first_section && !compressed {
                 finish()
             }
@@ -211,80 +219,80 @@ func anim.load (path) {
         }
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
-            if s.name == "" {
+            if s.name ?? ("") {
                 match k {
-                    "image" => {
+                    ("image") => {
                         val l = parse.list(v)
                         val img = fl.img(ini.locate(l@0) || l@0, true)
-                        set imgs@(l@1 || "") = img
+                        set imgs@(parse.key(l@1 || "")) = img
                         if first_img == nil {
                             set first_img = img
                         }
                     }
-                    "render_size" => {
+                    ("render_size") => {
                         val l = parse.list(v)
                         set size = [parse.int(l@0), parse.int(l@1)]
                     }
-                    "render_offset" => {
+                    ("render_offset") => {
                         val l = parse.list(v)
                         set offset = [parse.int(l@0), parse.int(l@1)]
                     }
-                    "blend_mode" => {
-                        set st.blend = if parse.list(v)@0 == "add" => 1 => 0
+                    ("blend_mode") => {
+                        set st.blend = if parse.list(v)@0 ?? ("add") => 1 => 0
                     }
-                    "alpha_mod" => {
+                    ("alpha_mod") => {
                         set st.alpha = parse.int(parse.list(v)@0) & 0xFF
                     }
-                    "color_mod" => {
+                    ("color_mod") => {
                         set st.color = parse.rgb(v)
                     }
                 }
             } else {
                 match k {
-                    "position" => {
+                    ("position") => {
                         set position = parse.int(v) & 0xFFFF
                     }
-                    "frames" => {
+                    ("frames") => {
                         set frames = parse.int(v) & 0xFFFF
                     }
-                    "duration" => {
+                    ("duration") => {
                         set duration = parse.duration(v) & 0xFFFF
                     }
-                    "type" => {
+                    ("type") => {
                         set kind = v
                     }
-                    "active_frame" => {
+                    ("active_frame") => {
                         val l = parse.list(v)
-                        if l@0 == "all" {
+                        if l@0 ?? ("all") {
                             set active = [-1]
                         } else {
                             ;; the frames, sorted, with no repetitions
                             set active = []
                             loop _, x in l {
-                                if x == "" {
+                                if x ?? ("") {
                                     break
                                 }
                                 val n = parse.int(x)
-                                if X.nin(n, active) {
+                                if !is.in(n, active) {
                                     set active@+ = n
                                 }
                             }
                             vector.sort(active)
                         }
                     }
-                    "active_sub_frame" => {
+                    ("active_sub_frame") => {
                         set active_sub = v
                     }
-                    "image" => {
+                    ("image") => {
                         set image_id = v
                     }
-                    "frame" => {
+                    ("frame") => {
                         if !compressed {
                             set aset.order@+ = anim.new(s.name, kind, st, frames, duration)
                             set a = aset.order@(#aset.order - 1)
                             anim.active(a, active, active_sub)
                             set active = []
-                            set aset.anims@(s.name) = aset.anims@(s.name) || a
+                            set aset.anims@(anim_key(s.name)) = aset.anims@(anim_key(s.name)) || a
                             set compressed = true
                         }
                         ;; index, direction, x, y, w, h, ox, oy, image id
@@ -292,7 +300,7 @@ func anim.load (path) {
                         val idx = parse.int(l@0)
                         val dir = parse.direction(l@1)
                         if (idx < a.frames) && (dir < DIRECTIONS) {
-                            val img = imgs@(l@8 || "")
+                            val img = imgs@(parse.key(l@8 || ""))
                             set a.gfx@((DIRECTIONS * idx) + dir) = [
                                 if img == nil => first_img => img,
                                 parse.int(l@2), parse.int(l@3), parse.int(l@4), parse.int(l@5),
@@ -302,7 +310,7 @@ func anim.load (path) {
                     }
                 }
             }
-            if name == "" {
+            if name ?? ("") {
                 set aset.first = s.name
             }
             set name = s.name
@@ -315,7 +323,7 @@ func anim.load (path) {
 }
 
 func anim.get (aset, name) {
-    aset.anims@name || aset.anims@(aset.first)
+    aset.anims@(anim_key(name)) || aset.anims@(anim_key(aset.first))
 }
 
 ;; the frame to draw at a sub-frame, in a direction
@@ -330,13 +338,13 @@ task anim.Loop (a) {
     if #a.sub > 0 {
         val last = #a.sub - 1
         loop {
-            loop i in (1, last) {
+            loop i in (1, last + 1) {
                 await :frame
                 set pub = i
             }
             await :frame
-            if a.type == "back_forth" {
-                loop i in (1, last) {
+            if a.type ?? ("back_forth") {
+                loop i in (1, last + 1) {
                     await :frame
                     set pub = last - i
                 }
@@ -372,7 +380,7 @@ func anim.advance (c) {
     }
     val last = #a.sub - 1
     match a.type {
-        "play_once" => {
+        ("play_once") => {
             if c.sub < last {
                 set c.f = fl.f32(c.f + c.speed)
                 set c.sub = math.floor(c.f)
@@ -380,7 +388,7 @@ func anim.advance (c) {
                 set c.times = 1
             }
         }
-        "looped" => {
+        ("looped") => {
             if c.sub < last {
                 set c.f = fl.f32(c.f + c.speed)
                 set c.sub = math.floor(c.f)
@@ -390,7 +398,7 @@ func anim.advance (c) {
                 set c.times = c.times + 1
             }
         }
-        "back_forth" => {
+        ("back_forth") => {
             if !c.rev {
                 if c.sub < last {
                     set c.f = fl.f32(c.f + c.speed)
@@ -439,24 +447,24 @@ func anim.is_active (c) {
     val a = c.a
     ifs {
         #a.active == 0 => false
-        (a.type == "back_forth") && (c.rev || (c.times > 0)) => false
-        X.xin(anim.cur(c), a.active) => {
+        (a.type ?? ("back_forth")) && (c.rev || (c.times > 0)) => false
+        is.in(anim.cur(c), a.active) => {
             val cur = anim.cur(c)
             ifs {
-                (a.active_sub == "end") && (c.sub == a.last@cur) && (c.f == c.sub) => {
-                    if a.type == "play_once" {
+                (a.active_sub ?? ("end")) && (c.sub == a.last@cur) && (c.f == c.sub) => {
+                    if a.type ?? ("play_once") {
                         set c.triggered = true
                     }
                     true
                 }
-                (a.active_sub == "start") && (c.sub == a.first@cur) && (c.f == c.sub) => {
-                    if a.type == "play_once" {
+                (a.active_sub ?? ("start")) && (c.sub == a.first@cur) && (c.f == c.sub) => {
+                    if a.type ?? ("play_once") {
                         set c.triggered = true
                     }
                     true
                 }
-                a.active_sub == "all" => {
-                    if a.type == "play_once" {
+                a.active_sub ?? ("all") => {
+                    if a.type ?? ("play_once") {
                         set c.triggered = true
                     }
                     true
@@ -464,7 +472,7 @@ func anim.is_active (c) {
                 else => false
             }
         }
-        (a.type == "play_once") && anim.is_last(c) && !c.triggered => true
+        (a.type ?? ("play_once")) && anim.is_last(c) && !c.triggered => true
         else => false
     }
 }

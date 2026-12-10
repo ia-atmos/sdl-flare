@@ -7,13 +7,14 @@
 ;;                              MapRenderer::pushEnemyGroup, in order
 ;;      enemy.stats(path)       the stats of an enemy file, loaded once
 
+import math, vector
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
 val loot = import "loot.atm"
 
-val enemy = [
+pin enemy = [
     all = [],           ;; [type, level, rarity] of each enemy file
     cats = [],          ;; category -> [[type, level, rarity], ...] of all
     protos = [],        ;; path -> stats
@@ -27,16 +28,17 @@ func enemy.init () {
         loop _, s in ini.load(path) || [] {
             loop _, kv in s.keys {
                 match kv@0 {
-                    "level" => { set e.level = parse.int(kv@1) }
-                    "rarity" => { set e.rarity = kv@1 }
-                    "categories" => { set cats = kv@1 }
+                    ("level") => { set e.level = parse.int(kv@1) }
+                    ("rarity") => { set e.rarity = kv@1 }
+                    ("categories") => { set cats = kv@1 }
                 }
             }
         }
         loop _, c in parse.list(cats) {
-            until c == ""
-            set enemy.cats@c = enemy.cats@c || []
-            set enemy.cats@c@+ = e
+            until c ?? ("")
+            val key = parse.key(c)
+            set enemy.cats@key = enemy.cats@key || []
+            set enemy.cats@key@+ = e
         }
     }
 }
@@ -44,12 +46,12 @@ func enemy.init () {
 ;; EnemyGroupManager::getRandomEnemy
 func enemy.random (cat, lo, hi) {
     val cs = []
-    loop _, e in enemy.cats@cat || [] {
+    loop _, e in enemy.cats@(parse.key(cat)) || [] {
         if ((e.level >= lo) && (e.level <= hi)) || ((lo == 0) && (hi == 0)) {
             val n = match e.rarity {
-                "common" => 6
-                "uncommon" => 3
-                "rare" => 1
+                ("common") => 6
+                ("uncommon") => 3
+                ("rare") => 1
                 else => 0
             }
             loop in n {
@@ -64,7 +66,7 @@ func enemy.random (cat, lo, hi) {
 func enemy.groups (m) {
     val gs = []
     loop _, s in m.secs {
-        if s.name == "enemy" {
+        if s.name ?? ("enemy") {
             ;; built in place, owned by the list
             val g = vector.insert(gs, [category = "", pos = [0, 0], area = [1, 1], lmin = 0, lmax = 0,
                         nmin = 1, nmax = 1, chance = 100.0, dir = -1, wander = 4, waypoints = []])
@@ -72,30 +74,30 @@ func enemy.groups (m) {
                 val k, v = kv@0, kv@1
                 val l = parse.list(v)
                 match k {
-                    "category" => { set g.category = v }
-                    "level" => {
+                    ("category") => { set g.category = v }
+                    ("level") => {
                         set g.lmin = math.max(0, parse.int(l@0))
                         set g.lmax = math.max(math.max(0, parse.int(l@1)), g.lmin)
                     }
-                    "location" => {
+                    ("location") => {
                         set g.pos = [parse.int(l@0), parse.int(l@1)]
                         set g.area = [parse.int(l@2), parse.int(l@3)]
                     }
-                    "number" => {
+                    ("number") => {
                         set g.nmin = math.max(0, parse.int(l@0))
                         set g.nmax = math.max(math.max(0, parse.int(l@1)), g.nmin)
                     }
-                    "chance" => { set g.chance = math.min(100.0, math.max(0.0, parse.float(l@0))) }
-                    "direction" => { set g.dir = parse.direction(v) }
-                    "wander_radius" => {
+                    ("chance") => { set g.chance = math.min(100.0, math.max(0.0, parse.float(l@0))) }
+                    ("direction") => { set g.dir = parse.direction(v) }
+                    ("wander_radius") => {
                         set g.wander = math.max(0, parse.int(l@0))
                         set g.waypoints = []
                     }
-                    "waypoints" => {
+                    ("waypoints") => {
                         set g.waypoints = []
                         var i = 0
                         loop {
-                            while (l@i != nil) && (l@i != "")
+                            while (l@i != nil) && (l@i !? (""))
                             set g.waypoints@+ = [parse.int(l@i) + 0.5, parse.int(l@(i+1)) + 0.5]
                             set i += 2
                         }
@@ -142,8 +144,8 @@ func enemy.place (groups) {
                 }
             }
             ;; then the first free places of the area
-            loop x in (g.pos@0, g.pos@0 + g.area@0 - 1) {
-                loop y in (g.pos@1, g.pos@1 + g.area@1 - 1) {
+            loop x in (g.pos@0, g.pos@0 + g.area@0) {
+                loop y in (g.pos@1, g.pos@1 + g.area@1) {
                     if (n > 0) && enemy.place_one(ret, x + 0.5, y + 0.5, g) {
                         set n -= 1
                     }
@@ -159,11 +161,12 @@ func enemy.place (groups) {
 ;; are in logic frames; `powers` are the AI powers of `power=` in order:
 ;; [type, id, chance].
 func enemy.stats (path) {
-    if enemy.protos@path {
-        return enemy.protos@path
+    val key = parse.key(path)
+    if enemy.protos@key {
+        return enemy.protos@key
     }
     ;; built in place, owned by the prototypes of the module
-    set enemy.protos@path = [
+    set enemy.protos@key = [
         path = path, name = "", level = 0, xp = 0, hp = 0, mp = 0, base = [],
         speed = fl.f32(0.1), turn_delay = 0, chance_pursue = 0.0, chance_flee = 0.0,
         melee_range = 1.0, threat_range = 0.0, threat_range_far = 0.0, flee_range = nil,
@@ -175,77 +178,77 @@ func enemy.stats (path) {
         sfx_attack = [], sfx_hit = [], sfx_die = [], sfx_critdie = [], sfx_block = [],
         corpse_has_collision = false, suppress_hp = false, humanoid = false, lifeform = true,
     ]
-    val st = enemy.protos@path
+    val st = enemy.protos@key
     loop _, s in ini.load(path) || [] {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             val l = parse.list(v)
             match k {
-                "name" => { set st.name = v }
-                "level" => { set st.level = parse.int(v) }
-                "xp" => { set st.xp = parse.int(v) }
-                "stat" => { set st.base@(l@0) = parse.float(l@1) }
-                "vulnerable" => {
+                ("name") => { set st.name = v }
+                ("level") => { set st.level = parse.int(v) }
+                ("xp") => { set st.xp = parse.int(v) }
+                ("stat") => { set st.base@(parse.name(l@0)) = parse.float(l@1) }
+                ("vulnerable") => {
                     ;; deprecated: a resistance of 100 - the value
-                    set st.base@(l@0 ++ "_resist") = fl.f32(fl.f32(parse.float(l@1) * -1) + 100)
+                    set st.base@(parse.name(l@0 ++ "_resist")) = fl.f32(fl.f32(parse.float(l@1) * -1) + 100)
                 }
-                "speed" => { set st.speed = fl.f32(parse.float(v, 0) / 60) }
-                "turn_delay" => { set st.turn_delay = parse.duration(v) }
-                "chance_pursue" => { set st.chance_pursue = parse.float(v) }
-                "chance_flee" => { set st.chance_flee = parse.float(v) }
-                "melee_range" => { set st.melee_range = parse.float(v) }
-                "threat_range" => {
+                ("speed") => { set st.speed = fl.f32(parse.float(v, 0) / 60) }
+                ("turn_delay") => { set st.turn_delay = parse.duration(v) }
+                ("chance_pursue") => { set st.chance_pursue = parse.float(v) }
+                ("chance_flee") => { set st.chance_flee = parse.float(v) }
+                ("melee_range") => { set st.melee_range = parse.float(v) }
+                ("threat_range") => {
                     set st.threat_range = parse.float(l@0)
-                    set st.threat_range_far = if (l@1 != nil) && (l@1 != "") => parse.float(l@1) => (st.threat_range * 2)
+                    set st.threat_range_far = if (l@1 != nil) && (l@1 !? ("")) => parse.float(l@1) => (st.threat_range * 2)
                 }
-                "flee_range" => { set st.flee_range = parse.float(v) }
-                "cooldown" => {
+                ("flee_range") => { set st.flee_range = parse.float(v) }
+                ("cooldown") => {
                     set st.cooldown = parse.duration(v)
                     set st.set_by_file.cooldown = true
                 }
-                "cooldown_hit" => {
+                ("cooldown_hit") => {
                     set st.cooldown_hit = parse.duration(v)
                     set st.set_by_file.cooldown_hit = true
                 }
-                "cooldown_los" => {
+                ("cooldown_los") => {
                     set st.cooldown_los = parse.duration(v)
                     set st.set_by_file.cooldown_los = true
                 }
-                "combat_style" => { set st.combat_style = v }
-                "facing" => { set st.facing = parse.bool(v) }
-                "flying" => { set st.movement = if parse.bool(v) => fl.MOVE.FLYING => fl.MOVE.NORMAL }
-                "intangible" => { set st.movement = if parse.bool(v) => fl.MOVE.INTANGIBLE => fl.MOVE.NORMAL }
-                "waypoint_pause" => {
+                ("combat_style") => { set st.combat_style = v }
+                ("facing") => { set st.facing = parse.bool(v) }
+                ("flying") => { set st.movement = if parse.bool(v) => fl.MOVE.FLYING => fl.MOVE.NORMAL }
+                ("intangible") => { set st.movement = if parse.bool(v) => fl.MOVE.INTANGIBLE => fl.MOVE.NORMAL }
+                ("waypoint_pause") => {
                     set st.waypoint_pause = parse.duration(v)
                     set st.set_by_file.waypoint_pause = true
                 }
-                "flee_duration" => {
+                ("flee_duration") => {
                     set st.flee_duration = parse.duration(v)
                     set st.set_by_file.flee_duration = true
                 }
-                "flee_cooldown" => {
+                ("flee_cooldown") => {
                     set st.flee_cooldown = parse.duration(v)
                     set st.set_by_file.flee_cooldown = true
                 }
-                "animations" => { set st.animations = v }
-                "gfx" => { set st.animations = v }
-                "humanoid" => { set st.humanoid = parse.bool(v) }
-                "suppress_hp" => { set st.suppress_hp = parse.bool(v) }
-                "lifeform" => { set st.lifeform = parse.bool(v) }
-                "corpse_has_collision" => { set st.corpse_has_collision = parse.bool(v) }
-                "power" => {
+                ("animations") => { set st.animations = v }
+                ("gfx") => { set st.animations = v }
+                ("humanoid") => { set st.humanoid = parse.bool(v) }
+                ("suppress_hp") => { set st.suppress_hp = parse.bool(v) }
+                ("lifeform") => { set st.lifeform = parse.bool(v) }
+                ("corpse_has_collision") => { set st.corpse_has_collision = parse.bool(v) }
+                ("power") => {
                     val id = parse.int(l@1)
                     if id > 0 {
                         set st.powers@+ = [type = l@0, id = id, chance = parse.float(l@2)]
                     }
                 }
-                "loot" => { set st.loot@+ = parse.list(v) }
-                "loot_count" => { set st.loot_count = [parse.int(l@0), parse.int(l@1)] }
-                "sfx_attack" => { set st.sfx_attack@+ = [l@0, l@1] }
-                "sfx_hit" => { set st.sfx_hit@+ = v }
-                "sfx_die" => { set st.sfx_die@+ = v }
-                "sfx_critdie" => { set st.sfx_critdie@+ = v }
-                "sfx_block" => { set st.sfx_block@+ = v }
+                ("loot") => { set st.loot@+ = parse.list(v) }
+                ("loot_count") => { set st.loot_count = [parse.int(l@0), parse.int(l@1)] }
+                ("sfx_attack") => { set st.sfx_attack@+ = [l@0, l@1] }
+                ("sfx_hit") => { set st.sfx_hit@+ = v }
+                ("sfx_die") => { set st.sfx_die@+ = v }
+                ("sfx_critdie") => { set st.sfx_critdie@+ = v }
+                ("sfx_block") => { set st.sfx_block@+ = v }
             }
         }
     }
