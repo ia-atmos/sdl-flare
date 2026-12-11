@@ -6,7 +6,8 @@
 ;;      world.id(p)             the id of an entity or a StatBlock in the trace
 ;;      world.spawn_request(sp) a spawn for the next handleSpawn
 
-val world = [
+import vector
+pin world = [
     cur = nil,          ;; the requests of the current map (world.new)
     events = [],        ;; the events of the current map
     next_id = 1,        ;; the next id of the trace in this map

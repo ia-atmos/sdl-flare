@@ -12,6 +12,7 @@
 ;; An absent piece of a list is nil, which is 0 as a number (or the
 ;; default), as when `popFirstInt` pops from an empty string.
 
+import math, string, vector, to, data
 val ini = import "ini.atm"
 
 ```:prelude.c
@@ -30,7 +31,29 @@ static double fl_tofloat (const char* s, double def) {
 }
 ```
 
-val parse = []
+pin parse = []
+
+;; the key of a text in a dictionary: a string is a key by identity, a
+;; tag by its name (to.tag :hash; the empty text has a tag of its own)
+func parse.key (s) {
+    if #s == 0 => :empty => to.tag(s, :hash)
+}
+
+;; the pieces of a text between the occurrences of `sep`, each a text of
+;; its own (a slice has no text for C)
+func parse.split (s, sep) {
+    val ret = []
+    loop _, x in vector.slices(s, sep) {
+        set ret@+ = data.copy(x)
+    }
+    ret
+}
+
+;; a name of the data that the code also reads as a field (a stat): its
+;; tag by the name, as `:hp` of `t.hp`
+func parse.name (s) {
+    to.tag(s, :name)
+}
 
 func parse.list (s) {
     val ret = []
@@ -38,30 +61,30 @@ func parse.list (s) {
     var j = 0
     loop {
         while j < #s
-        val b = string.byte(s, j)
-        if (b == 44) || (b == 59) {        ;; ',' ';'
-            set ret@+ = string.sub(s, i, j - 1)
+        val b = s@j
+        if (b == ',') || (b == ';') {
+            set ret@+ = data.copy(s@(i, j))
             set i = j + 1
         }
         set j += 1
     }
-    set ret@+ = string.sub(s, i, j - 1)
+    set ret@+ = data.copy(s@(i, j))
     ret
 }
 
 func parse.int (s, def) {
     val d = def || 0
-    if s == nil => d => `:number.integer fl_toint(A_STR_OF($s)->s, a_dbl($d))`
+    if s == nil => d => `:number.integer fl_toint($s:text, a_dbl($d))`
 }
 
 func parse.float (s, def) {
     val d = def || 0
-    if s == nil => d => `:number.float fl_tofloat(A_STR_OF($s)->s, a_dbl($d))`
+    if s == nil => d => `:number.float fl_tofloat($s:text, a_dbl($d))`
 }
 
 func parse.bool (s) {
     val v = string.lower(ini.trim(s))
-    (v == "true") || (v == "yes") || (v == "1")
+    (v ?? ("true")) || (v ?? ("yes")) || (v ?? ("1"))
 }
 
 ;; at 60 frames per second (`max_fps` of the settings)
@@ -72,14 +95,14 @@ func parse.duration (s) {
     var k = 0
     loop {
         while k < #t
-        val b = string.byte(t, k)
-        while ((b >= 48) && (b <= 57)) || (b == 45) || (b == 43)
+        val b = t@k
+        while ((b >= '0') && (b <= '9')) || (b == '-') || (b == '+')
         set k += 1
     }
-    val suf = ini.trim(string.sub(t, k))
+    val suf = ini.trim(data.copy(t@(k, #)))
     ifs {
         v == 0 => 0
-        suf == "s" => v * 60
+        suf ?? ("s") => v * 60
         else => {
             ;; floorf((float(val * max_fps) / 1000.f) + 0.5f), at least 1
             val f = `:number.integer floorf(((float)((int)a_dbl($v) * 60) / 1000.f) + 0.5f)`
@@ -90,14 +113,14 @@ func parse.duration (s) {
 
 func parse.direction (s) {
     match s {
-        "N"  => 3
-        "NE" => 4
-        "E"  => 5
-        "SE" => 6
-        "S"  => 7
-        "SW" => 0
-        "W"  => 1
-        "NW" => 2
+        ("N")  => 3
+        ("NE") => 4
+        ("E")  => 5
+        ("SE") => 6
+        ("S")  => 7
+        ("SW") => 0
+        ("W")  => 1
+        ("NW") => 2
         else => {
             val d = parse.int(s)
             if (d < 0) || (d > 7) => 0 => d

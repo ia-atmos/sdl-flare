@@ -10,15 +10,17 @@
 ;;
 ;; Justify: font.LEFT, font.RIGHT, font.CENTER, as FontEngine::JUSTIFY_*.
 
+import to
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 
-val font = [
+pin font = [
     LEFT = 0, RIGHT = 1, CENTER = 2,
     TOP = 0, BOTTOM = 1,        ;; LabelInfo::VALIGN_* (CENTER as above)
-    styles = [],        ;; id -> [img, blend, shadow=[x,y], height]
-    colors = [],        ;; name -> 0xRRGGBB
+    styles = [],        ;; parse.key(id) -> [img, blend, shadow=[x,y], height]
+    ids = [],           ;; the ids of the styles, in order
+    colors = [],        ;; parse.key(name) -> 0xRRGGBB
     first = nil,        ;; the first style, the fallback
 ]
 
@@ -31,14 +33,14 @@ func font.init () {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             ifs {
-                k == "id" => {
+                k ?? ("id") => {
                     set id = v
                 }
-                k == "style" => {
+                k ?? ("style") => {
                     val l = parse.list(v)
                     val lang = l@0
-                    if ((lang == "default") && use_default) || (lang == "en") {
-                        if lang != "default" {
+                    if ((lang ?? ("default")) && use_default) || (lang ?? ("en")) {
+                        if lang !? ("default") {
                             set use_default = false
                         }
                         set st.path = l@1
@@ -61,27 +63,28 @@ func font.init () {
             val style = (if st.bold => 1 => 0) | (if st.italic => 2 => 0) | (if st.underline => 4 => 0)
             val f = fl.font(path || "", st.size, style)
             if f >= 0 {
-                set font.styles@id = [img = f, blend = st.blend, shadow = [st.shadow@0, st.shadow@1],
+                set font.styles@(parse.key(id)) = [img = f, blend = st.blend, shadow = [st.shadow@0, st.shadow@1],
                                       height = fl.text_height(f)]
+                set font.ids@+ = id
                 if font.first == nil {
-                    set font.first = id
+                    set font.first = parse.key(id)
                 }
             }
         }
     }
     loop _, s in ini.load("engine/font_colors.txt") || [] {
         loop _, kv in s.keys {
-            set font.colors@(kv@0) = parse.rgb(kv@1)
+            set font.colors@(parse.key(kv@0)) = parse.rgb(kv@1)
         }
     }
 }
 
 func font.style (id) {
-    font.styles@id || font.styles@(font.first)
+    (id && font.styles@(parse.key(id))) || font.styles@(font.first)
 }
 
 func font.color (name) {
-    font.colors@name || 0xFFFFFF
+    font.colors@(parse.key(name)) || 0xFFFFFF
 }
 
 func font.text (id, s, x, y, justify, color) {
@@ -98,7 +101,7 @@ func font.shadowed (id, s, x, y, justify, color) {
 ;; WidgetLabel: a text with its shadow, at x,y by its justify (font.LEFT,
 ;; RIGHT, CENTER) and its valign (font.TOP, BOTTOM, CENTER)
 func font.label (id, s, x, y, justify, valign, color, alpha) {
-    if s == "" {
+    if s ?? ("") {
         return nil
     }
     val st = font.style(id)

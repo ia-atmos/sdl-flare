@@ -7,6 +7,8 @@
 ;; 1), then `:draw`. The window is 1280x720, and the game draws in a
 ;; render of 1706x960, a surface of ARGB8888 (the software path).
 
+import to
+
 ```:prelude.c
 #include "engine/flare.h"
 ```
@@ -29,14 +31,14 @@ spawn {
 }
 spawn {
     loop e on :key.dn {
-        val c = e.code
-        `fl_input_key(SDL_GetScancodeFromName(fl_cstr($c)), 1);`
+        val c = e.raw               ;; the physical key, as the bindings of the original
+        `fl_input_key(SDL_GetScancodeFromKey($c:int), 1);`
     }
 }
 spawn {
     loop e on :key.up {
-        val c = e.code
-        `fl_input_key(SDL_GetScancodeFromName(fl_cstr($c)), 0);`
+        val c = e.raw               ;; the physical key, as the bindings of the original
+        `fl_input_key(SDL_GetScancodeFromKey($c:int), 0);`
     }
 }
 spawn {
@@ -69,12 +71,12 @@ spawn {
 
 ;; the images and the sounds of the environment, kept to the end, by the
 ;; indexes of `fl.img` and `fl.snd`
-val fl_imgs = []
-val fl_snds = []
-val fl_snds_by = []     ;; path -> index, loaded once
+pin fl_imgs = []
+pin fl_snds = []
+pin fl_snds_by = []     ;; the tag of a path (to.tag :hash) -> index, loaded once
 
 ;; the actions of the input, as `Input::` of the original
-val Input = [
+pin Input = [
     CANCEL = 0, ACCEPT = 1, UP = 2, DOWN = 3, LEFT = 4, RIGHT = 5,
     BAR_1 = 6, BAR_2 = 7, BAR_3 = 8, BAR_4 = 9, BAR_5 = 10, BAR_6 = 11, BAR_7 = 12,
     BAR_8 = 13, BAR_9 = 14, BAR_0 = 15,
@@ -84,10 +86,10 @@ val Input = [
 ]
 
 ;; the movement and collide types of MapCollision
-val MOVE = [NORMAL = 0, FLYING = 1, INTANGIBLE = 2]
-val COLLIDE = [NONE = 0, ALL = 1, HERO = 2, HAZARD = 3]
+pin MOVE = [NORMAL = 0, FLYING = 1, INTANGIBLE = 2]
+pin COLLIDE = [NONE = 0, ALL = 1, HERO = 2, HAZARD = 3]
 
-val fl = [
+pin fl = [
     ;; the size of the render
     W = `:number FL_W`,
     H = `:number FL_H`,
@@ -214,16 +216,17 @@ val fl = [
 
     ;; sounds: an index, or -1; with no audio, a sound that plays nothing
     snd = func (path) {
-        if fl_snds_by@path == nil {
+        val key = if #path == 0 => :empty => to.tag(path, :hash)
+        if fl_snds_by@key == nil {
             val v = sdl.sound(path)
-            set fl_snds_by@path = if v == nil {
+            set fl_snds_by@key = if v == nil {
                 -1
             } else {
                 set fl_snds@+ = v
                 #fl_snds - 1
             }
         }
-        fl_snds_by@path
+        fl_snds_by@key
     },
     ;; a volume from 0 to 128
     play = func (i, vol) {

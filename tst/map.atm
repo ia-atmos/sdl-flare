@@ -1,6 +1,7 @@
 ;; A map drawn: its layers, with no objects, the camera at the hero of the
 ;; map (or at FLARE_POS), as the original with FLARE_ONLYMAP.
 
+import os, to
 val fl = import "../engine/engine.atm"
 val ini = import "../src/ini.atm"
 val parse = import "../src/parse.atm"
@@ -16,7 +17,7 @@ val pos = if os.getenv("FLARE_POS") {
 } else {
     m.hero
 }
-print(m.title, m.w, m.h, X.tostring(pos))
+print(m.title, m.w, m.h, to.string(pos))
 fl.cam_warp(pos@0, pos@1)
 
 spawn {

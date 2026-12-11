@@ -6,11 +6,12 @@
 ;;      cursor.set(k)       "normal", "interact", "talk", or "attack"
 ;;      cursor.draw()       at the mouse
 
+import math, os
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 
-val cursor = [
+pin cursor = [
     img = [],           ;; kind (with "lowhp_" for low life) -> [image, ox, oy]
     cur = nil,          ;; the image chosen: [image, ox, oy]
     low = false,
@@ -24,7 +25,7 @@ func cursor.init () {
             val i = fl.img(ini.locate(path) || path)
             val ox = if l@1 => parse.int(l@1) => 0
             val oy = if l@2 => parse.int(l@2) => 0
-            set cursor.img@(kv@0) = [i, ox, oy]
+            set cursor.img@(parse.name(kv@0)) = [i, ox, oy]
         }
     }
 }
@@ -32,7 +33,7 @@ func cursor.init () {
 ;; CursorManager::setCursor: the cursor of low life if there is one for the
 ;; kind, as `low` is when it is set
 func cursor.set (k) {
-    set cursor.cur = (cursor.low && cursor.img@("lowhp_" ++ k)) || cursor.img@k || cursor.img.normal
+    set cursor.cur = (cursor.low && cursor.img@(parse.name("lowhp_" ++ k))) || cursor.img@(parse.name(k)) || cursor.img.normal
 }
 
 ;; CursorManager::logic, before the state of the game: the cursor normal

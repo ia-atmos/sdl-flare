@@ -4,6 +4,7 @@
 ;; original with FLARE_NEWGAME=0: FLARE_MAP (default: the first map of the
 ;; alpha demo), FLARE_POS (default: the hero of the map).
 
+import os
 val ini = import "src/ini.atm"
 val parse = import "src/parse.atm"
 val cursor = import "src/cursor.atm"

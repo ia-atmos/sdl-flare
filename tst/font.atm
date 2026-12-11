@@ -1,20 +1,18 @@
 ;; Fonts: the styles of font_settings.txt, the colors of font_colors.txt,
 ;; justified and shadowed texts.
 
+import string, vector, os, to, data
 val ini = import "../src/ini.atm"
 val font = import "../src/font.atm"
 
 ini.set_mods(os.getenv("FLARE_DATA"), ini.resolve(os.getenv("FLARE_DATA"), ["alpha_demo"]))
 font.init()
 
-pin ids = []
-loop k, _ in font.styles {
-    set ids@+ = k
-}
+pin ids = data.copy(font.ids)
 vector.sort(ids)
 loop _, id in ids {
-    val st = font.styles@id
-    print(id, st.blend, X.tostring(st.shadow), st.height, font.width(id, "Frontier Outpost"))
+    val st = font.style(id)
+    print(id, st.blend, to.string(st.shadow), st.height, font.width(id, "Frontier Outpost"))
 }
 print(string.format("%06x %06x %06x", font.color("menu_normal"), font.color("menu_bonus"), font.color("none")))
 

@@ -4,6 +4,7 @@
 ;;      FLARE_FRAMES=30 FLARE_FAST=1 FLARE_SEED=1 FLARE_TRACE=- \
 ;;      FLARE_INPUT=tst/engine.in FLARE_SHOT=20:out/engine.bmp ./run.sh tst/engine.atm
 
+import string, os, to
 val fl = import "../engine/engine.atm"
 val ini = import "../src/ini.atm"
 
@@ -22,10 +23,10 @@ print("font", font, fl.text_width(font, "Flare"), fl.text_height(font))
 spawn {
     loop e on true {
         if e ?? :key {
-            fl.trace(e.tag ++ " " ++ e.key ++ " " ++ e.code)
+            fl.trace(string.format("%s %s %s", tag(e), to.string(e.key), to.string(e.char)))
         }
         if e ?? :mouse {
-            fl.trace(e.tag ++ " " ++ X.tostring(e.x) ++ " " ++ X.tostring(e.y) ++ " " ++ X.tostring(e.button))
+            fl.trace(string.format("%s %s %s %s", tag(e), e.x, e.y, e.button))
         }
     }
 }
@@ -34,7 +35,7 @@ val snd = fl.snd(ini.locate("soundfx/inventory/inventory_coins.ogg"))
 print("sound", snd, fl.snd(ini.locate("soundfx/inventory/inventory_coins.ogg")), fl.snd("none.ogg"))
 
 spawn {
-    await(10, :frame)
+    await :frame -> drop(9)
     fl.trace("ten frames")
     fl.play(snd)
 }

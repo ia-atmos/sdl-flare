@@ -9,6 +9,7 @@
 ;;      the tiles, the camera       mapr->logic()
 ;;      the trace                   benchTrace()
 
+import math, string, os, to, data
 val fl = import "../engine/engine.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
@@ -28,7 +29,7 @@ val world = import "world.atm"
 val npc = import "npc.atm"
 val hud = import "hud.atm"
 
-val play = [
+pin play = [
     first_load = true,  ;; GameStatePlay::is_first_map_load
     seen = nil,         ;; what the trace saw in the last frame: the hero
     seen_es = [],       ;; and the enemies, by id
@@ -44,11 +45,11 @@ func play.trace (h, es) {
         val s = play.seen
         ifs {
             s == nil => {
-                fl.trace("spawn 0 " ++ h.name ++ " " ++ h.state ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ play.f(h.hp))
+                fl.trace("spawn 0 " ++ h.name ++ " " ++ to.string(h.state) ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ play.f(h.hp))
             }
             else => {
                 if s.state != h.state {
-                    fl.trace("state 0 " ++ h.state ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y))
+                    fl.trace("state 0 " ++ to.string(h.state) ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y))
                 }
                 if h.hp < s.hp {
                     fl.trace("hit 0 " ++ play.f(h.hp))
@@ -57,18 +58,18 @@ func play.trace (h, es) {
         }
         set play.seen = [state = h.state, hp = h.hp]
         ;; the enemies, in order, as the entities of EntityManager
-        loop i, e in es {
+        loop e in es {
             val p = e.pub
             val id = world.id(p)
             val s2 = play.seen_es@id
             if s2 == nil {
-                fl.trace("spawn " ++ id ++ " " ++ p.name ++ " " ++ p.state ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y) ++ " " ++ play.f(p.hp))
+                fl.trace("spawn " ++ to.string(id) ++ " " ++ p.name ++ " " ++ to.string(p.state) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y) ++ " " ++ play.f(p.hp))
             } else {
                 if s2.state != p.state {
-                    fl.trace("state " ++ id ++ " " ++ p.state ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y))
+                    fl.trace("state " ++ to.string(id) ++ " " ++ to.string(p.state) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y))
                 }
                 if p.hp < s2.hp {
-                    fl.trace("hit " ++ id ++ " " ++ play.f(p.hp))
+                    fl.trace("hit " ++ to.string(id) ++ " " ++ play.f(p.hp))
                 }
             }
             set play.seen_es@id = [state = p.state, hp = p.hp]
@@ -77,13 +78,13 @@ func play.trace (h, es) {
             }
         }
         if os.getenv("FLARE_DUMP") {
-            fl.trace("hero " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ h.state ++ " " ++ play.f(h.hp) ++ " " ++ h.dir)
+            fl.trace("hero " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ to.string(h.state) ++ " " ++ play.f(h.hp) ++ " " ++ to.string(h.dir))
         }
     }
     if os.getenv("FLARE_RNG") {
         val n = fl.rand_calls()
         if n > 0 {
-            fl.trace("rng " ++ n)
+            fl.trace("rng " ++ to.string(n))
         }
     }
 }
@@ -106,7 +107,7 @@ func play.focus (h, ens) {
     } else {
         val mx, my = fl.mouse()
         var best = nil
-        loop _, t in ens {
+        loop t in ens {
             val e = t.pub
             if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
                 val r = play.bounds(e)
@@ -132,7 +133,7 @@ func play.focus_dead (ens) {
     val mx, my = fl.mouse()
     var best = nil
     var found = nil
-    loop _, t in ens {
+    loop t in ens {
         val e = t.pub
         val gone = e.corpse && base.timer_end(e.corpse_timer)
         if !gone {
@@ -177,8 +178,8 @@ func play.new_map_draws (x, y, no_enemy) {
         fl.rand()
     }
     var n = 0
-    loop i in (-1, 1) {
-        loop j in (-1, 1) {
+    loop i in (-1, 2) {
+        loop j in (-1, 2) {
             if (i != 0) || (j != 0) {
                 if fl.col_valid(math.floor(x) + i + 0.5, math.floor(y) + j + 0.5, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
                     set n += 1
@@ -194,7 +195,7 @@ func play.new_map_draws (x, y, no_enemy) {
 ;; Entity::addRenders, the effects: each animation not completed, at
 ;; the entity, in direction 0, above (prio `above`) or below it (prio 0)
 func play.draw_fx (e, above) {
-    loop _, t in e.fx || [] {
+    loop t in e.fx || [] {
         val v = t.pub
         if v.anim && !effect.anim_completed(v.anim) {
             val g = anim.gfx(v.anim.a, v.anim.sub, 0)
@@ -302,7 +303,7 @@ task MapRun (path, pos, h) {
     ;; (on the floor below the objects); drawn by Play, after the hero
     spawn {
         loop on :draw {
-            loop _, t in es {
+            loop t in es {
                 val e = t.pub
                 val gone = e.corpse && base.timer_end(e.corpse_timer)
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
@@ -378,7 +379,7 @@ task MapRun (path, pos, h) {
         }
         ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
         val focus = play.focus(hp, es)
-        base.ref_set(hp, "cursor_enemy", focus)
+        base.ref_set(hp, :cursor_enemy, focus)
         if focus {
             hud.enemy_focus(focus)
         } else {
@@ -390,11 +391,11 @@ task MapRun (path, pos, h) {
         if hp.respawn_request {
             set hp.respawn_request = false
             set hp.respawn = true
-            set w.teleport = [map = hp.respawn_map, pos = [hp.respawn_pos@0, hp.respawn_pos@1]]
+            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1]]
         }
         fl.rand()                       ;; handleSpawn: Map_Enemy()
         play.spawns(w, es)
-        loop _, t in es {
+        loop t in es {
             emit @t :enemy.logic [hero = hp]
         }
         combat.hazards_logic(es, hp)
@@ -418,7 +419,7 @@ task MapRun (path, pos, h) {
         }
         hud.log_check(hp)
         set w.cleared = true
-        loop _, t in es {
+        loop t in es {
             if t.pub.hp > 0 {
                 set w.cleared = false
             }
