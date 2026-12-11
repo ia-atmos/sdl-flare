@@ -12,7 +12,7 @@
 ;; log of messages (MenuHUDLog; its overlay over open menus is not ported). Not drawn: tooltips and the
 ;; labels of hotkeys (hidden by engine/widget_settings.txt).
 
-import math, string, vector, os, to
+import math, string, vector, os, to, data
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -235,7 +235,7 @@ func hud.log_add (s, unique) {
     val n = #hud.log
     val age = (60 * 5) + (#s * 6)
     if (n == 0) || (hud.log@(n - 1)@0 !? s) || unique {
-        set hud.log@+ = [s, age]
+        set hud.log@+ = [data.copy(s), age]      ;; its own text: the message may be of a task
     } else {
         set hud.log@(n - 1)@1 = age
     }

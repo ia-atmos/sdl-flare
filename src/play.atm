@@ -9,7 +9,7 @@
 ;;      the tiles, the camera       mapr->logic()
 ;;      the trace                   benchTrace()
 
-import math, string, os, to
+import math, string, os, to, data
 val fl = import "../engine/engine.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
@@ -391,7 +391,7 @@ task MapRun (path, pos, h) {
         if hp.respawn_request {
             set hp.respawn_request = false
             set hp.respawn = true
-            set w.teleport = [map = hp.respawn_map, pos = [hp.respawn_pos@0, hp.respawn_pos@1]]
+            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1]]
         }
         fl.rand()                       ;; handleSpawn: Map_Enemy()
         play.spawns(w, es)
