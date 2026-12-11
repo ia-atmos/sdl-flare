@@ -8,7 +8,7 @@ sound	0	0	-1
 5 mouse.motion 100 200 nil
 6 mouse.button.dn 100 200 left
 7 mouse.button.up 100 200 left
-8 key.dn W W
-9 key.up W W
+8 key.dn nil 119
+9 key.up nil 119
 9 ten frames
 shot md5 e216adf8b6ba07a06250cfbfc3fefc22
