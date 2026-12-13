@@ -5,7 +5,7 @@
 ;; An entry: [table = true] for the name of a table (its entries follow
 ;; it), or [id, chance, qmin, qmax, max_drops]; a chance of 0 is fixed.
 
-import math, string, vector, data
+import math, string, vector, data, to
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -161,7 +161,7 @@ func loot.drop (e, x, y, hero) {
     val q = base.rand_between(e.qmin, e.qmax)
     ;; an item id of 0 is currency
     val id = if e.id == 0 => loot.currency => e.id
-    fl.trace(string.format("loot %d %d %.9g %.9g", id, q, fl.f32(px), fl.f32(py)))
+    fl.trace(to.stringf("loot %d %d %.9g %.9g", id, q, fl.f32(px), fl.f32(py)))
     loot.add(id, q, px, py)
 }
 
