@@ -36,7 +36,7 @@ pin play = [
 ]
 
 func play.f (x) {
-    string.format("%.9g", x)
+    to.stringf("%.9g", x)
 }
 
 ;; the trace of the end of a frame, as benchTrace of the patch
@@ -74,7 +74,7 @@ func play.trace (h, es) {
             }
             set play.seen_es@id = [state = p.state, hp = p.hp]
             if os.getenv("FLARE_DUMPE") && (id == parse.int(os.getenv("FLARE_DUMPE"))) {
-                fl.trace(string.format("ent %d %.9g %.9g %d %.9g %d", id, p.x, p.y, p.state, p.hp, p.dir))
+                fl.trace(to.stringf("ent %d %.9g %.9g %d %.9g %d", id, p.x, p.y, p.state, p.hp, p.dir))
             }
         }
         if os.getenv("FLARE_DUMP") {
@@ -370,7 +370,7 @@ task MapRun (path, pos, h) {
                 set id, q = loot.pickup(hp)
             }
             if id != nil {
-                fl.trace(string.format("pickup %d %d", id, q))
+                fl.trace(to.stringf("pickup %d %d", id, q))
                 hero.pickup(hp, id, q)
             }
         }

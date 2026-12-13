@@ -13,7 +13,7 @@
 ;;
 ;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
 
-import math, string, vector, os
+import math, string, vector, os, to
 val fl = import "../engine/engine.atm"
 val font = import "font.atm"
 val ini = import "ini.atm"
@@ -60,11 +60,11 @@ func ctext.add_num (n, x, y, kind) {
     loop _, it in ctext.items {
         if it.num && (it.kind ?? kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
             set it.val = fl.f32(it.val + n)
-            set it.text = string.format("%.0f", it.val)
+            set it.text = to.stringf("%.0f", it.val)
             return nil
         }
     }
-    ctext.add(string.format("%.0f", n), x, y, kind)
+    ctext.add(to.stringf("%.0f", n), x, y, kind)
     val last = ctext.items@(#ctext.items - 1)
     set last.num = true
     set last.val = n

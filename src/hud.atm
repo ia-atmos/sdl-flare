@@ -829,7 +829,7 @@ func hud.draw_enemy () {
         font.label("font_regular", name, dx + (m.pos@2 // 2), dy, font.CENTER, font.BOTTOM, color)
     }
     val life = ifs {
-        en.hp > 0 => string.format("%.0f", en.hp) ++ "/" ++ string.format("%.0f", en.hp_max)
+        en.hp > 0 => to.stringf("%.0f", en.hp) ++ "/" ++ to.stringf("%.0f", en.hp_max)
         en.lifeform => "Dead"
         else => "Destroyed"
     }

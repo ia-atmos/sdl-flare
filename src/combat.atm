@@ -133,7 +133,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
     if pw == nil {
         return false
     }
-    fl.trace("power " ++ to.string(world.id(src)) ++ " " ++ to.string(id) ++ " " ++ string.format("%.9g", fl.f32(tx0)) ++ " " ++ string.format("%.9g", fl.f32(ty0)))
+    fl.trace("power " ++ to.string(world.id(src)) ++ " " ++ to.string(id) ++ " " ++ to.stringf("%.9g", fl.f32(tx0)) ++ " " ++ to.stringf("%.9g", fl.f32(ty0)))
     if src.hero && (pw.requires_mp > src.mp) {
         return false
     }
@@ -308,7 +308,7 @@ func power_effect (t, caster, id, pw) {
                             else => mx
                         }
                         set m = base.resource_round(m)
-                        ctext.add("+" ++ string.format("%.0f", m) ++ " Shield", dest.x, dest.y, "buff")
+                        ctext.add("+" ++ to.stringf("%.0f", m) ++ " Shield", dest.x, dest.y, "buff")
                     }
                 }
                 if ok {
