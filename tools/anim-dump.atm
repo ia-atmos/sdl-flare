@@ -3,7 +3,7 @@
 ;;
 ;;      atmos tools/anim-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-import string, io, to
+import string, io, to, data
 val ini = import "../src/ini.atm"
 val parse = import "../src/parse.atm"
 val anim = import "../src/anim.atm"
@@ -15,7 +15,7 @@ pin TYPES = [play_once=1, looped=2, back_forth=3]
 pin SUBS = [end=0, start=1, all=2]
 
 func ints (t) {
-    var s = *""
+    var s = data.copy("")
     loop _, v in t {
         set s ++= " " ++ to.string(v)
     }
