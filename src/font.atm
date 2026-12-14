@@ -10,7 +10,7 @@
 ;;
 ;; Justify: font.LEFT, font.RIGHT, font.CENTER, as FontEngine::JUSTIFY_*.
 
-import to
+import to, bit
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -60,7 +60,7 @@ func font.init () {
         }
         if id && st.path {
             val path = ini.locate(st.path) || ini.locate("fonts/" ++ st.path)
-            val style = (if st.bold => 1 => 0) | (if st.italic => 2 => 0) | (if st.underline => 4 => 0)
+            val style = bit.or(bit.or((if st.bold => 1 => 0), (if st.italic => 2 => 0)), (if st.underline => 4 => 0))
             val f = fl.font(path || "", st.size, style)
             if f >= 0 {
                 set font.styles@(parse.key(id)) = [img = f, blend = st.blend, shadow = [st.shadow@0, st.shadow@1],

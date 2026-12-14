@@ -11,7 +11,7 @@
 ;; A source or target is the `pub` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
-import math, string, vector, to, is
+import math, string, vector, to, is, bit
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -101,7 +101,7 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
         set hz.dir = fl.direction(ox, oy, tx, ty)
     } else {
         if pw.visual_random > 0 {
-            set hz.dir = ((fl.rand() & 0xFFFF) % pw.visual_random) + pw.visual_option
+            set hz.dir = (bit.and(fl.rand(), 0xFFFF) % pw.visual_random) + pw.visual_option
         } else {
             set hz.dir = pw.visual_option
         }
@@ -142,7 +142,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
     var tx, ty = tx0, ty0
     if (pw.speed != 0) && (ox == tx0) && (oy == ty0) {
         val dist = math.max(0.1, src.melee_range || 0)
-        val d = if (src.x == ox) && (src.y == oy) => src.dir => ((fl.rand() & 0xFFFF) % 8)
+        val d = if (src.x == ox) && (src.y == oy) => src.dir => (bit.and(fl.rand(), 0xFFFF) % 8)
         val vx, vy = fl.vector(ox, oy, d, dist)
         set tx, ty = vx, vy
     }
