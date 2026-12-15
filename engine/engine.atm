@@ -13,7 +13,7 @@ import to
 #include "engine/flare.h"
 ```
 
-sdl.window [title="Flare", width=1280, height=720, logical=[1706, 960], software=true]
+sdl.window &[title="Flare", width=1280, height=720, logical=[1706, 960], software=true]
 `fl_start();`
 
 ;; the frames done, and the input of the original (InputState); the mouse
