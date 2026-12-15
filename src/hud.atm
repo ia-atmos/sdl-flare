@@ -146,7 +146,7 @@ func hud.init () {
     set hud.emenu = e
     ;; MenuRegionTitle: menus/region_title.txt
     val rm = hud.menu("menus/region_title.txt")
-    val r = [x = rm.x, y = rm.y, label = hud.label_info(["0", "0", "center", "top", "font_region_title"]),
+    val r = [x = rm.x, y = rm.y, label = hud.label_info &["0", "0", "center", "top", "font_region_title"],
              title = "", alpha = 0, visible = false,
              hold = 60 * 3, fin = 60, fout = 60]
     loop _, kv in rm.keys {
@@ -162,7 +162,7 @@ func hud.init () {
     ;; MenuMiniMap: menus/minimap.txt
     val mm = hud.menu("menus/minimap.txt")
     val mi = [x = mm.x, y = mm.y, w = mm.w, h = mm.h, bg = nil, pos = [0, 0, 0, 0],
-              label = hud.label_info(["0", "0", "left", "top"]), zoom = 1, button = nil,
+              label = hud.label_info &["0", "0", "left", "top"], zoom = 1, button = nil,
               wall = 0x808080, obst = 0x404040, hero = 0xFFFFFF, enemy = 0xFF0000,
               ally = 0xFFFF00, npc = 0x00FF00, teleport = 0x00BFFF]
     loop _, kv in mm.keys {
@@ -194,7 +194,7 @@ func hud.init () {
         [x = 0, y = 0, w = bw, h = bh4 // 4, text = text, hover = false, pressed = false]
     }
     val go = [x = gm.x, y = gm.y, w = gm.w, h = gm.h, bg = nil,
-              label = hud.label_info(["96", "8", "center", "top"]),
+              label = hud.label_info &["96", "8", "center", "top"],
               cont = button("Continue"), exit = button("Save & Exit")]
     loop _, kv in gm.keys {
         val k, v = kv@0, kv@1
