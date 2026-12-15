@@ -12,7 +12,7 @@
 ;; log of messages (MenuHUDLog; its overlay over open menus is not ported). Not drawn: tooltips and the
 ;; labels of hotkeys (hidden by engine/widget_settings.txt).
 
-import math, string, vector, os, to, data
+import math, string, vector, os, to, data, bit
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -293,7 +293,7 @@ func hud.draw_log () {
 }
 
 func hud.rgb (l) {
-    (parse.int(l@0) << 16) | (parse.int(l@1) << 8) | parse.int(l@2)
+    bit.or(bit.or(bit.shl(parse.int(l@0), 16), bit.shl(parse.int(l@1), 8)), parse.int(l@2))
 }
 
 ;; Parse::popLabelInfo: x, y, justify, valign, style

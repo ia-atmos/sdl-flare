@@ -10,6 +10,7 @@
 ;; The other sections of the file (npcs, enemies, events) are read by
 ;; the tasks that use them, from `secs`.
 
+import bit
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -80,8 +81,8 @@ func map.load (path) {
                     }
                     ("background_color") => {
                         val l = parse.list(v)
-                        set m.bg = ((parse.int(l@0) & 0xFF) << 24) | ((parse.int(l@1) & 0xFF) << 16) |
-                                   ((parse.int(l@2) & 0xFF) << 8) | (parse.int(l@3) & 0xFF)
+                        set m.bg = bit.or(bit.or(bit.or(bit.shl(bit.and(parse.int(l@0), 0xFF), 24), bit.shl(bit.and(parse.int(l@1), 0xFF), 16)),
+                                   bit.shl(bit.and(parse.int(l@2), 0xFF), 8)), bit.and(parse.int(l@3), 0xFF))
                     }
                 }
             }

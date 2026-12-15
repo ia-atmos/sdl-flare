@@ -12,7 +12,7 @@
 ;; An absent piece of a list is nil, which is 0 as a number (or the
 ;; default), as when `popFirstInt` pops from an empty string.
 
-import math, string, vector, to, data
+import math, string, vector, to, data, bit
 val ini = import "ini.atm"
 
 ```:prelude.c
@@ -130,7 +130,7 @@ func parse.direction (s) {
 
 func parse.rgb (s) {
     val l = parse.list(s)
-    ((parse.int(l@0) & 0xFF) << 16) | ((parse.int(l@1) & 0xFF) << 8) | (parse.int(l@2) & 0xFF)
+    bit.or(bit.or(bit.shl(bit.and(parse.int(l@0), 0xFF), 16), bit.shl(bit.and(parse.int(l@1), 0xFF), 8)), bit.and(parse.int(l@2), 0xFF))
 }
 
 ;; the module is its table

@@ -31,7 +31,7 @@
 ;; As in the original, the keys of a section carry over to the next ones
 ;; (frames, duration, type, ...), but not the active frames.
 
-import math, vector, is, data
+import math, vector, is, data, bit
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -108,7 +108,7 @@ func anim.new (name, kind, st, frames, duration) {
     :Anim [
         name = name, type = kind, frames = frames, sub = sub, total = total,
         ;; (total_frame_count-1)/2 of an unsigned short
-        active = [((total - 1) & 0xFFFF) // 2],
+        active = [bit.and(total - 1, 0xFFFF) // 2],
         active_sub = "end", default_active = true,
         first = first, last = last, gfx = [],
         blend = st.blend, alpha = st.alpha, color = st.color,
@@ -241,7 +241,7 @@ func anim.load (path) {
                         set st.blend = if parse.list(v)@0 ?? ("add") => 1 => 0
                     }
                     ("alpha_mod") => {
-                        set st.alpha = parse.int(parse.list(v)@0) & 0xFF
+                        set st.alpha = bit.and(parse.int(parse.list(v)@0), 0xFF)
                     }
                     ("color_mod") => {
                         set st.color = parse.rgb(v)
@@ -250,13 +250,13 @@ func anim.load (path) {
             } else {
                 match k {
                     ("position") => {
-                        set position = parse.int(v) & 0xFFFF
+                        set position = bit.and(parse.int(v), 0xFFFF)
                     }
                     ("frames") => {
-                        set frames = parse.int(v) & 0xFFFF
+                        set frames = bit.and(parse.int(v), 0xFFFF)
                     }
                     ("duration") => {
-                        set duration = parse.duration(v) & 0xFFFF
+                        set duration = bit.and(parse.duration(v), 0xFFFF)
                     }
                     ("type") => {
                         set kind = v

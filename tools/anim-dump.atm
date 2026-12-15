@@ -3,7 +3,7 @@
 ;;
 ;;      atmos tools/anim-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-import string, io, to, data
+import string, io, to, data, bit
 val ini = import "../src/ini.atm"
 val parse = import "../src/parse.atm"
 val anim = import "../src/anim.atm"
@@ -34,7 +34,7 @@ loop path in io.lines(list) {
             print("active" ++ ints(a.active))
             print(to.stringf("active_sub %s %d", SUBS@(parse.name(a.active_sub)), if a.default_active => 1 => 0))
             print(to.stringf("blend %d %d %d,%d,%d", a.blend, a.alpha,
-                (a.color >> 16) & 0xFF, (a.color >> 8) & 0xFF, a.color & 0xFF))
+                bit.and(bit.shr(a.color, 16), 0xFF), bit.and(bit.shr(a.color, 8), 0xFF), bit.and(a.color, 0xFF)))
             loop i in anim.DIRECTIONS * a.frames {
                 val g = a.gfx@i
                 if g {
