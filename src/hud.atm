@@ -558,15 +558,15 @@ func hud.button_click (b) {
 }
 
 ;; MenuGameOver::logic: its buttons, while it shows (Save & Exit is not
-;; ported: its click does nothing)
+;; ported: its click does nothing); true at a click of Continue
 func hud.game_over_logic (h) {
     if h.game_over {
         if hud.button_click(hud.go.cont) {
-            set h.continue_clicked = true
-        } else {
-            hud.button_click(hud.go.exit)
+            return true
         }
+        hud.button_click(hud.go.exit)
     }
+    false
 }
 
 ;; WidgetButton::render: its row of the image by its state, and its label

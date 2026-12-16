@@ -349,8 +349,13 @@ task MapRun (path, pos, h, how) {
             }
             set hp.log_msg@+ = ["Lost 50% of " ++ loot.currency_name ++ ". ", false]
         }
-        ;; MenuGameOver::logic: its buttons
-        hud.game_over_logic(hp)
+        ;; MenuGameOver::logic: its buttons; Continue goes to the place of
+        ;; respawn (requested by the hero in the original, in this frame)
+        if hud.game_over_logic(hp) {
+            set hp.game_over = false
+            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1],
+                              how = :respawn]
+        }
         ;; MenuManager::logic: the equipment changed in the last frame
         if hp.equip_changed {
             hero.apply_equipment(hp)
@@ -385,11 +390,6 @@ task MapRun (path, pos, h, how) {
         }
         play.actions(hp)
         emit @h :hero.logic
-        if hp.respawn_request {
-            set hp.respawn_request = false
-            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1],
-                              how = :respawn]
-        }
         fl.rand()                       ;; handleSpawn: Map_Enemy()
         play.spawns(w, es)
         loop t in es {

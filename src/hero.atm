@@ -477,14 +477,28 @@ task HHit (h, turning) {
     }
 }
 
+;; The corpse of the hero (drawn by the HUD), with the menu of the game over
+task HCorpse (h, turning) {
+    set h.corpse = true
+    set h.game_over = true
+    loop {
+        await :hero.step
+        if h.next {
+            break h.next.act
+        }
+        hero.anim(h, "die")
+    }
+}
+
 ;; ENTITY_DEAD: the animation of death, with its sound at its first frame;
 ;; then the hero lies dead (the game over comes later)
 task HDead (h, turning) {
     set h.state = power.STATE.DEAD
     set h.next = nil
+    ;; dying, until the animation has played once
     loop {
         hero.anim(h, "die")
-        if !h.corpse && anim.is_first(h.cur) && (anim.played(h.cur) < 1) {
+        if anim.is_first(h.cur) && (anim.played(h.cur) < 1) {
             ;; the death: the effects end, the power cooldowns end, the
             ;; death penalty is raised (MenuInventory::logic), MAIN1 is
             ;; locked if pressed
@@ -502,16 +516,8 @@ task HDead (h, turning) {
                 fl.rand()
             }
         }
-        ;; the corpse, then the menu of the game over
-        if !h.corpse && ((anim.played(h.cur) >= 1) || (h.cur.a.name !? ("die"))) {
-            set h.corpse = true
-            set h.game_over = true
-        }
-        ;; Continue: to the place of respawn (MapRun teleports the hero)
-        if h.game_over && h.continue_clicked {
-            set h.game_over = false
-            set h.continue_clicked = false
-            set h.respawn_request = true
+        if (anim.played(h.cur) >= 1) || (h.cur.a.name !? ("die")) {
+            break HCorpse
         }
         await :hero.step
         if h.next {
