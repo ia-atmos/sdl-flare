@@ -40,3 +40,50 @@ tests it to know what to do.
 What stays as state is what the original tests in a fixed order each
 frame, with draws of the generator between the tests: making it a task
 that awakes on its own would change the order of the draws.
+
+## Review against PORTS.md (2026-12-16)
+
+The rule of `lang/.claude/plans/PORTS.md`, section 2: a `var`, a field,
+or a C static that is only read by an `if` or a `match` to decide what
+to do next is a state variable, and goes.
+
+### Removed
+
+| Was | Now | Commit |
+|-----|-----|--------|
+| `state_timer` of an enemy (never set: no `state_duration` in the slice) | gone | 4e3c736 |
+| `path_fails` of an enemy (a counter against a threshold of 1) | the timer begins at a failed search | 4e3c736 |
+| `skip_delay` of the world, set around one call | the argument `now` of `event.execute` | 851c3b6 |
+| `play.first_load` (`is_first_map_load`) | the argument `how` of `MapRun` (`:first`) | c3a4938 |
+| `respawn` of the hero, across two maps | `how = :respawn`, carried by the teleport into the next `MapRun` | c3a4938 |
+| `prev_hp` of the hero (the edge of low life) | the task `LowHp`: awaits above 20%, then below, then logs | abd2694 |
+| `keep` of an event, set by `executeEvent` | set at the load (`repeat=` is data) | f4d69c5 |
+| `corpse` of the hero as control (tested in `HDead`) | the action `HCorpse`, which `HDead` returns | 2868513 |
+| `continue_clicked`, `respawn_request` of the hero | a click of Continue requests the respawn at once | 2868513 |
+| `corpse` of an enemy as control (tested per frame) | the life is a `par :any` that ends when `EDead` returns `:corpse`; then the corpse waits | de8d24e |
+
+`corpse` of the hero and of an enemy stays as data: the HUD and the
+render read it to draw.
+
+### Left, and what would remove each
+
+| Variable | Kind | What would remove it |
+|----------|------|----------------------|
+| `state` of an enemy, as tested by `ai_check_move`, `ai_check_power` | enum | `EMove` apart from `EStance`, and phases (`:enemy.move`, then `:enemy.step`) sent to the action; the tests gate draws of the generator (#33) |
+| `next` of the hero and of an enemy (a hit or a death requested by combat) | request | an event to the action, awaited in a `par :any` with the step; it must still change action only at the step (#33) |
+| the perception of an enemy: `in_combat`, `join_combat`, `los`, `fleeing`, `move_to_safe_dist`, `collided`, `path_found` | flags per frame | tasks per perception, if the order of the tests may change (#33) |
+| the timers ticked per frame: cooldowns, `flee_timer`, `turn_timer`, `waypoint_timer`, `path_fail_timer`, `corpse_timer`, `cooldown_hit`, the cooldowns of powers and of events | counters | `watching` and `await` per timer, if the order of the ticks and of the tests may change (#33) |
+| `encountered` of an enemy | first-time flag | a first phase that awaits the distance or a hit (#34) |
+| hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
+| events: `inside` (on_leave), `delay` and the queue `delayed` | flag, timer | a task per event that awaits enter and leave; a task per delayed copy (#34) |
+| `death_penalty`, `equip_changed` of the hero (applied a frame later) | flags | an event awaited at the point of `MenuInventory::logic` of the next frame (#34) |
+| `game_over` of the hero | flag (the menu shows) | a task `GameOver` spawned by `HCorpse`, which draws the menu and ends at Continue (#34) |
+| `camera_lock` of the hero | flag | a task `CameraLock` with `pub`, restarted at a warp (#34) |
+| `hud.map_change` | flag to the draw | the prerender of the minimap at the load, if the collision is then final (#34) |
+| `timeout` of the enemy menu | timer | `watching` in a task of the menu, restarted by the focus (#34) |
+| `pressed`, `hover` of a button | flags | a task per button: a press, then a release (#32) |
+| `on_ground` of loot, `life` of a combat text | sprite phase, timer | a task per drop, per text (#34) |
+| C: `FL_PRESSING`, `FL_LOCK`, `FL_UNPRESS` | input flags | a task per key, press and release as two awaits (#34) |
+| C: `FL_SHAKE_TIMER` | timer | a task of the shake, awakened at the logic of the camera (#34) |
+| C: `FL_DRAWN_HERO` | flag in one render | a local of the render (#34) |
+| C: `FL_TANIMS[].cur` | counters of tile animations | a task per animated tile, per map (#34) |

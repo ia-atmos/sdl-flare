@@ -41,6 +41,10 @@ Last review: 2026-11-18, through the whole conversation.
 | #30 | F6: what is left on screen after the game over menu | open, work |
 | #31 | Excerpt, idiomatic (game over): the row of a button by `ifs` | to report |
 | #32 | Excerpt, bad (game over): the button as a polled table | to report |
+| #33 | State variables that only a relaxed fidelity removes (the AI, the hazards, the timers) | asked to the author |
+| #34 | State variables left that keep the traces: the work list of doc/state.md | open, work |
+| #35 | on_hit powers of enemies (`ai_hit_power`) are not ported | open, work |
+| #36 | The rest of the review against PORTS.md (sections 6, 7, 10, 12) | open, work |
 | #26 | Excerpt, idiomatic (modules): a module and its table (src/base.atm) | reported |
 | #27 | Excerpt, bad (modules): the imports by name, and _G for cycles | reported |
 
@@ -100,6 +104,19 @@ as requests. Reported to atmos-pin.
   all five places are `set :out` (branch `exp-pin-out`, b74b904), the
   ids and copies go, traces identical, no slowdown; it depends on his
   decision of atmos-pin#16.
+
+#33 **State variables that only a relaxed fidelity removes.** The AI of
+an enemy (`state`, `next`, the perception flags, the timers ticked per
+frame) and the hazards (`delay`, `lifespan`) are tested each frame in
+the order of the original, with draws of the generator between the
+tests. As tasks that awake on their own, the order of the tests and of
+the draws changes, and the traces stop being identical frame by frame.
+- #33a (recommended) keep the traces identical: remove them only where
+  explicit phases (two events per step) keep the order; list the rest
+  in `doc/state.md` with that reason.
+- #33b relax: remove them all, and compare by behavior in scripted
+  scenarios instead of by trace (PORTS.md, section 5), after a tag on
+  the faithful commit (as #3a).
 
 ## B. Known work, not done
 
@@ -171,6 +188,24 @@ when its cooldown has ended (`MapRenderer::activatePower`); the run
 `trap-ice_hall` (a booby-trapped chest) matches the original. On the way:
 a source of perfect accuracy no longer draws for overhit and miss, and
 `requires_item` is checked (against the currency, until the inventory).
+
+#34 The state variables of `doc/state.md` ("Left") that a change can
+remove with the traces identical: `encountered`, the events (`inside`,
+the delayed copies), `death_penalty` and `equip_changed`, `game_over`,
+`camera_lock`, `hud.map_change`, the timeout of the enemy menu, the
+buttons (#32), loot on the ground and combat texts, and the C statics
+(input, shake, `FL_DRAWN_HERO`, tile animations). Done one by one, each
+with the suite identical, plain and ASAN.
+
+#35 `ai_hit_power`: the original casts the on_hit power of an enemy
+(`EntityBehavior::checkOnStatePower`); the port sets it and never reads
+it. No enemy of the slice has one, so the traces do not show it.
+
+#36 The rest of the review against PORTS.md: section 6 (each piece of C
+names its class in a comment, and the count is kept), section 7 (one
+broad phase of collisions, the traps, `mute` for a pause: the port has
+no pause), section 10 (the measures), section 12 (`loc.md`, the case
+study).
 
 ## C. Reported or decided, not acknowledged
 
