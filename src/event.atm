@@ -191,7 +191,7 @@ func event.active (ev, h) {
 }
 
 ;; EventManager::executeEventInternal: false while the event is kept
-func event.execute (ev, w, h) {
+func event.execute (ev, w, h, now) {     ;; now: a delayed copy, which runs now
     if !base.timer_end(ev.delay) || !base.timer_end(ev.cooldown) {
         return false
     }
@@ -200,7 +200,7 @@ func event.execute (ev, w, h) {
             set ev.keep = c.b
         }
     }
-    if (ev.delay.dur > 0) && !w.skip_delay {
+    if (ev.delay.dur > 0) && !now {
         base.timer_begin(ev.delay)
         ;; a copy, with the same StatBlock (the source of its power)
         val cp = vector.insert(w.delayed, data.copy(ev))
@@ -391,9 +391,7 @@ func event.logic (evs, w, h) {
         val ev = w.delayed@i
         base.timer_tick(ev.delay)
         if base.timer_end(ev.delay) {
-            set w.skip_delay = true
-            event.execute(ev, w, h)
-            set w.skip_delay = false
+            event.execute(ev, w, h, true)
             vector.remove(w.delayed, i)
         }
     }

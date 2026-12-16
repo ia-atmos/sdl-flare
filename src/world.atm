@@ -15,8 +15,7 @@ pin world = [
 
 ;; The world of a map: what its events and its entities request in a frame
 func world.new () {
-    [teleport = nil, spawns = [], delayed = [],
-     skip_delay = false, cleared = false]
+    [teleport = nil, spawns = [], delayed = [], cleared = false]
 }
 
 ;; the id of an entity or a StatBlock of an event in the trace: the next one
