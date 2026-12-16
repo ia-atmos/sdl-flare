@@ -30,7 +30,6 @@ val npc = import "npc.atm"
 val hud = import "hud.atm"
 
 pin play = [
-    first_load = true,  ;; GameStatePlay::is_first_map_load
     seen = nil,         ;; what the trace saw in the last frame: the hero
     seen_es = [],       ;; and the enemies, by id
 ]
@@ -230,7 +229,8 @@ func play.spawns (w, es) {
 
 ;; A map, from its load (in the checkTeleport of a frame) to the frame in
 ;; which a teleport to another map is requested. It ends with that request.
-task MapRun (path, pos, h) {
+;; how: :first (GameStatePlay::is_first_map_load), :respawn, or nil.
+task MapRun (path, pos, h, how) {
     val hp = h.pub
     fl.trace("map " ++ path)
     val m = map.load(path)
@@ -239,12 +239,10 @@ task MapRun (path, pos, h) {
     set hud.map_change = true
     ;; checkTeleport: the game is saved at each map but the first
     ;; (save_onload), with its message; then checkLog (cleared at a respawn)
-    if play.first_load {
-        set play.first_load = false
-    } else {
+    if how != :first {
         hud.log_add("Game saved.", false)
     }
-    hud.log_check(hp)
+    hud.log_check(hp, how == :respawn)
     set world.next_id = 1
     val p = pos || m.hero
     set hp.x, hp.y = fl.f32(p@0), fl.f32(p@1)
@@ -288,8 +286,7 @@ task MapRun (path, pos, h) {
     fl.cam_logic()
     play.trace(hp, es)
     ;; GameStatePlay::logic, after the trace: the hero respawned
-    if hp.respawn {
-        set hp.respawn = false
+    if how == :respawn {
         set hp.corpse = false
         set hp.state = power.STATE.STANCE
         set hp.next = [act = hero.Stance]
@@ -390,8 +387,8 @@ task MapRun (path, pos, h) {
         emit @h :hero.logic
         if hp.respawn_request {
             set hp.respawn_request = false
-            set hp.respawn = true
-            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1]]
+            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1],
+                              how = :respawn]
         }
         fl.rand()                       ;; handleSpawn: Map_Enemy()
         play.spawns(w, es)
@@ -417,7 +414,7 @@ task MapRun (path, pos, h) {
             }
             set hp.x, hp.y = fl.f32(tp.pos@0), fl.f32(tp.pos@1)
         }
-        hud.log_check(hp)
+        hud.log_check(hp, false)
         set w.cleared = true
         loop t in es {
             if t.pub.hp > 0 {
@@ -448,9 +445,9 @@ task Play (path, pos, class) {
     pin h = spawn hero.Hero(st, pos || [0, 0])
 
     spawn {
-        var dest = [map = path, pos = pos]
+        var dest = [map = path, pos = pos, how = :first]
         loop {
-            set dest = await MapRun(dest.map, dest.pos, h)
+            set dest = await MapRun(dest.map, dest.pos, h, dest.how)
         }
     }
 

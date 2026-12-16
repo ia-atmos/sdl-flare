@@ -247,8 +247,8 @@ func hud.log_add (s, unique) {
 
 ;; GameStatePlay::checkLog: cleared at a respawn, then the messages of the
 ;; hero
-func hud.log_check (h) {
-    if h.respawn {
+func hud.log_check (h, respawn) {
+    if respawn {
         set hud.log = []
     }
     loop _, m in h.log_msg {
