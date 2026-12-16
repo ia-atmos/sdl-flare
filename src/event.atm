@@ -131,6 +131,12 @@ func event.load (m) {
                     else => { event.components(ev, k, v) }
                 }
             }
+            ;; repeat=, set by executeEvent in the original, is data of the event
+            loop _, c in ev.comps {
+                if c.type ?? ("repeat") {
+                    set ev.keep = c.b
+                }
+            }
         }
     }
     ;; Map::addEventStatBlock for the events with a power: the source of
@@ -194,11 +200,6 @@ func event.active (ev, h) {
 func event.execute (ev, w, h, now) {     ;; now: a delayed copy, which runs now
     if !base.timer_end(ev.delay) || !base.timer_end(ev.cooldown) {
         return false
-    }
-    loop _, c in ev.comps {
-        if c.type ?? ("repeat") {
-            set ev.keep = c.b
-        }
     }
     if (ev.delay.dur > 0) && !now {
         base.timer_begin(ev.delay)
