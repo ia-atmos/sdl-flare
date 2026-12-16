@@ -333,6 +333,21 @@ func hero.anim (h, name) {
     }
 }
 
+;; Avatar::logic: the alert of low life (isDroppedToLowHp), at each drop
+;; below 20% of the hp, in the prologue of a frame. The hero starts as if
+;; low (prev_hp of 0), so the first alert needs a frame above it first.
+task LowHp (h) {
+    val func low () {
+        val one = fl.f32(fl.f32(math.max(h.hp_max, 1)) / fl.f32(100.0))
+        fl.f32(h.hp / one) < 20
+    }
+    loop {
+        await :hero.prologue -> filter \{ !low() }
+        await :hero.prologue -> filter \{ low() }
+        set h.log_msg@+ = ["Your health is low!", false]
+    }
+}
+
 ;; The direction may change at once, and then not again for 6 logic frames
 ;; (`set_dir_timer` of 100ms), unless the move keys are released. `pub` is
 ;; true while it may change.
@@ -517,7 +532,7 @@ task Hero (st, pos) {
         cooldown = base.timer(parse.duration("66ms")), sfx_hit = hero.sfx.hit, cooldown_hit = nil,
         x = fl.f32(pos@0), y = fl.f32(pos@1), dir = 6,
         speed = st.speed, hp = st.hp, mp = st.mp, mp_max = st.mp, xp = 0, xp_bonus = 0.0, level = 1,
-        log_msg = [], prev_hp = 0.0,  ;; Avatar::log_msg: [text, unique]; Avatar::prev_hp
+        log_msg = [],                 ;; Avatar::log_msg: [text, unique]
         state = power.STATE.STANCE,
         camera_lock = true,     ;; teleport_camera_lock, until the camera is near
         anims = anim.load("animations/hero.txt"),
@@ -539,6 +554,7 @@ task Hero (st, pos) {
     val hd = #anim.get(h.anims, "hit").sub
     set h.cooldown_hit = [cur = hd, dur = hd]
     val turning = spawn Turning(h)
+    spawn LowHp(h)
     pin fx = tasks()
     set :out pub.fx = fx            ;; its effects, in order (EffectManager)
 
@@ -563,12 +579,6 @@ task Hero (st, pos) {
             set h.hp = math.max(0.0, math.min(fl.f32(h.hp + regen), h.hp_max))
         }
         effect.damage(h)
-        ;; Avatar::logic: the alert of low life (isDroppedToLowHp, 20%)
-        val one = fl.f32(fl.f32(math.max(h.hp_max, 1)) / fl.f32(100.0))
-        if (fl.f32(h.hp / one) < 20) && (fl.f32(h.prev_hp / one) >= 20) {
-            set h.log_msg@+ = ["Your health is low!", false]
-        }
-        set h.prev_hp = h.hp
         if !h.stun {
             anim.advance(h.cur)
         }
