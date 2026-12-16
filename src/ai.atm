@@ -312,12 +312,8 @@ func ai_check_move (e, hero_st) {
                     set e.path = fl.path(e.x, e.y, e.pursue@0, e.pursue@1, e.movement)
                     set e.path_found = #e.path > 0
                     if !e.path_found {
-                        set e.path_fails = e.path_fails + 1
-                        if e.path_fails >= 1 {
-                            base.timer_begin(e.path_fail_timer)
-                        }
+                        base.timer_begin(e.path_fail_timer)   ;; PATH_FOUND_FAIL_THRESHOLD is 1
                     } else {
-                        set e.path_fails = 0
                         set e.path_fail_timer.cur = 0
                     }
                 }
@@ -374,7 +370,6 @@ func ai_remove_summons (e) {
 ;; StatBlock::logic for an enemy: its timers and the regeneration of hp
 func ai_stats_logic (e, hero_st) {
     base.timer_tick(e.cooldown_hit)
-    base.timer_tick(e.state_timer)
     base.timer_tick(e.waypoint_timer)
     base.timer_tick(e.cooldown)
     base.timer_tick(e.cooldown_los)
@@ -440,7 +435,7 @@ task EPower (e, p) {
                 }
             }
         }
-        if (anim.is_last(e.cur) && base.timer_end(e.state_timer)) ||
+        if anim.is_last(e.cur) ||
                 ((pw.new_state ?? ("attack")) && (e.cur.a.name !? pw.attack_anim)) || (pw.new_state ?? ("instant")) {
             if pw.new_state !? ("instant") {
                 base.timer_begin(e.cooldown)
@@ -542,7 +537,7 @@ task Enemy (st, me) {
         corpse = false, ai_hit_power = nil, dot = 0.0, dot_percent = 0.0, loot = [], loot_count = st.loot_count, stun = false, fx_add = [], fx_remove = [],
         cooldown = timer_of(st, :cooldown, st.cooldown),
         cooldown_hit = timer_of(st, :cooldown_hit, st.cooldown_hit || 0),
-        cooldown_los = timer_of(st, :cooldown_los, st.cooldown_los), state_timer = base.timer(0),
+        cooldown_los = timer_of(st, :cooldown_los, st.cooldown_los),
         waypoint_timer = timer_of(st, :waypoint_pause, st.waypoint_pause),
         flee_timer = timer_of(st, :flee_duration, st.flee_duration),
         flee_cooldown = timer_of(st, :flee_cooldown, st.flee_cooldown), turn_timer = base.timer(0),
@@ -551,7 +546,7 @@ task Enemy (st, me) {
         encountered = false, in_combat = false, join_combat = false, los = false,
         fleeing = false, move_to_safe_dist = false, collided = false,
         target_dist = 0, hero_dist = 0, pursue = [me.x, me.y], prev_target = [0, 0],
-        path = [], path_found = false, path_fails = 0, chance_path = -100,
+        path = [], path_found = false, chance_path = -100,
         waypoints = data.copy(me.waypoints), wander = me.wander > 0,
         wander_area = [math.floor(fl.f32(me.x)) - me.wander, math.floor(fl.f32(me.y)) - me.wander, (me.wander * 2) + 1],
         next = nil,
