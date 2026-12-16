@@ -503,7 +503,7 @@ task EDead (e, crit) {
             }
             set e.x = fl.f32(math.floor(e.x / 0.0625) * 0.0625)
             set e.y = fl.f32(math.floor(e.y / 0.0625) * 0.0625)
-            await false
+            break :corpse
         }
         await :enemy.step
     }
@@ -570,7 +570,8 @@ task Enemy (st, me) {
         set e.cooldown_hit = [cur = hd, dur = hd]
     }
 
-    spawn {
+    ;; alive: the actions, one after the other, until the corpse
+    par :any {
         var step = [act = me.state || "stance"]
         loop {
             set e.next = nil
@@ -581,40 +582,40 @@ task Enemy (st, me) {
                 step.act ?? ("dead") => (await act(e, false))
                 else => (await act(e))
             }
+            until step == :corpse
+        }
+    } with {
+        loop e2 on :enemy.logic {
+            val hero_st = e2.hero
+            ;; EntityBehavior::logic
+            if fl.dist(e.x, e.y, hero_st.x, hero_st.y) <= ENCOUNTER_DIST {
+                set e.encountered = true
+            }
+            if e.encountered {
+                effect.logic(e, fx, task)
+                ai_stats_logic(e, hero_st)
+                ;; doUpkeep: a teleport of a power
+                if e.teleport {
+                    fl.col_unblock(e.x, e.y)
+                    set e.x, e.y = e.teleport@0, e.teleport@1
+                    fl.col_block(e.x, e.y, false)
+                    set e.teleport = nil
+                }
+                if !e.stun {
+                    ai_find_target(e, hero_st)
+                    ai_check_power(e)
+                    ai_check_move(e, hero_st)
+                    ;; updateState
+                    anim.advance(e.cur)
+                    emit :enemy.step
+                }
+                set e.fleeing = false
+            }
         }
     }
-
-    loop e2 on :enemy.logic {
-        val hero_st = e2.hero
-        ;; EntityBehavior::logic
-        if e.corpse {
-            ;; a corpse only waits
-            base.timer_tick(e.corpse_timer)
-        } else {
-          if fl.dist(e.x, e.y, hero_st.x, hero_st.y) <= ENCOUNTER_DIST {
-            set e.encountered = true
-          }
-          if e.encountered {
-            effect.logic(e, fx, task)
-            ai_stats_logic(e, hero_st)
-            ;; doUpkeep: a teleport of a power
-            if e.teleport {
-                fl.col_unblock(e.x, e.y)
-                set e.x, e.y = e.teleport@0, e.teleport@1
-                fl.col_block(e.x, e.y, false)
-                set e.teleport = nil
-            }
-            if !e.stun {
-                ai_find_target(e, hero_st)
-                ai_check_power(e)
-                ai_check_move(e, hero_st)
-                ;; updateState
-                anim.advance(e.cur)
-                emit :enemy.step
-            }
-            set e.fleeing = false
-          }
-        }
+    ;; the corpse only waits: its time is read by the game and the HUD
+    loop on :enemy.logic {
+        base.timer_tick(e.corpse_timer)
     }
 }
 
