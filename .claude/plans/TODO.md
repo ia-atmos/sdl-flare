@@ -41,6 +41,7 @@ Last review: 2026-11-18, through the whole conversation.
 | #30 | F6: what is left on screen after the game over menu | open, work |
 | #31 | Excerpt, idiomatic (game over): the row of a button by `ifs` | to report |
 | #32 | Excerpt, bad (game over): the button as a polled table | to report |
+| #37 | The events of a map and the loot on the ground: lists of the original or tasks | asked to the author |
 | #33 | State variables of the AI and the hazards | answered (2026-12-17): phases in the order of spawn; timers that gate a choice kept as data |
 | #34 | State variables left that keep the traces: the work list of doc/state.md | open, work |
 | #35 | on_hit powers of enemies (`ai_hit_power`) are not ported | open, work |
@@ -119,6 +120,19 @@ the draws changes, and the traces stop being identical frame by frame.
 - #33b relax: remove them all, and compare by behavior in scripted
   scenarios instead of by trace (PORTS.md, section 5), after a tag on
   the faithful commit (as #3a).
+
+#37 **The events of a map and the loot on the ground.** Both are lists
+of the original (`MapRenderer::events`, `LootManager::loot`), walked in
+reverse each frame, with removals during the walk; the hotspots and the
+pickup stop at the first match. Their state (`inside` of an on_leave
+event, the delay and cooldown of an event, the queue of delayed copies,
+`on_ground` of a stack) is per item.
+- #37a (recommended) a task per event and per stack, woken one by one by
+  the walk (`emit @t` in reverse, as the enemies), so the order, the
+  removals and the first match stay; `inside`, the delays and
+  `on_ground` become phases of each task.
+- #37b keep the lists, and record them in `doc/state.md` as the data
+  structures of the original.
 
 ## B. Known work, not done
 
