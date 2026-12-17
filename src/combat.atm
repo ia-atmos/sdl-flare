@@ -12,7 +12,7 @@
 ;; A source or target is the `pub.stats` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
-import math, string, vector, to, is, bit
+import math, string, vector, to, is, bit, data
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -463,14 +463,11 @@ func take_hit (t, hz, src) {
 
 ;; Hazard::isDangerousNow, the hits of one step: the enemies (unless the
 ;; source is an enemy), then the hero (unless the source is the hero), not
-;; hit before. True at a hit that stops it (not multitarget); then, unless
-;; its animation completes, its life ends with this step (`p.cut`).
+;; hit before. At a hit that stops it (not multitarget): `:cut` if its life ends
+;; with the step, `:stop` if its animation completes; false otherwise.
 func hazard_hits (hz, p) {
     val func stop () {
-        if !hz.power.complete_animation {
-            set p.cut = true
-        }
-        true
+        if hz.power.complete_animation => :stop => :cut
     }
     loop et in p.ens {
         val e = et.stats
@@ -502,8 +499,8 @@ func hazard_hits (hz, p) {
 }
 
 ;; Hazard::logic, a step past the delay: its animation, its move; a wall
-;; ends its life with this step (`p.cut`), with the wall powers of its chain
-func hazard_move (hz, p) {
+;; ends its life with this step (true), with the wall powers of its chain
+func hazard_move (hz) {
     if hz.cur {
         anim.advance(hz.cur)
     }
@@ -511,7 +508,6 @@ func hazard_move (hz, p) {
         set hz.x = fl.f32(hz.x + hz.sx)
         set hz.y = fl.f32(hz.y + hz.sy)
         if !fl.col_valid(hz.x, hz.y, fl.MOVE.FLYING, fl.COLLIDE.HAZARD) {
-            set p.cut = true
             loop _, c in hz.power.chain {
                 if (c.type ?? ("wall_power")) && base.percent_f(c.chance) {
                     val n = #combat.new
@@ -521,8 +517,10 @@ func hazard_move (hz, p) {
                     }
                 }
             }
+            return true
         }
     }
+    false
 }
 
 ;; the render of a hazard (Hazard::addRenderable)
@@ -544,7 +542,7 @@ func hazard_draw (hz) {
 ;; the next walk (`:hz.sweep`). A lifespan of 0 is one step.
 task Hazard (hz) {
     set pub.hz = hz
-    val d, l = hz.delay, hz.lifespan
+    ::live::
     par :any {
         ;; drawn once its delay is over
         await :hz.ready
@@ -553,20 +551,28 @@ task Hazard (hz) {
             hazard_draw(hz)
         }
     } with {
-        ;; dangerous, until a hit that stops it
+        ;; dangerous (`::active::`), until a hit that stops it
+        ::active::
         if !hz.power.no_attack {
-            loop {
-                val p = await :hz.danger
-                until hazard_hits(hz, p)
-            }
+            await :hz.spent
         }
+        ::spent::
         await false
     } with {
+        ;; the hits of a step, while active, at an active frame of its
+        ;; animation; true if its life ends with the step
         val func danger (p) {
-            if (hz.cur == nil) || anim.is_active(hz.cur) {
-                emit :hz.danger(p)
+            if (tag(data.path(pub)@1) == :active) && ((hz.cur == nil) || anim.is_active(hz.cur)) {
+                val r = hazard_hits(hz, p)
+                if r {
+                    emit :hz.spent
+                }
+                r == :cut
+            } else {
+                false
             }
         }
+        val d, l = hz.delay, hz.lifespan
         if d == 0 {
             emit :hz.ready
         }
@@ -575,17 +581,16 @@ task Hazard (hz) {
             val p = await :hz.logic
             if i == (d - 1) {
                 emit :hz.ready
-                danger(p)
             }
-            until p.cut
+            until (i == (d - 1)) && danger(p)
         }
         ;; the lifespan
         if !cut {
             loop _ in (if l > 0 => l => (if d == 0 => 1 => 0)) {
                 val p = await :hz.logic
-                hazard_move(hz, p)
-                danger(p)
-                until p.cut
+                val wall = hazard_move(hz)
+                val hit = danger(p)
+                until wall || hit
             }
         }
         await :hz.sweep
@@ -611,7 +616,7 @@ func hazards_logic (ens, hp) {
     loop {
         while i > 0
         set i -= 1
-        emit @(l@i) :hz.logic [ens = ens, hp = hp, cut = false]
+        emit @(l@i) :hz.logic [ens = ens, hp = hp]
     }
 }
 
