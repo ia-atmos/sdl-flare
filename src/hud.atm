@@ -666,7 +666,7 @@ func hud.draw_loot_tips (h) {
     val shown = []
     var below = true
     loop lt in loot.ground {
-        val g = lt.stack
+        val g = lt
         val on_ground = loot.landed(lt)
         val px, py = fl.map2scr(g.x, g.y, cx, cy)
         val on_screen = (px >= 0) && (py >= 0) && (px < vw) && (py < vh)

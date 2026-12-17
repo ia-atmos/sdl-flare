@@ -327,7 +327,7 @@ task MapRun (path, pos, h, how) {
             }
             ;; LootManager::addRenders: below the objects when landed
             loop lt in loot.ground {
-                val lg = lt.stack
+                val lg = lt
                 if lg.cur && !fl.col_outside(lg.x, lg.y) {
                     val g = anim.gfx(lg.cur.a, lg.cur.sub, 0)
                     if g {
