@@ -71,10 +71,14 @@ func ai_anim (e, name) {
     }
 }
 
-;; EntityBehavior::findTarget, with the hero as the only target (no allies)
-func ai_find_target (e, hero_st) {
+;; EntityBehavior::findTarget, with the hero as the only target (no allies).
+;; c: in combat (in_combat), provoked: by a hit (join_combat of
+;; Entity::takeHit); it gives whether it is in combat after.
+func ai_find_target (e, hero_st, c0, provoked) {
+    var c = c0
+    var join = provoked
     if (e.state == power.STATE.DEAD) || (e.state == power.STATE.CRITDEAD) {
-        return nil
+        return c
     }
     ;; the hero, if alive
     if hero_st.hp > 0 {
@@ -86,7 +90,7 @@ func ai_find_target (e, hero_st) {
     if (e.speed == 0) && (e.combat_style ?? ("disabled")) {
         set e.target_dist = 0
         set e.hero_dist = 0
-        set e.in_combat = false
+        set c = false
     }
     if (e.target_dist < e.threat_range) && (hero_st.hp > 0) {
         set e.los = fl.col_sight(e.x, e.y, hero_st.x, hero_st.y)
@@ -96,16 +100,16 @@ func ai_find_target (e, hero_st) {
     if e.los {
         base.timer_begin(e.cooldown_los)
     }
-    if !e.in_combat && (e.combat_style ?? ("aggressive")) {
-        set e.join_combat = true
+    if !c && (e.combat_style ?? ("aggressive")) {
+        set join = true
     }
     ;; the stealth of the hero is 0 here
     val close = e.target_dist < e.threat_range
-    if (e.hp > 0) && !e.in_combat && e.los && close && (e.combat_style !? ("passive")) && (e.combat_style !? ("disabled")) {
-        set e.join_combat = true
+    if (e.hp > 0) && !c && e.los && close && (e.combat_style !? ("passive")) && (e.combat_style !? ("disabled")) {
+        set join = true
     }
-    if e.join_combat {
-        set e.in_combat = true
+    if join {
+        set c = true
         base.timer_begin(e.cooldown_los)
         val b = base.ai_power(e, "beacon")
         if b {
@@ -115,29 +119,28 @@ func ai_find_target (e, hero_st) {
         if j {
             set e.next = [act = "power", power = j]
         }
-        set e.join_combat = false
     } else {
         if e.combat_style !? ("aggressive") {
             if e.target_dist > e.threat_range_far {
-                set e.in_combat = false
+                set c = false
             }
             if (e.cooldown_los.dur > 0) && base.timer_end(e.cooldown_los) {
-                set e.in_combat = false
+                set c = false
             }
         }
     }
     if (e.hp <= 0) || (hero_st.hp <= 0) {
-        set e.in_combat = false
+        set c = false
     }
     set e.pursue = [hero_st.x, hero_st.y]
     if e.wander && (#e.waypoints == 0) {
         set e.waypoints@+ = ai_wander_point(e)
         base.timer_begin(e.waypoint_timer)
     }
-    if !(e.in_combat || (#e.waypoints == 0)) {
+    if !(c || (#e.waypoints == 0)) {
         set e.pursue = e.waypoints@0
     }
-    if e.in_combat && (e.state == power.STATE.STANCE) && !e.move_to_safe_dist && (e.target_dist < e.flee_range) &&
+    if c && (e.state == power.STATE.STANCE) && !e.move_to_safe_dist && (e.target_dist < e.flee_range) &&
             (e.target_dist >= e.melee_range) && base.percent_f(e.chance_flee) && base.timer_end(e.flee_cooldown) {
         set e.move_to_safe_dist = true
     }
@@ -175,11 +178,12 @@ func ai_find_target (e, hero_st) {
             }
         }
     }
+    c
 }
 
 ;; EntityBehavior::checkPower
-func ai_check_power (e) {
-    if e.fleeing || !e.in_combat || !base.timer_end(e.cooldown) {
+func ai_check_power (e, c) {
+    if e.fleeing || !c || !base.timer_end(e.cooldown) {
         return nil
     }
     if (e.state == power.STATE.STANCE) || (e.state == power.STATE.MOVE) {
@@ -198,11 +202,11 @@ func ai_check_power (e) {
 }
 
 ;; EntityBehavior::checkMoveStateStance
-func ai_move_stance (e) {
+func ai_move_stance (e, c) {
     if (e.target_dist >= e.flee_range) && (e.chance_flee > 0) && (#e.waypoints == 0) {
         return nil
     }
-    val should = (e.in_combat || (#e.waypoints > 0)) &&
+    val should = (c || (#e.waypoints > 0)) &&
         (((e.target_dist > e.melee_range) && base.percent_f(e.chance_pursue)) || ((e.target_dist <= e.melee_range) && !e.los))
     if should || e.fleeing {
         if ai_move(e) {
@@ -221,7 +225,7 @@ func ai_move_stance (e) {
 }
 
 ;; EntityBehavior::checkMoveStateMove
-func ai_move_move (e, hero_st) {
+func ai_move_move (e, hero_st, c) {
     var can_attack = false
     if base.timer_end(e.cooldown) {
         loop _, p in e.powers {
@@ -235,7 +239,7 @@ func ai_move_move (e, hero_st) {
     if !stop_fleeing && base.timer_end(e.flee_timer) {
         set e.flee_timer.cur = math.min(1, e.flee_timer.dur)
     }
-    if (hero_st.hp > 0) && (((e.target_dist < e.melee_range) && !e.fleeing && e.in_combat && e.los) ||
+    if (hero_st.hp > 0) && (((e.target_dist < e.melee_range) && !e.fleeing && c && e.los) ||
             (e.move_to_safe_dist && (e.target_dist >= e.flee_range)) || stop_fleeing) {
         if stop_fleeing {
             base.timer_begin(e.flee_cooldown)
@@ -257,11 +261,11 @@ func ai_move_move (e, hero_st) {
 }
 
 ;; EntityBehavior::checkMove
-func ai_check_move (e, hero_st) {
+func ai_check_move (e, hero_st, c) {
     if (e.state == power.STATE.DEAD) || (e.state == power.STATE.CRITDEAD) {
         return nil
     }
-    if !e.in_combat && ((#e.waypoints == 0) || !base.timer_end(e.waypoint_timer)) {
+    if !c && ((#e.waypoints == 0) || !base.timer_end(e.waypoint_timer)) {
         if e.state == power.STATE.MOVE {
             set e.state = power.STATE.STANCE
         }
@@ -333,10 +337,10 @@ func ai_check_move (e, hero_st) {
     base.timer_tick(e.flee_timer)
     base.timer_tick(e.flee_cooldown)
     if e.state == power.STATE.STANCE {
-        ai_move_stance(e)
+        ai_move_stance(e, c)
     } else {
         if e.state == power.STATE.MOVE {
-            ai_move_move(e, hero_st)
+            ai_move_move(e, hero_st, c)
         }
     }
     if #e.waypoints > 0 {
@@ -368,7 +372,7 @@ func ai_remove_summons (e) {
 }
 
 ;; StatBlock::logic for an enemy: its timers and the regeneration of hp
-func ai_stats_logic (e, hero_st) {
+func ai_stats_logic (e, hero_st, c) {
     base.timer_tick(e.cooldown_hit)
     base.timer_tick(e.waypoint_timer)
     base.timer_tick(e.cooldown)
@@ -378,7 +382,7 @@ func ai_stats_logic (e, hero_st) {
     }
     if (e.hp <= e.hp_max) && (e.hp > 0) {
         var regen = 0.0
-        if !e.in_combat && (hero_st.hp > 0) {
+        if !c && (hero_st.hp > 0) {
             ;; resting_hp_regen_seconds of 5
             set regen = fl.f32(fl.f32(e.hp_max / fl.f32(5.0)) / 60)
         } else {
@@ -543,7 +547,7 @@ task Enemy (st, me) {
         flee_cooldown = timer_of(st, :flee_cooldown, st.flee_cooldown), turn_timer = base.timer(0),
         path_fail_timer = base.timer(60 * 2),
         powers = [],
-        in_combat = false, join_combat = false, los = false,
+        in_combat = false, los = false,
         fleeing = false, move_to_safe_dist = false, collided = false,
         target_dist = 0, hero_dist = 0, pursue = [me.x, me.y], prev_target = [0, 0],
         path = [], path_found = false, chance_path = -100,
@@ -586,16 +590,27 @@ task Enemy (st, me) {
         }
     } with {
         ;; EntityBehavior::logic: nothing until the hero is near, or a hit
-        var e2 = par :any {
-            await :enemy.logic -> filter \{ fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST }
+        ;; (encountered); a hit, or a miss, provokes it first (join_combat)
+        var e2 = nil
+        var provoked = false
+        par :any {
+            set e2 = await :enemy.logic -> filter \{ fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST }
         } with {
-            await :enemy.encounter
-            await :enemy.logic
+            await :enemy.provoke
+            set provoked = true
+            set e2 = par :any {
+                await :enemy.logic -> filter \{ fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST }
+            } with {
+                await :enemy.encounter
+                await :enemy.logic
+            }
         }
-        loop {
-            val hero_st = e2.hero
+        ;; a frame of the logic, in combat (c) or not, provoked by a hit or
+        ;; not; it gives whether it is in combat after, and whether it
+        ;; decided (not when stunned: then it keeps what it was)
+        val func frame (hero_st, c, prov) {
             effect.logic(e, fx, task)
-            ai_stats_logic(e, hero_st)
+            ai_stats_logic(e, hero_st, c)
             ;; doUpkeep: a teleport of a power
             if e.teleport {
                 fl.col_unblock(e.x, e.y)
@@ -603,15 +618,50 @@ task Enemy (st, me) {
                 fl.col_block(e.x, e.y, false)
                 set e.teleport = nil
             }
+            var after = c
             if !e.stun {
-                ai_find_target(e, hero_st)
-                ai_check_power(e)
-                ai_check_move(e, hero_st)
+                set after = ai_find_target(e, hero_st, c, prov)
+                ai_check_power(e, after)
+                ai_check_move(e, hero_st, after)
                 ;; updateState
                 anim.advance(e.cur)
                 emit :enemy.step
             }
             set e.fleeing = false
+            set e.in_combat = after         ;; for the minimap of the HUD
+            return after, !e.stun
+        }
+        loop {
+            ;; out of combat, until it joins: in findTarget, or provoked
+            ;; by a hit (join_combat), at its next frame that decides
+            loop {
+                var joined = false
+                par :any {
+                    loop {
+                        val c, decided = frame(e2.hero, false, provoked)
+                        if decided {
+                            set provoked = false
+                        }
+                        if c {
+                            set joined = true
+                            break
+                        }
+                        set e2 = await :enemy.logic
+                    }
+                } with {
+                    await :enemy.provoke
+                    set provoked = true
+                }
+                until joined
+                set e2 = await :enemy.logic
+            }
+            ;; in combat, until it leaves (the hero gone, far, or out of
+            ;; sight for cooldown_los)
+            loop {
+                set e2 = await :enemy.logic
+                val c, _ = frame(e2.hero, true, false)
+                until !c
+            }
             set e2 = await :enemy.logic
         }
     }

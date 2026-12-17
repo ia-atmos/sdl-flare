@@ -325,8 +325,8 @@ func take_hit (t, hz, src) {
     if (t.state == power.STATE.DEAD) || (t.state == power.STATE.CRITDEAD) {
         return false
     }
-    if !t.in_combat && !t.hero {
-        set t.join_combat = true
+    if !t.hero {
+        emit @(t.task) :enemy.provoke       ;; join_combat, if out of combat
     }
     if pw.beacon {
         return false
