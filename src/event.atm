@@ -279,8 +279,8 @@ func event.inside (ev, p) {
 }
 
 ;; whether a walk of the map runs a ready event (past its delay and its
-;; cooldown): on load, at the hero (checkEvents), or at the mouse
-;; (checkHotspots, which stops at the first hotspot under the mouse)
+;; cooldown): on load, at the hero (checkEvents), at its leave (on_leave),
+;; or at a click on its hotspot (checkHotspots, which chose it)
 func event.fires (ev, p) {
     if !event.active(ev, p.h) {
         return false
@@ -296,36 +296,7 @@ func event.fires (ev, p) {
         }
         return false
     }
-    if p.kind == :left {
-        return true
-    }
-    ;; :hotspot
-    if ev.hotspot@3 == 0 {
-        return false
-    }
-    var matched = false
-    loop x in (ev.hotspot@0, ev.hotspot@0 + ev.hotspot@2) {
-        loop y in (ev.hotspot@1, ev.hotspot@1 + ev.hotspot@3) {
-            if fl.hotspot_hit(x, y, p.mx, p.my) {
-                set matched = true
-            }
-        }
-    }
-    if !matched {
-        return false
-    }
-    set p.done = true
-    ;; the center of the event, as floats; a click on it, near the hero
-    val cx = fl.f32(ev.hotspot@0 + fl.f32(ev.hotspot@2 / 2))
-    val cy = fl.f32(ev.hotspot@1 + fl.f32(ev.hotspot@3 / 2))
-    if fl.dist(p.h.x, p.h.y, cx, cy) >= 3 {
-        return false
-    }
-    cursor.set("interact")
-    if !fl.pressed(fl.Input.MAIN1) || p.h.using_main1 {
-        return false
-    }
-    fl.lock(fl.Input.MAIN1, true)
+    ;; :left (on_leave) and :hotspot (chosen by the walk)
     true
 }
 
@@ -336,6 +307,7 @@ func event.fires (ev, p) {
 ;; runs it at the end of the delay (the delayed copy of the original).
 task event.Event (ev, ds) {
     set pub.ev = ev            ;; the event is data of the map
+    ::live::
     par :any {
         ;; the cooldown of its power (the StatBlock of the event)
         if ev.stats {
@@ -355,14 +327,19 @@ task event.Event (ev, ds) {
         }
         await false
     } with {
+        ::cycle::
         loop {
-            val p = await :event.walk -> filter \{ event.fires(ev, it) }
-            if ev.delay > 0 {
-                spawn @ds event.Delayed(ev)
-            } else {
-                event.run(ev, p.w, p.h)
+            ::ready::
+            do {
+                val p = await :event.walk -> filter \{ event.fires(ev, it) }
+                if ev.delay > 0 {
+                    spawn @ds event.Delayed(ev)
+                } else {
+                    event.run(ev, p.w, p.h)
+                }
             }
             until !ev.keep
+            ::wait::
             loop _ in (ev.delay + ev.cooldown) {
                 await :event.logic
             }
@@ -405,14 +382,41 @@ func event.check (pool, x, y, w, h) {
     }
 }
 
-;; MapRenderer::checkHotspots, with the mouse: the first event whose hotspot
-;; is under the mouse
+;; whether an event is ready (past its delay and cooldown): its label
+func event.ready (t) {
+    val at = data.path(t)@2                 ;; :live [true, true, :cycle [...]]
+    (at != nil) && (tag(at@0) == :ready)
+}
+
+;; MapRenderer::checkHotspots, with the mouse: the first ready event whose
+;; hotspot is under the mouse; a click on it, near the hero, runs it
 func event.hotspots (pool, w, h) {
     val mx, my = fl.mouse()
-    val p = [kind = :hotspot, mx = mx, my = my, w = w, h = h, done = false]
     loop t in pool {
-        until p.done
-        emit @t :event.walk(p)
+        val ev = t.ev
+        if event.ready(t) && event.active(ev, h) && (ev.hotspot@3 != 0) {
+            var matched = false
+            loop x in (ev.hotspot@0, ev.hotspot@0 + ev.hotspot@2) {
+                loop y in (ev.hotspot@1, ev.hotspot@1 + ev.hotspot@3) {
+                    if fl.hotspot_hit(x, y, mx, my) {
+                        set matched = true
+                    }
+                }
+            }
+            if matched {
+                ;; the center of the event, as floats
+                val cx = fl.f32(ev.hotspot@0 + fl.f32(ev.hotspot@2 / 2))
+                val cy = fl.f32(ev.hotspot@1 + fl.f32(ev.hotspot@3 / 2))
+                if fl.dist(h.x, h.y, cx, cy) < 3 {
+                    cursor.set("interact")
+                    if fl.pressed(fl.Input.MAIN1) && !h.using_main1 {
+                        fl.lock(fl.Input.MAIN1, true)
+                        emit @t :event.walk [kind = :hotspot, w = w, h = h]
+                    }
+                }
+                return nil
+            }
+        }
     }
 }
 
