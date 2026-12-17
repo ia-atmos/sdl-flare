@@ -341,29 +341,14 @@ task MapRun (path, pos, h, how) {
         cursor.reset()
         cursor.low_hp(hp)
         hud.logic(hp)
-        ;; MenuInventory::logic: the death penalty, half of the currency
-        if hp.death_penalty {
-            set hp.death_penalty = false
-            if hp.currency > 0 {
-                set hp.currency = hp.currency - math.floor(fl.f32(fl.f32(hp.currency * 50) / 100))
-            }
-            set hp.log_msg@+ = ["Lost 50% of " ++ loot.currency_name ++ ". ", false]
-        }
+        emit @h :hero.inventory         ;; MenuInventory::logic
         ;; MenuGameOver::logic: its buttons; Continue goes to the place of
         ;; respawn (requested by the hero in the original, in this frame)
         if hud.game_over_logic(hp) {
             set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1],
                               how = :respawn]
         }
-        ;; MenuManager::logic: the equipment changed in the last frame
-        if hp.equip_changed {
-            hero.apply_equipment(hp)
-            ;; GameStatePlay::checkEquipmentChange: the layers again, and
-            ;; the hero in stance (Entity::loadAnimations)
-            hero.hero_load_layers(hp)
-            hero.anim(hp, "stance")
-            set hp.equip_changed = false
-        }
+        emit @h :hero.menus             ;; MenuManager::logic
         ;; GameStatePlay::checkLoot: currency picked up goes to the hero
         if hp.hp > 0 {
             var id, q = loot.autopickup(hp)

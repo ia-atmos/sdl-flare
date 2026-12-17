@@ -265,7 +265,7 @@ func hero.pickup (h, id, q) {
         val slot = hero.equip_slot(h, id)
         if slot >= 0 {
             set h.equip@slot = [id = id, q = q]
-            set h.equip_changed = true
+            emit @(h.task) :hero.equipped
         } else {
             set h.items@+ = [id = id, q = q]
         }
@@ -507,7 +507,7 @@ task HDead (h, turning) {
             loop _, t in h.casting {
                 set t.cur = 0
             }
-            set h.death_penalty = true
+            emit @(h.task) :hero.died
             if fl.pressing(fl.Input.MAIN1) {
                 fl.lock(fl.Input.MAIN1, true)
             }
@@ -530,7 +530,7 @@ task Hero (st, pos) {
     set pub = [
         task = task, act_hit = HHit, act_dead = HDead, name = "Bench", id = 0, hero = true, base = st.base,
         class_base = st.class_base, primary = st.primary,
-        equip = [], items = [], currency = hero.currency, equip_changed = false,
+        equip = [], items = [], currency = hero.currency,
         melee_range = 1.0, in_combat = false, next = nil, cursor_enemy = nil,
         actions = [], casting = [], hp_max = st.hp, dot = 0.0, dot_percent = 0.0, stun = false, fx_add = [], fx_remove = [],
         ;; the global cooldown between powers: 66ms in StatBlock::loadHeroStats
@@ -560,6 +560,30 @@ task Hero (st, pos) {
     set h.cooldown_hit = [cur = hd, dur = hd]
     val turning = spawn Turning(h)
     spawn LowHp(h)
+    ;; MenuInventory::logic: the death penalty, half of the currency, in
+    ;; the frame after the death (the game emits :hero.inventory there)
+    spawn {
+        loop {
+            await :hero.died
+            await :hero.inventory
+            if h.currency > 0 {
+                set h.currency = h.currency - math.floor(fl.f32(fl.f32(h.currency * 50) / 100))
+            }
+            set h.log_msg@+ = ["Lost 50% of " ++ loot.currency_name ++ ". ", false]
+        }
+    }
+    ;; MenuManager::logic: the equipment changed in the last frame (the
+    ;; game emits :hero.menus there); GameStatePlay::checkEquipmentChange:
+    ;; the layers again, and the hero in stance (Entity::loadAnimations)
+    spawn {
+        loop {
+            await :hero.equipped
+            await :hero.menus
+            hero.apply_equipment(h)
+            hero_load_layers(h)
+            hero.anim(h, "stance")
+        }
+    }
     pin fx = tasks()
     set :out pub.fx = fx            ;; its effects, in order (EffectManager)
 
