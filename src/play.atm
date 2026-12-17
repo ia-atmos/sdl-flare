@@ -134,7 +134,7 @@ func play.focus_dead (ens) {
     var found = nil
     loop t in ens {
         val e = t.pub
-        val gone = e.corpse && base.timer_end(e.corpse_timer)
+        val gone = e.gone
         if !gone {
             val r = play.bounds(e)
             if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
@@ -302,7 +302,7 @@ task MapRun (path, pos, h, how) {
         loop on :draw {
             loop t in es {
                 val e = t.pub
-                val gone = e.corpse && base.timer_end(e.corpse_timer)
+                val gone = e.gone
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
                 if g && !gone && !fl.col_outside(e.x, e.y) {
                     fl.ren(e.corpse, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, 1, false)

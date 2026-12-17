@@ -500,14 +500,10 @@ task EDead (e, crit) {
             fl.col_unblock(e.x, e.y)
             ;; a corpse lasts corpse_timeout (60s by default), or nothing
             ;; on a blocked tile; aligned to 1/16, against "jumping"
-            set e.corpse_timer = base.timer(60 * 60)
-            set e.corpse_timer.cur = e.corpse_timer.dur
-            if !fl.col_valid(e.x, e.y, fl.MOVE.NORMAL, fl.COLLIDE.ALL) {
-                set e.corpse_timer.cur = 0
-            }
+            val frames = if fl.col_valid(e.x, e.y, fl.MOVE.NORMAL, fl.COLLIDE.ALL) => (60 * 60) => 0
             set e.x = fl.f32(math.floor(e.x / 0.0625) * 0.0625)
             set e.y = fl.f32(math.floor(e.y / 0.0625) * 0.0625)
-            break :corpse
+            break [corpse = frames]
         }
         await :enemy.step
     }
@@ -538,7 +534,7 @@ task Enemy (st, me) {
         combat_style = st.combat_style, facing = st.facing, turn_delay = st.turn_delay,
         sfx_attack = st.sfx_attack, sfx_hit = st.sfx_hit, sfx_die = st.sfx_die,
         sfx_critdie = st.sfx_critdie,
-        corpse = false, ai_hit_power = nil, dot = 0.0, dot_percent = 0.0, loot = [], loot_count = st.loot_count, stun = false, fx_add = [], fx_remove = [],
+        corpse = false, gone = false, ai_hit_power = nil, dot = 0.0, dot_percent = 0.0, loot = [], loot_count = st.loot_count, stun = false, fx_add = [], fx_remove = [],
         cooldown = timer_of(st, :cooldown, st.cooldown),
         cooldown_hit = timer_of(st, :cooldown_hit, st.cooldown_hit || 0),
         cooldown_los = timer_of(st, :cooldown_los, st.cooldown_los),
@@ -575,6 +571,7 @@ task Enemy (st, me) {
     }
 
     ;; alive: the actions, one after the other, until the corpse
+    var corpse = nil                ;; the frames the corpse lasts
     par :any {
         var step = [act = me.state || "stance"]
         loop {
@@ -586,7 +583,8 @@ task Enemy (st, me) {
                 step.act ?? ("dead") => (await act(e, false))
                 else => (await act(e))
             }
-            until step == :corpse
+            set corpse = step.corpse
+            until corpse != nil
         }
     } with {
         ;; EntityBehavior::logic: nothing until the hero is near, or a hit
@@ -665,10 +663,12 @@ task Enemy (st, me) {
             set e2 = await :enemy.logic
         }
     }
-    ;; the corpse only waits: its time is read by the game and the HUD
-    loop on :enemy.logic {
-        base.timer_tick(e.corpse_timer)
+    ;; the corpse lasts its frames, then it is gone (not drawn, not focused)
+    loop _ in corpse {
+        await :enemy.logic
     }
+    set e.gone = true
+    await false
 }
 
 ;; the module is the table of its names

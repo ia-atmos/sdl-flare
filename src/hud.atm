@@ -381,7 +381,7 @@ func hud.logic (h) {
         set hud.enemy = nil
     }
     val en = base.ref_get(hud.enemy)
-    if en && en.corpse && base.timer_end(en.corpse_timer) {
+    if en && en.gone {
         set hud.enemy = nil
     }
     emit @:global :hud.logic
