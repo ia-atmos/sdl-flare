@@ -641,10 +641,12 @@ func hud.draw_loot_tips (h) {
     val st = font.style("font_regular")
     val shown = []
     var below = true
-    loop _, g in loot.ground {
+    loop lt in loot.ground {
+        val g = lt.pub
+        val on_ground = loot.landed(lt)
         val px, py = fl.map2scr(g.x, g.y, cx, cy)
         val on_screen = (px >= 0) && (py >= 0) && (px < vw) && (py < vh)
-        if g.on_ground && on_screen {
+        if on_ground && on_screen {
             val dx = px
             var dy = py + (th // 2) - loot.tooltip_margin
             val hx, hy = px - (tw // 2), py - (th // 2)
@@ -682,7 +684,7 @@ func hud.draw_loot_tips (h) {
                 set shown@+ = b
             }
         }
-        if on_screen || !g.on_ground {
+        if on_screen || !on_ground {
             set below = !below
         }
     }

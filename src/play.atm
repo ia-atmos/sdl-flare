@@ -281,7 +281,8 @@ task MapRun (path, pos, h, how) {
     val npcs = npc.load(m)
     set hud.npcs = npcs
     set combat.list = []
-    set loot.ground = []
+    pin stacks = tasks()        ;; the loot on the map (LootManager)
+    set :out loot.ground = stacks
     set loot.map = []
     set play.seen = nil
     set play.seen_es = []
@@ -324,7 +325,8 @@ task MapRun (path, pos, h, how) {
                 }
             }
             ;; LootManager::addRenders: below the objects when landed
-            loop _, lg in loot.ground {
+            loop lt in loot.ground {
+                val lg = lt.pub
                 if lg.cur && !fl.col_outside(lg.x, lg.y) {
                     val g = anim.gfx(lg.cur.a, lg.cur.sub, 0)
                     if g {
