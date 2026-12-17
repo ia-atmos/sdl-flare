@@ -423,7 +423,7 @@ func take_hit (t, hz, src) {
     effect.remove(t, "stun")
     power_effect(t, src, hz.power_id, pw)
     if !t.hero {
-        set t.encountered = true
+        emit @(t.task) :enemy.encounter       ;; a hit: encountered
     }
     loop _, c in pw.chain {
         if c.type ?? ("post_power") {
