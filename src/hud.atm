@@ -96,6 +96,8 @@ func hud.image (name) {
     hud.img@key
 }
 
+pin buttons = tasks()           ;; the buttons of the menus (hud.Button)
+
 func hud.init () {
     set hud.icon = 64
     loop _, s in ini.load("engine/resolutions.txt") || [] {
@@ -190,7 +192,7 @@ func hud.init () {
     val bi = hud.image("images/menus/buttons/button_default.png")
     val bw, bh4 = fl.size(bi)
     val func button (text) {
-        [x = 0, y = 0, w = bw, h = bh4 // 4, text = text, hover = false, pressed = false]
+        [x = 0, y = 0, w = bw, h = bh4 // 4, text = text, hover = false]
     }
     val go = [x = gm.x, y = gm.y, w = gm.w, h = gm.h, bg = nil,
               label = hud.label_info &["96", "8", "center", "top"],
@@ -206,6 +208,8 @@ func hud.init () {
         }
     }
     set hud.go = go
+    set :out go.cont_t = spawn @buttons hud.Button(:cont)
+    set :out go.exit_t = spawn @buttons hud.Button(:exit)
     ;; EngineSettings::Tooltips: engine/tooltips.txt
     set hud.tips = [offset = 0, width = 1, margin = 0, border = 0]
     loop _, sec in ini.load("engine/tooltips.txt") || [] {
@@ -533,47 +537,67 @@ func hud.draw_region () {
     }
 }
 
-;; WidgetButton::checkClickAt, with the mouse: true when released inside
-;; after a press inside; a press inside locks MAIN1
-func hud.button_click (b) {
+;; whether the mouse is in a button
+func hud.button_inside (b) {
     val mx, my = fl.mouse()
-    val inside = (mx >= b.x) && (my >= b.y) && (mx < (b.x + b.w)) && (my < (b.y + b.h))
-    set b.hover = inside
-    if fl.locked(fl.Input.MAIN1) {
-        return false
-    }
-    if b.pressed && inside {
-        set b.pressed = false
-        return true
-    }
-    set b.pressed = false
-    if fl.pressing(fl.Input.MAIN1) && inside {
+    (mx >= b.x) && (my >= b.y) && (mx < (b.x + b.w)) && (my < (b.y + b.h))
+}
+
+;; A button of a menu (WidgetButton), by its key in `hud.go`: up, until a
+;; press of MAIN1 inside it (which locks MAIN1); then down, until MAIN1 is
+;; released: a click if the mouse is still inside. Each check of the menu
+;; is a `:hud.click`, which the button answers in its payload; each render
+;; a `:hud.button`, which it draws by its phase.
+task hud.Button (k) {
+    val b = hud.go@k
+    loop {
+        ;; up: drawn by its hover
+        par :any {
+            loop {
+                await :hud.button
+                hud.draw_button(b, if b.hover => 2 => 0)
+            }
+        } with {
+            await :hud.click -> filter \{
+                set b.hover = hud.button_inside(b)
+                !fl.locked(fl.Input.MAIN1) && fl.pressing(fl.Input.MAIN1) && b.hover
+            }
+        }
         fl.lock(fl.Input.MAIN1, true)
-        set b.pressed = true
+        ;; down: drawn pressed
+        par :any {
+            loop {
+                await :hud.button
+                hud.draw_button(b, 1)
+            }
+        } with {
+            val p = await :hud.click -> filter \{
+                set b.hover = hud.button_inside(b)
+                !fl.locked(fl.Input.MAIN1)
+            }
+            set p.clicked = b.hover
+        }
     }
-    false
 }
 
 ;; MenuGameOver::logic: its buttons, while it shows (Save & Exit is not
 ;; ported: its click does nothing); true at a click of Continue
 func hud.game_over_logic (h) {
     if h.corpse {
-        if hud.button_click(hud.go.cont) {
+        val p = [clicked = false]
+        emit @(hud.go.cont_t) :hud.click(p)
+        if p.clicked {
             return true
         }
-        hud.button_click(hud.go.exit)
+        emit @(hud.go.exit_t) :hud.click [clicked = false]
     }
     false
 }
 
-;; WidgetButton::render: its row of the image by its state, and its label
-func hud.draw_button (b) {
+;; WidgetButton::render: its row of the image (normal, pressed, hover),
+;; and its label
+func hud.draw_button (b, row) {
     val bi = hud.image("images/menus/buttons/button_default.png")
-    val row = ifs {
-        b.pressed => 1
-        b.hover => 2
-        else => 0
-    }
     fl.part(bi, 0, row * b.h, b.w, b.h, b.x, b.y)
     font.label("font_regular", b.text, b.x + (b.w // 2), b.y + (b.h // 2), font.CENTER, font.CENTER,
                font.color("widget_normal"))
@@ -588,8 +612,8 @@ func hud.draw_game_over (h) {
         }
         val l = go.label
         font.label(l.style, "Game Over", go.x + l.x, go.y + l.y, l.justify, l.valign, font.color("menu_normal"))
-        hud.draw_button(go.cont)
-        hud.draw_button(go.exit)
+        emit @(go.cont_t) :hud.button
+        emit @(go.exit_t) :hud.button
     }
 }
 
