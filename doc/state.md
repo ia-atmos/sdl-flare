@@ -69,6 +69,8 @@ to do next is a state variable, and goes.
 | `death_penalty`, `equip_changed` of the hero | tasks of the hero that await their point of the next frame (`:hero.inventory`, `:hero.menus`) | 2ed6c69 |
 | `hud.map_change` | a task of the map that prerenders the minimap at its first render | ebd8192 |
 | `timeout` of the enemy menu (a timer ticked by the HUD) | the task `hud.EnemyMenu`: its frames, restarted by each focus | b984c52 |
+| events: `inside` (on_leave), the timers `delay` and `cooldown`, the queue `delayed` | a task per event (`event.Event`), spawned in reverse so the walk is the order of the pool; the delay and the cooldown are its phases, and so is the inside of on_leave; a delayed event is a task (`event.Delayed`), the last first | cf809c4 |
+| `on_ground` of a stack of loot | a task per stack (`loot.Stack`): it flies until its animation lands, then is on the ground; the reverse walks go over the pool in reverse | dbaf9fa |
 
 `corpse` of the hero and of an enemy stays as data: the HUD and the
 render read it to draw.
@@ -81,12 +83,10 @@ render read it to draw.
 | `next` of the hero and of an enemy (a hit or a death requested by combat) | request | an event to the action, awaited in a `par :any` with the step; it must still change action only at the step (#33) |
 | `move_to_safe_dist` of an enemy (the flight) | mode, kept across frames and out of combat | a phase of flight; it outlives the combat phase, so it does not nest in it (#34) |
 | `collided`, `path_found`, `path`, `chance_path` of an enemy | the state of the path search | data of the path search of the original, kept between frames |
-| the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | each is one condition among others in the decision of a frame; as a task the decision would read its `pub` (#33, answered: kept as data) |
+| the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | each is one condition among others in the decision of a frame; as a task the decision would read its fields (#33, answered: kept as data) |
 | hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
-| events: `inside` (on_leave), `delay`, `cooldown` and the queue `delayed` | flag, timers | the events are the list of the original, walked in reverse with removals in the walk, and the hotspots stop at the first match; a task per event would need the walk to stay (#37, asked) |
-| `camera_lock` of the hero | flag | a task `CameraLock` with `pub`, restarted at a warp (#34) |
+| `camera_lock` of the hero | flag | a task `CameraLock` with a field, restarted at a warp (#34) |
 | `pressed`, `hover` of a button | flags | a task per button: a press, then a release (#32) |
-| `on_ground` of loot | sprite phase (drawn) | the stacks are a list walked in reverse for pickup and merge, as the events (#37) |
 | `life` of a combat text | age (drawn: its fade and its rise) | data: the age is what is drawn, and the merge of texts reads it |
 | C: `FL_PRESSING`, `FL_LOCK`, `FL_UNPRESS` | input flags | a task per key, press and release as two awaits (#34) |
 | C: `FL_SHAKE_TIMER` | timer | the C translation of `Camera::logic`, whose shake draws from the generator inside it; kept with that C (#36) |
