@@ -257,12 +257,16 @@ task MapRun (path, pos, h, how) {
     ;; Map::load: the events, with a StatBlock for those with a power
     set world.cur = world.new()
     val w = world.cur
-    set world.events = event.load(m)
-    set hud.events = world.events
+    set world.event_list = event.load(m)
+    pin evs = tasks()           ;; the events, in reverse (as the walks go)
+    pin ds = tasks()            ;; the delayed events
+    event.spawn(world.event_list, evs, ds)
+    set :out world.events = evs
+    set :out hud.events = evs
     ;; MapRenderer::load: the groups of enemies
     val placed = enemy.place(enemy.groups(m))
     ;; the events on load
-    event.on_load(world.events, w, hp)
+    event.on_load(evs, w, hp)
     ;; EntityManager::handleNewMap: its Map_Enemy, the enemies, the neighbor
     fl.rand()
     pin es = tasks()            ;; the enemies, in order (EntityManager)
@@ -284,7 +288,7 @@ task MapRun (path, pos, h, how) {
     fl.col_block(hp.x, hp.y, false)
 
     ;; the rest of the frame of the load
-    event.logic(world.events, w, hp)
+    event.logic(evs, ds, w, hp)
     fl.tset_logic()
     fl.cam_logic()
     play.trace(hp, es)
@@ -364,7 +368,7 @@ task MapRun (path, pos, h, how) {
             }
         }
         if hp.hp > 0 {
-            event.hotspots(world.events, w, hp)
+            event.hotspots(evs, w, hp)
         }
         ;; the enemy under the mouse (GameStatePlay::checkEnemyFocus)
         val focus = play.focus(hp, es)
@@ -408,7 +412,7 @@ task MapRun (path, pos, h, how) {
                 set w.cleared = false
             }
         }
-        event.logic(world.events, w, hp)
+        event.logic(evs, ds, w, hp)
         fl.tset_logic()
         fl.cam_logic()
         play.trace(hp, es)

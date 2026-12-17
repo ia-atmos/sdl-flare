@@ -1,6 +1,6 @@
 ;; The world of the current map, as the modules of the entities see it:
-;; what its events and entities request in a frame (a teleport, spawns,
-;; delayed events), its events, and the ids of the trace in it.
+;; what its events and entities request in a frame (a teleport, spawns),
+;; its events (a pool of tasks), and the ids of the trace in it.
 ;;
 ;;      world.new()             the requests of a map, empty
 ;;      world.id(p)             the id of an entity or a StatBlock in the trace
@@ -9,13 +9,14 @@
 import vector
 pin world = [
     cur = nil,          ;; the requests of the current map (world.new)
-    events = [],        ;; the events of the current map
+    event_list = [],    ;; the events of the current map, as data
+    events = nil,       ;; the events of the current map (a pool of tasks)
     next_id = 1,        ;; the next id of the trace in this map
 ]
 
 ;; The world of a map: what its events and its entities request in a frame
 func world.new () {
-    [teleport = nil, spawns = [], delayed = [], cleared = false]
+    [teleport = nil, spawns = [], cleared = false]
 }
 
 ;; the id of an entity or a StatBlock of an event in the trace: the next one

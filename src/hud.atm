@@ -740,7 +740,16 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
     if (hx >= 0) && (hy >= 0) && (hx < mw) && (hy < mh) {
         fl.mm_entity(hx, hy, ox, oy, m.hero)
     }
-    loop _, ev in hud.events || [] {
+    ;; the events in their order (the pool has them in reverse)
+    val evl = []
+    loop t in hud.events || [] {
+        set evl@+ = t.pub.ev
+    }
+    var i = #evl
+    loop {
+        while i > 0
+        set i -= 1
+        val ev = evl@i
         val tele = (ev.activate == event.ACTIVATE.on_trigger) || (ev.activate == event.ACTIVATE.on_interact)
         var inter = false
         loop _, c in ev.comps {
