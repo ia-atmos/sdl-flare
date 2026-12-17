@@ -57,3 +57,53 @@ meanwhile.
   other tables each on its own line, then `pin ctx = [ens = ens, ...]`),
   passed as one argument, or functions defined inside that block. A task
   in its own `pub` works only for a task pinned at the top level.
+
+## `emit @pub` does not reach an awaiter across modules (2026-12-17)
+
+At lang 4965f7aa, a task of a pool in one module (`mod.atm`) emits
+`emit @pub :clicked`; a task of the main file awaits it with
+`await @(mod.t) :clicked`, and is never woken. The same program in one
+file wakes it (`got`).
+
+```
+;; mod.atm
+pin mod = [t = nil]
+task B () {
+    loop {
+        await :click
+        emit @pub :clicked
+    }
+}
+pin bs = tasks()
+func mod.init () {
+    set :out mod.t = spawn @bs B()
+}
+mod
+
+;; main.atm
+val mod = import "mod.atm"
+mod.init()
+task M () {
+    spawn {
+        loop {
+            await @(mod.t) :clicked
+            print("got")            ;; never printed
+        }
+    }
+    loop {
+        await :frame
+        emit @(mod.t) :click
+    }
+}
+spawn {
+    await M()
+}
+emit :frame
+emit :frame
+print("end")                        ;; --> end
+```
+
+Found with the click of Continue of the game over (the menu in
+`src/hud.atm`, the map in `src/play.atm`). Meanwhile the menu reads the
+label of the button (`hud.click`), which is the form PORTS.md asks for
+anyway. Sent to the session of the compiler.

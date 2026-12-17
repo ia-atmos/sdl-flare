@@ -77,14 +77,16 @@ bool WidgetButton::checkClickAt(int x, int y) {
 }
 ```
 
-Port (`src/hud.atm`): the two states are two phases of a task; each phase
-draws itself, so the render does not test a flag.
+Port (`src/hud.atm`): the two states are two phases of a task, each
+under a label; each phase draws itself, so the render does not test a
+flag. The menu reads the label to know a click: a button at `::down::`,
+MAIN1 released, the mouse inside.
 
 ```
-task hud.Button (k) {
-    val b = hud.go@k
+task hud.Button (b) {
+    ::live::
     loop {
-        ;; up: drawn by its hover
+        ::up::
         par :any {
             loop { await :hud.button ; hud.draw_button(b, if b.hover => 2 => 0) }
         } with {
@@ -94,17 +96,20 @@ task hud.Button (k) {
             }
         }
         fl.lock(fl.Input.MAIN1, true)
-        ;; down: drawn pressed
+        ::down::
         par :any {
             loop { await :hud.button ; hud.draw_button(b, 1) }
         } with {
-            val p = await :hud.click -> filter \{
+            await :hud.click -> filter \{
                 set b.hover = hud.button_inside(b)
                 !fl.locked(fl.Input.MAIN1)
             }
-            set p.clicked = b.hover
         }
     }
+}
+
+func hud.click (t, b) {
+    (tag(data.path(t)@0) == :down) && !fl.locked(fl.Input.MAIN1) && hud.button_inside(b)
 }
 ```
 
@@ -262,14 +267,18 @@ port keeps each order:
 
 - the events are spawned in reverse at the load, so that the order of the
   pool is the walk of the original (`event.spawn`);
-- a walk emits to each task (`emit @t :event.walk(p)`); the first match
-  sets `p.done`, and the walk stops (`until p.done`);
+- a walk emits to each task (`emit @t :event.walk(p)`), and the task
+  decides by the payload whether it runs; a walk that stops at the first
+  match (the hotspots) reads each task instead, its label (`::ready::`)
+  and its data, and emits only to the one it chose;
 - an item that the original removes is a task that ends, which the pool
   skips;
 - for the stacks of loot, spawned as they drop, and for the delayed
   events, the walker copies the pool to a vector and emits from its end
   (`loot.reversed`, `event.logic`).
 
-The cost: a vector per walk, and an emit per item where the original
-reads a field. The gain: the timers, `inside`, `on_ground`, and the
+No walk asks a task a question with an event that comes back: it reads
+the task (its label by `data.path`, or its fields), and emits only an
+action. The cost: a vector per walk, and an emit per item where the
+original reads a field. The gain: the timers, `inside`, `on_ground`, and the
 queue of copies are gone (doc/state.md).
