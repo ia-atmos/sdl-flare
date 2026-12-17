@@ -107,3 +107,11 @@ Found with the click of Continue of the game over (the menu in
 `src/hud.atm`, the map in `src/play.atm`). Meanwhile the menu reads the
 label of the button (`hud.click`), which is the form PORTS.md asks for
 anyway. Sent to the session of the compiler.
+
+Confirmed by the compiler session as a runtime bug, not only of modules:
+an emit at a place looks for awaiters only under the place's holder (the
+task where the place, or its pool, is pinned). `bs` is pinned in the
+module, so an awaiter in main is outside; one file shows it too when
+`set :out` takes a task out of an inner block. Fixed on lang branch
+`at-out` (57595021), not merged yet. Workaround: pin the pool in the
+importer and pass it to the module. The port needs neither.
