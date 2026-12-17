@@ -13,7 +13,7 @@
 ;;      switch (cur_state) {...}        loop { set act = await Act(...) }
 ;;      set_dir_timer                   the task Turning
 ;;
-;; `task.stats` is the hero as the rest of the game sees it: position, direction,
+;; `pub.stats` is the hero as the rest of the game sees it: position, direction,
 ;; stats, and the state of the original (`state`, for the trace and the
 ;; drawing only).
 
@@ -349,20 +349,20 @@ task LowHp (h) {
 }
 
 ;; The direction may change at once, and then not again for 6 logic frames
-;; (`set_dir_timer` of 100ms), unless the move keys are released. `task.can_turn`
+;; (`set_dir_timer` of 100ms), unless the move keys are released. `pub.can_turn`
 ;; is true while it may change.
 task Turning (h) {
-    set task.can_turn = true
+    set pub.can_turn = true
     loop {
         await :hero.turned
-        set task.can_turn = false
+        set pub.can_turn = false
         ;; set_dir_timer.tick() in the prologue of each frame, and reset
         ;; when the move keys are not pressed
         loop i in 6 {
             await :hero.prologue
             until !hero.pressing_move(h)
         }
-        set task.can_turn = true
+        set pub.can_turn = true
     }
 }
 
@@ -527,8 +527,8 @@ task HDead (h, turning) {
 
 ;; The hero in a map, from `pos`. `st`: the stats of hero.stats.
 task Hero (st, pos) {
-    set task.stats = [
-        task = task, act_hit = HHit, act_dead = HDead, name = "Bench", id = 0, hero = true, base = st.base,
+    set pub.stats = [
+        task = pub, act_hit = HHit, act_dead = HDead, name = "Bench", id = 0, hero = true, base = st.base,
         class_base = st.class_base, primary = st.primary,
         equip = [], items = [], currency = hero.currency,
         melee_range = 1.0, in_combat = false, next = nil, cursor_enemy = nil,
@@ -542,7 +542,7 @@ task Hero (st, pos) {
         camera_lock = true,     ;; teleport_camera_lock, until the camera is near
         anims = anim.load("animations/hero.txt"),
     ]
-    val h = task.stats
+    val h = pub.stats
     ;; SaveLoad::loadClass: the equipment of the class, each in the first
     ;; empty slot of its type, then applied
     loop _, id in hero.equipment {
@@ -600,7 +600,7 @@ task Hero (st, pos) {
         fl.col_unblock(h.x, h.y)
         set h.using_main1 = fl.pressed(fl.Input.MAIN1)
         ;; StatBlock::logic: timers and regeneration
-        effect.logic(h, fx, task)
+        effect.logic(h, fx, pub)
         base.timer_tick(h.cooldown_hit)
         base.timer_tick(h.cooldown)
         if (h.hp <= h.hp_max) && (h.hp > 0) {

@@ -13,7 +13,7 @@
 ;;      cur_state = ENTITY_DEAD             EDead()
 ;;
 ;; What the enemy perceives of the fight (in combat, line of sight, the
-;; target and its distance) and its timers are fields of `task.stats`, as stats
+;; target and its distance) and its timers are fields of `pub.stats`, as stats
 ;; of the original, since the order of their tests in a frame is that of
 ;; the original, and the draws of the generator follow it.
 
@@ -522,8 +522,8 @@ func ai_act (e, step) {
 }
 
 task Enemy (st, me) {
-    set task.stats = [
-        task = task, name = st.name, x = fl.f32(me.x), y = fl.f32(me.y), dir = me.dir,
+    set pub.stats = [
+        task = pub, name = st.name, x = fl.f32(me.x), y = fl.f32(me.y), dir = me.dir,
         hp = st.hp, hp_max = st.hp, mp = st.mp, base = st.base, speed = st.speed, xp = st.xp,
         level = st.level, suppress_hp = st.suppress_hp, lifeform = st.lifeform,
         hero_ally = false, corpse_has_collision = st.corpse_has_collision,
@@ -552,7 +552,7 @@ task Enemy (st, me) {
         next = nil,
         anims = anim.load(st.animations),
     ]
-    val e = task.stats
+    val e = pub.stats
     loop _, l in st.loot {
         loot.parse(l, e.loot)
     }
@@ -607,7 +607,7 @@ task Enemy (st, me) {
         ;; not; it gives whether it is in combat after, and whether it
         ;; decided (not when stunned: then it keeps what it was)
         val func frame (hero_st, c, prov) {
-            effect.logic(e, fx, task)
+            effect.logic(e, fx, pub)
             ai_stats_logic(e, hero_st, c)
             ;; doUpkeep: a teleport of a power
             if e.teleport {

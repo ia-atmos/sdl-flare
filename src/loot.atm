@@ -35,7 +35,7 @@ pin loot = [
 ;; and place, and the animation of its item for its quantity. It flies until
 ;; its animation lands, then it is on the ground; it ends when picked up.
 task loot.Stack (id, q, x, y) {
-    set task.stack = [id = id, q = q, x = x, y = y, cur = nil]
+    set pub.stack = [id = id, q = q, x = x, y = y, cur = nil]
     val itm = item.get(id)
     if itm && (#itm.loot_animation > 0) {
         var la = itm.loot_animation@(#itm.loot_animation - 1)
@@ -45,29 +45,29 @@ task loot.Stack (id, q, x, y) {
                 break
             }
         }
-        set task.stack.cur = anim.cursor(anim.get(anim.load(la.name), ""))
+        set pub.stack.cur = anim.cursor(anim.get(anim.load(la.name), ""))
     }
     par :any {
         ;; more of its item at its place
         loop {
             val p = await :loot.merge
-            set task.stack.q = task.stack.q + p.q
+            set pub.stack.q = pub.stack.q + p.q
         }
     } with {
         await :loot.take
     } with {
         ;; its animation, in each loot step
-        if task.stack.cur {
+        if pub.stack.cur {
             loop on :loot.logic {
-                anim.advance(task.stack.cur)
+                anim.advance(pub.stack.cur)
             }
         }
         await false
     } with {
         ;; flying, until its animation lands; then on the ground
-        if task.stack.cur {
+        if pub.stack.cur {
             await :loot.logic -> filter \{
-                if task.stack.cur.a.default_active => anim.is_second_last(task.stack.cur) => anim.is_active(task.stack.cur)
+                if pub.stack.cur.a.default_active => anim.is_second_last(pub.stack.cur) => anim.is_active(pub.stack.cur)
             }
         }
         loop {

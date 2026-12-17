@@ -84,22 +84,22 @@ task Effect (e, fx) {
     ;; animation while it lives (drawn with the entity, Entity::addRenders),
     ;; the charge of a shield until it is spent, and its icon and timer
     ;; (MenuActiveEffects)
-    set task.effect = [id = fx.id, type = fx.type, icon = fx.icon || -1, name = fx.name || "",
+    set pub.effect = [id = fx.id, type = fx.type, icon = fx.icon || -1, name = fx.name || "",
                cur = fx.dur, dur = fx.dur, above = fx.above,
                anim = if fx.animation => anim.cursor(anim.get(anim.load(fx.animation), "")) => nil,
                m = fx.m, max = fx.m]
     val shield = (fx.type ?? ("shield"))
     spawn {
         loop on :fx.logic {
-            if task.effect.anim && !anim_completed(task.effect.anim) {
-                anim.advance(task.effect.anim)
+            if pub.effect.anim && !anim_completed(pub.effect.anim) {
+                anim.advance(pub.effect.anim)
             }
         }
     }
     ;; the status, with the timer at `cur`: damage over time on each whole
     ;; second of the timer (or at its begin, if shorter than a second)
     val func status (cur) {
-        set task.effect.cur = cur - 1       ;; the timer ticks after the status
+        set pub.effect.cur = cur - 1       ;; the timer ticks after the status
         val timed = ((cur % 60) == 0) || ((fx.dur < 60) && (cur == fx.dur))
         match fx.type {
             ("stun") => { set e.stun = true }
@@ -112,7 +112,7 @@ task Effect (e, fx) {
             loop on :fx.logic {
                 status(0)
                 ;; a shield spent ends (EffectManager::logic)
-                until shield && (task.effect.max > 0) && (task.effect.m == 0)
+                until shield && (pub.effect.max > 0) && (pub.effect.m == 0)
             }
         } else {
             ;; ticked in each logic after the one that sets the status

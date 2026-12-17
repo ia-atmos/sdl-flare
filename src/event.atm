@@ -335,7 +335,7 @@ func event.fires (ev, p) {
 ;; cooldown once the delay is over). With a delay, a task in the pool `ds`
 ;; runs it at the end of the delay (the delayed copy of the original).
 task event.Event (ev, ds) {
-    set task.ev = ev            ;; the event is data of the map
+    set pub.ev = ev            ;; the event is data of the map
     par :any {
         ;; the cooldown of its power (the StatBlock of the event)
         if ev.stats {

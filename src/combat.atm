@@ -9,7 +9,7 @@
 ;;      power_activate(id, src, ox, oy, tx, ty)     PowerManager::activate
 ;;      take_hit(target, hz, src)           Entity::takeHit: true on a hit
 ;;
-;; A source or target is the `task.stats` of the hero or of an enemy: `id`, `x`,
+;; A source or target is the `pub.stats` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
 import math, string, vector, to, is, bit
@@ -543,7 +543,7 @@ func hazard_draw (hz) {
 ;; with its last step, or with a hit or a wall (`p.cut`); it is removed at
 ;; the next walk (`:hz.sweep`). A lifespan of 0 is one step.
 task Hazard (hz) {
-    set task.hz = hz
+    set pub.hz = hz
     val d, l = hz.delay, hz.lifespan
     par :any {
         ;; drawn once its delay is over
