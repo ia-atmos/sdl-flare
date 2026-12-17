@@ -4,6 +4,7 @@
 // block tiles, and the movement of an entity, with 32-bit floats.
 //
 // It is included by `engine/flare.h`, after `engine/map.h`.
+// class of C: numeric fidelity (32-bit floats and the order of the original)
 
 // the tile types, as MapCollision
 enum {

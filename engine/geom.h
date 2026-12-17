@@ -2,6 +2,7 @@
 // Entity::faceNextBest): directions, angles, distances, and vectors.
 //
 // It is included by `engine/flare.h`, after `engine/map.h`.
+// class of C: numeric fidelity (32-bit floats and the order of the original)
 
 // Utils::calcTheta
 static float fl_theta (float x1, float y1, float x2, float y2) {

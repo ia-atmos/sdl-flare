@@ -3,6 +3,7 @@
 // open list is the same binary heap, so that ties go the same way.
 //
 // It is included by `engine/flare.h`, after `engine/collision.h`.
+// class of C: numeric fidelity (32-bit floats and the order of the original)
 
 #include <float.h>
 

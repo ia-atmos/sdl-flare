@@ -23,6 +23,7 @@
 // The test mode is that of the environment; `run.sh` converts the
 // variables of the patched original to it (see `doc/fidelity.md`), but
 // FLARE_SEED and FLARE_TRACE, which are read here.
+// class of C: embedding (the C that Atmos calls, and its conversions)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,6 +60,7 @@ static const char* fl_env (const char* name) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // RANDOM: the generator of the patched original (`Bench.h`)
+// class of C: numeric fidelity (32-bit floats and the order of the original)
 ///////////////////////////////////////////////////////////////////////////////
 
 static uint64_t FL_RND = 0;
@@ -73,6 +75,7 @@ static int fl_rand (void) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // FILES
+// class of C: missing in the standard library
 ///////////////////////////////////////////////////////////////////////////////
 
 // The names of the files of a directory that end in `ext`, in the order
@@ -99,6 +102,7 @@ static AVal fl_dir (const char* path, const char* ext) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // TRACE
+// class of C: C by design (the oracle: the trace)
 ///////////////////////////////////////////////////////////////////////////////
 
 static FILE* FL_TRACE = NULL;
@@ -113,6 +117,7 @@ static void fl_trace (const char* s) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // IMAGES
+// class of C: drawing the environment does not offer
 ///////////////////////////////////////////////////////////////////////////////
 
 typedef struct {
@@ -189,6 +194,7 @@ static void fl_img_draw (int i, int sx, int sy, int sw, int sh, int dx, int dy,
 
 ///////////////////////////////////////////////////////////////////////////////
 // SHAPES
+// class of C: drawing the environment does not offer
 ///////////////////////////////////////////////////////////////////////////////
 
 // fills a rectangle with a color 0xRRGGBBAA, with no blending, as SDL_FillRect
@@ -200,6 +206,7 @@ static void fl_fill (int64_t rgba, int x, int y, int w, int h) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // FONTS
+// class of C: drawing the environment does not offer
 ///////////////////////////////////////////////////////////////////////////////
 
 #define FL_FONTS_MAX 64
@@ -484,6 +491,7 @@ static void fl_tooltip (int bgi, int fi, const char* s, int color, int x, int y,
 
 ///////////////////////////////////////////////////////////////////////////////
 // INPUT, as InputState and SDLInputState of the original
+// class of C: bindings of a C library (SDL input)
 ///////////////////////////////////////////////////////////////////////////////
 
 // the actions of Input:: of the original, in its order
@@ -568,6 +576,7 @@ static void fl_input_mouse (int x, int y, int button, int down) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // START
+// class of C: embedding (the C that Atmos calls, and its conversions)
 ///////////////////////////////////////////////////////////////////////////////
 
 // InputState::handle, after the frame: what was released in it is no

@@ -2,6 +2,7 @@
 // pixel by pixel in a surface, once per map (prerenderIso), and the pixels
 // of the hero, the enemies, the NPCs, and the teleports in another, per
 // frame (renderEntitiesIso); both blitted into the area of the map.
+// class of C: performance of a hot pixel loop
 
 static SDL_Surface* FL_MM = NULL;           // the tiles, at the zoom
 static SDL_Surface* FL_MM_ENT = NULL;       // the entities, of the area
