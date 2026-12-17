@@ -1,9 +1,10 @@
 ;; Combat: powers activated, hazards, and hits, as PowerManager,
 ;; HazardManager, Hazard, and Entity::takeHit of the original.
 ;;
-;; A hazard is a task, alive while its lifespan lasts. The game awakes the
-;; hazards once per logic frame, after the enemies, in the reverse order
-;; of their creation (as HazardManager::logic), with `:hazard.logic`.
+;; A hazard is a task (Hazard), alive while its lifespan lasts. The game
+;; awakes the hazards once per logic frame, after the enemies, in the
+;; reverse order of their creation (as HazardManager::logic), with
+;; `:hz.logic`.
 ;;
 ;;      power_activate(id, src, ox, oy, tx, ty)     PowerManager::activate
 ;;      take_hit(target, hz, src)           Entity::takeHit: true on a hit
@@ -24,8 +25,7 @@ val loot = import "loot.atm"
 val effect = import "effect.atm"
 
 pin combat = [
-    hazards = nil,      ;; the pool of hazards of the map
-    list = nil,         ;; the hazards in order of creation
+    list = nil,         ;; the hazards of the map, a pool in order of creation
     last_enemy = nil,   ;; the id of the enemy of the last hit (HazardManager::last_enemy)
     new = [],           ;; hazards made in this frame (PowerManager::hazards)
 ]
@@ -70,7 +70,7 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
         power = pw, power_id = id, src_id = world.id(src),
         source = pw.source_type || (if src.hero => "hero" => "enemy"),
         crit = base.stat(src, :crit), accuracy = base.stat(src, :accuracy),
-        damage = [], dir = 0, lifespan = pw.lifespan, active = !pw.no_attack,
+        damage = [], dir = 0, lifespan = pw.lifespan,
         delay = 0, x = ox, y = oy, hit = [], sx = 0.0, sy = 0.0,
         cur = if pw.animation !? ("") => anim.cursor(anim.get(anim.load(pw.animation), "")) => nil,
     ]
@@ -461,91 +461,164 @@ func take_hit (t, hz, src) {
     true
 }
 
-;; HazardManager::logic, once per frame after the enemies
+;; Hazard::isDangerousNow, the hits of one step: the enemies (unless the
+;; source is an enemy), then the hero (unless the source is the hero), not
+;; hit before. True at a hit that stops it (not multitarget); then, unless
+;; its animation completes, its life ends with this step (`p.cut`).
+func hazard_hits (hz, p) {
+    val func stop () {
+        if !hz.power.complete_animation {
+            set p.cut = true
+        }
+        true
+    }
+    loop et in p.ens {
+        val e = et.stats
+        if (hz.source ?? ("enemy")) {
+            ;; not the enemies of an enemy source
+        } else {
+            if (e.hp > 0) && (fl.dist(hz.x, hz.y, e.x, e.y) < hz.power.radius) && !is.in(e.id, hz.hit) {
+                set hz.hit@+ = e.id
+                val hit = take_hit(e, hz, base.ref_get(hz.src))
+                if !hz.power.beacon {
+                    base.ref_set(combat, :last_enemy, e)
+                }
+                if hit && !hz.power.multitarget {
+                    return stop()
+                }
+            }
+        }
+    }
+    if hz.source !? ("hero") {
+        val h = p.hp
+        if (h.hp > 0) && (fl.dist(hz.x, hz.y, h.x, h.y) < hz.power.radius) && !is.in(0, hz.hit) {
+            set hz.hit@+ = 0
+            if take_hit(h, hz, base.ref_get(hz.src)) && !hz.power.multitarget {
+                return stop()
+            }
+        }
+    }
+    false
+}
+
+;; Hazard::logic, a step past the delay: its animation, its move; a wall
+;; ends its life with this step (`p.cut`), with the wall powers of its chain
+func hazard_move (hz, p) {
+    if hz.cur {
+        anim.advance(hz.cur)
+    }
+    if (hz.sx != 0) || (hz.sy != 0) {
+        set hz.x = fl.f32(hz.x + hz.sx)
+        set hz.y = fl.f32(hz.y + hz.sy)
+        if !fl.col_valid(hz.x, hz.y, fl.MOVE.FLYING, fl.COLLIDE.HAZARD) {
+            set p.cut = true
+            loop _, c in hz.power.chain {
+                if (c.type ?? ("wall_power")) && base.percent_f(c.chance) {
+                    val n = #combat.new
+                    power_activate(c.id, base.ref_get(hz.src), hz.x, hz.y, hz.x, hz.y)
+                    if power.get(c.id).directional && (#combat.new > n) {
+                        set combat.new@(#combat.new - 1).dir = hz.dir
+                    }
+                }
+            }
+        }
+    }
+}
+
+;; the render of a hazard (Hazard::addRenderable)
+func hazard_draw (hz) {
+    if hz.cur {
+        val g = anim.gfx(hz.cur.a, hz.cur.sub, hz.dir)
+        if g {
+            val fl_ = hz.power.on_floor
+            fl.ren(fl_, g@0, g@1, g@2, g@3, g@4, g@5, g@6, hz.x, hz.y, if fl_ => 0 => 2, false)
+        }
+    }
+}
+
+;; A hazard (Hazard of the original): a step per logic frame (`:hz.logic`,
+;; in the walk of the hazards). First its delay, then its lifespan, in
+;; steps; drawn once the delay is over; dangerous while active (until a hit
+;; that stops it), at the active frames of its animation. Its life ends
+;; with its last step, or with a hit or a wall (`p.cut`); it is removed at
+;; the next walk (`:hz.sweep`). A lifespan of 0 is one step.
+task Hazard (hz) {
+    set task.hz = hz
+    val d, l = hz.delay, hz.lifespan
+    par :any {
+        ;; drawn once its delay is over
+        await :hz.ready
+        loop {
+            await :hz.draw
+            hazard_draw(hz)
+        }
+    } with {
+        ;; dangerous, until a hit that stops it
+        if !hz.power.no_attack {
+            loop {
+                val p = await :hz.danger
+                until hazard_hits(hz, p)
+            }
+        }
+        await false
+    } with {
+        val func danger (p) {
+            if (hz.cur == nil) || anim.is_active(hz.cur) {
+                emit :hz.danger(p)
+            }
+        }
+        if d == 0 {
+            emit :hz.ready
+        }
+        ;; the delay: its last step is dangerous
+        val cut = loop i in (if l == 0 => math.min(d, 1) => d) {
+            val p = await :hz.logic
+            if i == (d - 1) {
+                emit :hz.ready
+                danger(p)
+            }
+            until p.cut
+        }
+        ;; the lifespan
+        if !cut {
+            loop _ in (if l > 0 => l => (if d == 0 => 1 => 0)) {
+                val p = await :hz.logic
+                hazard_move(hz, p)
+                danger(p)
+                until p.cut
+            }
+        }
+        await :hz.sweep
+    }
+}
+
+;; HazardManager::logic, once per frame after the enemies: the hazards whose
+;; life ended go, the new ones come, and each makes a step, the last one
+;; first
 func hazards_logic (ens, hp) {
-    val l = combat.list
-    ;; the expired ones go
+    loop t in combat.list {
+        emit @t :hz.sweep
+    }
+    loop _, hz in combat.new {
+        spawn @(combat.list) Hazard(hz)
+    }
+    set combat.new = []
+    val l = []
+    loop t in combat.list {
+        set l@+ = t
+    }
     var i = #l
     loop {
         while i > 0
         set i -= 1
-        if l@i.lifespan == 0 {
-            vector.remove(l, i)
-        }
+        emit @(l@i) :hz.logic [ens = ens, hp = hp, cut = false]
     }
-    ;; the new ones come
-    loop _, hz in combat.new {
-        set l@+ = hz
-    }
-    set combat.new = []
-    set i = #l
-    loop {
-        while i > 0
-        set i -= 1
-        val hz = l@i
-        ;; Hazard::logic
-        if hz.delay > 0 {
-            set hz.delay = hz.delay - 1
-        } else {
-            if hz.lifespan > 0 {
-                set hz.lifespan = hz.lifespan - 1
-            }
-            if hz.cur {
-                anim.advance(hz.cur)
-            }
-            if (hz.sx != 0) || (hz.sy != 0) {
-                set hz.x = fl.f32(hz.x + hz.sx)
-                set hz.y = fl.f32(hz.y + hz.sy)
-                if !fl.col_valid(hz.x, hz.y, fl.MOVE.FLYING, fl.COLLIDE.HAZARD) {
-                    set hz.lifespan = 0
-                    ;; the wall powers of the chain, at the hazard
-                    loop _, c in hz.power.chain {
-                        if (c.type ?? ("wall_power")) && base.percent_f(c.chance) {
-                            val n = #combat.new
-                            power_activate(c.id, base.ref_get(hz.src), hz.x, hz.y, hz.x, hz.y)
-                            if power.get(c.id).directional && (#combat.new > n) {
-                                set combat.new@(#combat.new - 1).dir = hz.dir
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        ;; isDangerousNow: active, no delay, at an active frame of its animation
-        if hz.active && (hz.delay == 0) && ((hz.cur == nil) || anim.is_active(hz.cur)) {
-            loop et in ens {
-                val e = et.stats
-                if (hz.source ?? ("enemy")) {
-                    ;; not the enemies of an enemy source
-                } else {
-                    if (e.hp > 0) && hz.active && (fl.dist(hz.x, hz.y, e.x, e.y) < hz.power.radius) && !is.in(e.id, hz.hit) {
-                        set hz.hit@+ = e.id
-                        val hit = take_hit(e, hz, base.ref_get(hz.src))
-                        if !hz.power.beacon {
-                            base.ref_set(combat, :last_enemy, e)
-                        }
-                        if hit && !hz.power.multitarget {
-                            set hz.active = false
-                            if !hz.power.complete_animation {
-                                set hz.lifespan = 0
-                            }
-                        }
-                    }
-                }
-            }
-            if hz.source !? ("hero") {
-                val h = hp
-                if (h.hp > 0) && hz.active && (fl.dist(hz.x, hz.y, h.x, h.y) < hz.power.radius) && !is.in(0, hz.hit) {
-                    set hz.hit@+ = 0
-                    if take_hit(h, hz, base.ref_get(hz.src)) && !hz.power.multitarget {
-                        set hz.active = false
-                        if !hz.power.complete_animation {
-                            set hz.lifespan = 0
-                        }
-                    }
-                }
-            }
-        }
+}
+
+;; the hazards of the map, in order of creation (HazardManager::render)
+func combat.hazards_draw () {
+    loop t in combat.list {
+        emit @t :hz.draw
     }
 }
 

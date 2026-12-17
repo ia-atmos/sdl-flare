@@ -280,7 +280,8 @@ task MapRun (path, pos, h, how) {
     ;; NPCManager::handleNewMap, after the enemies
     val npcs = npc.load(m)
     set hud.npcs = npcs
-    set combat.list = []
+    pin hzs = tasks()           ;; the hazards (HazardManager)
+    set :out combat.list = hzs
     pin stacks = tasks()        ;; the loot on the map (LootManager)
     set :out loot.ground = stacks
     set loot.map = []
@@ -334,15 +335,7 @@ task MapRun (path, pos, h, how) {
                     }
                 }
             }
-            loop _, hz in combat.list {
-                if (hz.delay == 0) && hz.cur {
-                    val g = anim.gfx(hz.cur.a, hz.cur.sub, hz.dir)
-                    if g {
-                        val fl_ = hz.power.on_floor
-                        fl.ren(fl_, g@0, g@1, g@2, g@3, g@4, g@5, g@6, hz.x, hz.y, if fl_ => 0 => 2, false)
-                    }
-                }
-            }
+            combat.hazards_draw()
         }
     }
 
