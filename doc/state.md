@@ -65,6 +65,9 @@ to do next is a state variable, and goes.
 | `in_combat`, `join_combat` of an enemy | the phases out of combat and in combat; a hit provokes (`:enemy.provoke`); `in_combat` stays only as data for the minimap | ce1aacc |
 | `fleeing`, `los` of an enemy (fields used within one frame) | values of the frame, given by `ai_find_target` | 611dd3d |
 | `corpse_timer` of an enemy | the corpse lasts its frames in a loop that awaits, then is `gone` | 111b4c4 |
+| `game_over` of the hero | the menu shows with the corpse: Continue respawns in the same frame, before the render | 4dd5d49 |
+| `death_penalty`, `equip_changed` of the hero | tasks of the hero that await their point of the next frame (`:hero.inventory`, `:hero.menus`) | 2ed6c69 |
+| `hud.map_change` | a task of the map that prerenders the minimap at its first render | ebd8192 |
 
 `corpse` of the hero and of an enemy stays as data: the HUD and the
 render read it to draw.
@@ -80,10 +83,7 @@ render read it to draw.
 | the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | each is one condition among others in the decision of a frame; as a task the decision would read its `pub` (#33, answered: kept as data) |
 | hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
 | events: `inside` (on_leave), `delay` and the queue `delayed` | flag, timer | a task per event that awaits enter and leave; a task per delayed copy (#34) |
-| `death_penalty`, `equip_changed` of the hero (applied a frame later) | flags | an event awaited at the point of `MenuInventory::logic` of the next frame (#34) |
-| `game_over` of the hero | flag (the menu shows) | a task `GameOver` spawned by `HCorpse`, which draws the menu and ends at Continue (#34) |
 | `camera_lock` of the hero | flag | a task `CameraLock` with `pub`, restarted at a warp (#34) |
-| `hud.map_change` | flag to the draw | the prerender of the minimap at the load, if the collision is then final (#34) |
 | `timeout` of the enemy menu | timer | `watching` in a task of the menu, restarted by the focus (#34) |
 | `pressed`, `hover` of a button | flags | a task per button: a press, then a release (#32) |
 | `on_ground` of loot, `life` of a combat text | sprite phase, timer | a task per drop, per text (#34) |
