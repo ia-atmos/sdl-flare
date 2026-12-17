@@ -68,6 +68,7 @@ to do next is a state variable, and goes.
 | `game_over` of the hero | the menu shows with the corpse: Continue respawns in the same frame, before the render | 4dd5d49 |
 | `death_penalty`, `equip_changed` of the hero | tasks of the hero that await their point of the next frame (`:hero.inventory`, `:hero.menus`) | 2ed6c69 |
 | `hud.map_change` | a task of the map that prerenders the minimap at its first render | ebd8192 |
+| `timeout` of the enemy menu (a timer ticked by the HUD) | the task `hud.EnemyMenu`: its frames, restarted by each focus | b984c52 |
 
 `corpse` of the hero and of an enemy stays as data: the HUD and the
 render read it to draw.
@@ -82,12 +83,12 @@ render read it to draw.
 | `collided`, `path_found`, `path`, `chance_path` of an enemy | the state of the path search | data of the path search of the original, kept between frames |
 | the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | each is one condition among others in the decision of a frame; as a task the decision would read its `pub` (#33, answered: kept as data) |
 | hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
-| events: `inside` (on_leave), `delay` and the queue `delayed` | flag, timer | a task per event that awaits enter and leave; a task per delayed copy (#34) |
+| events: `inside` (on_leave), `delay`, `cooldown` and the queue `delayed` | flag, timers | the events are the list of the original, walked in reverse with removals in the walk, and the hotspots stop at the first match; a task per event would need the walk to stay (#37, asked) |
 | `camera_lock` of the hero | flag | a task `CameraLock` with `pub`, restarted at a warp (#34) |
-| `timeout` of the enemy menu | timer | `watching` in a task of the menu, restarted by the focus (#34) |
 | `pressed`, `hover` of a button | flags | a task per button: a press, then a release (#32) |
-| `on_ground` of loot, `life` of a combat text | sprite phase, timer | a task per drop, per text (#34) |
+| `on_ground` of loot | sprite phase (drawn) | the stacks are a list walked in reverse for pickup and merge, as the events (#37) |
+| `life` of a combat text | age (drawn: its fade and its rise) | data: the age is what is drawn, and the merge of texts reads it |
 | C: `FL_PRESSING`, `FL_LOCK`, `FL_UNPRESS` | input flags | a task per key, press and release as two awaits (#34) |
-| C: `FL_SHAKE_TIMER` | timer | a task of the shake, awakened at the logic of the camera (#34) |
+| C: `FL_SHAKE_TIMER` | timer | the C translation of `Camera::logic`, whose shake draws from the generator inside it; kept with that C (#36) |
 | C: `FL_DRAWN_HERO` | flag in one render | the C translation of `MapRenderer::drawn_hero`, read by the alpha of the walls in the same render: a local still a flag; kept with the C of the render (#36) |
 | C: `FL_TANIMS[].cur` | counters of tile animations | a task per animated tile, per map (#34) |
