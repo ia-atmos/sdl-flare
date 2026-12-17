@@ -127,7 +127,7 @@ func hud.init () {
     ;; MenuEnemy: menus/enemy.txt, and its timeout (10 s by default)
     val em = hud.menu("menus/enemy.txt")
     val e = [x = em.x, y = em.y, pos = [0, 0, em.w, em.h], fill = nil, off = [0, 0],
-             text = nil, gfx = nil, bg = nil, timeout = base.timer(60 * 10)]
+             text = nil, gfx = nil, bg = nil, timeout = 60 * 10]       ;; in frames
     loop _, kv in em.keys {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
@@ -138,7 +138,7 @@ func hud.init () {
             ("text_pos") => { set e.text = hud.label_info(l) }
             ("bar_gfx") => { set e.gfx = v }
             ("background") => { set e.bg = v }
-            ("timeout") => { set e.timeout = base.timer(parse.duration(v)) }
+            ("timeout") => { set e.timeout = parse.duration(v) }
         }
     }
     set e.fill = e.fill || [e.pos@2, e.pos@3]
@@ -309,7 +309,7 @@ func hud.label_info (l) {
 func hud.enemy_focus (e) {
     if e && !e.suppress_hp {
         base.ref_set(hud, :enemy, e)
-        base.timer_begin(hud.emenu.timeout)
+        emit @:global :hud.focus
     }
 }
 
@@ -375,11 +375,8 @@ func hud.logic (h) {
     if !h.corpse {
         hud.bar_logic(h)
     }
-    ;; MenuEnemy::logic: hidden after its time, or with its corpse gone
-    base.timer_tick(hud.emenu.timeout)
-    if base.timer_end(hud.emenu.timeout) {
-        set hud.enemy = nil
-    }
+    ;; MenuEnemy::logic: hidden with its corpse gone (or after its time:
+    ;; the task hud.EnemyMenu)
     val en = base.ref_get(hud.enemy)
     if en && en.gone {
         set hud.enemy = nil
@@ -864,8 +861,30 @@ func hud.draw (h) {
 }
 
 
+;; MenuEnemy::logic: the enemy shown hides after its time (timeout) with no
+;; focus again; its timer ends at the first frame after a time of 0
+task hud.EnemyMenu () {
+    loop {
+        await :hud.focus
+        loop {
+            var again = false
+            par :any {
+                loop _ in math.max(hud.emenu.timeout, 1) {
+                    await :hud.logic
+                }
+            } with {
+                await :hud.focus
+                set again = true
+            }
+            until !again
+        }
+        set hud.enemy = nil
+    }
+}
+
 ;; the title of the regions, for the whole game
 spawn hud.Title()
+spawn hud.EnemyMenu()
 
 ;; the module is its table
 hud
