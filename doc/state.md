@@ -27,7 +27,7 @@ tests it to know what to do.
 | `in_combat`, `join_combat`, `los`, `encountered`, `fleeing`, `move_to_safe_dist`, `collided` | flags, per frame | fields of the enemy: the perception of the frame, tested in the order of the original, which decides the order of the draws |
 | `cooldown`, `cooldown_los`, `turn_timer`, `waypoint_timer`, `flee_timer`, `flee_cooldown_timer`, `path_found_fail_timer`, the cooldowns of the AI powers | timers, ticked per frame | timers of the enemy (`timer`, `timer_tick` in `src/ai.atm`): still state |
 | `effects` (`EffectManager::effect_list`, with a timer per effect) | list walked per frame | a task per effect in a pool of its entity (`src/effect.atm`), which sets the status while alive |
-| hazards (`HazardManager::h`, each with `lifespan`, `delay_frames`) | list walked per frame | a list of the frame, in reverse order as the original (`src/combat.atm`) |
+| hazards (`HazardManager::h`, each with `lifespan`, `delay_frames`) | list walked per frame | a task per hazard in a pool, walked in reverse as the original (`src/combat.atm`, a77e68e) |
 
 ## The hero, in combat (F5)
 
@@ -71,24 +71,29 @@ to do next is a state variable, and goes.
 | `timeout` of the enemy menu (a timer ticked by the HUD) | the task `hud.EnemyMenu`: its frames, restarted by each focus | b984c52 |
 | events: `inside` (on_leave), the timers `delay` and `cooldown`, the queue `delayed` | a task per event (`event.Event`), spawned in reverse so the walk is the order of the pool; the delay and the cooldown are its phases, and so is the inside of on_leave; a delayed event is a task (`event.Delayed`), the last first | cf809c4 |
 | `on_ground` of a stack of loot | a task per stack (`loot.Stack`): it flies until its animation lands, then is on the ground; the reverse walks go over the pool in reverse | dbaf9fa |
+| `pressed` of a button of the game over | a task per button (`hud.Button`): up, then down until MAIN1 is released; each phase draws itself | 6001c02 |
+| C: `FL_TANIMS[].cur`, `duration` (tile animations) | a task per animated tile (`map.TileAnim`), which sets the clip of its tile in C | 1a035c3 |
+| hazards: `delay`, `lifespan`, `active` | a task per hazard (`Hazard`): its delay, then its lifespan, in steps; dangerous until a hit that stops it | a77e68e |
 
 `corpse` of the hero and of an enemy stays as data: the HUD and the
 render read it to draw.
 
-### Left, and what would remove each
+### Left, and why
 
-| Variable | Kind | What would remove it |
-|----------|------|----------------------|
-| `state` of an enemy, as tested by `ai_check_move`, `ai_check_power` | enum | `EMove` apart from `EStance`, and phases (`:enemy.move`, then `:enemy.step`) sent to the action; the tests gate draws of the generator (#33) |
-| `next` of the hero and of an enemy (a hit or a death requested by combat) | request | an event to the action, awaited in a `par :any` with the step; it must still change action only at the step (#33) |
-| `move_to_safe_dist` of an enemy (the flight) | mode, kept across frames and out of combat | a phase of flight; it outlives the combat phase, so it does not nest in it (#34) |
-| `collided`, `path_found`, `path`, `chance_path` of an enemy | the state of the path search | data of the path search of the original, kept between frames |
-| the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | each is one condition among others in the decision of a frame; as a task the decision would read its fields (#33, answered: kept as data) |
-| hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
-| `camera_lock` of the hero | flag | a task `CameraLock` with a field, restarted at a warp (#34) |
-| `pressed`, `hover` of a button | flags | a task per button: a press, then a release (#32) |
-| `life` of a combat text | age (drawn: its fade and its rise) | data: the age is what is drawn, and the merge of texts reads it |
-| C: `FL_PRESSING`, `FL_LOCK`, `FL_UNPRESS` | input flags | a task per key, press and release as two awaits (#34) |
-| C: `FL_SHAKE_TIMER` | timer | the C translation of `Camera::logic`, whose shake draws from the generator inside it; kept with that C (#36) |
-| C: `FL_DRAWN_HERO` | flag in one render | the C translation of `MapRenderer::drawn_hero`, read by the alpha of the walls in the same render: a local still a flag; kept with the C of the render (#36) |
-| C: `FL_TANIMS[].cur` | counters of tile animations | a task per animated tile, per map (#34) |
+Each was weighed for removal; the author left the choice to this
+session (2026-12-17: "va em frente sem me perguntar"), and these stay,
+each with its reason and what would remove it.
+
+| Variable | Kind | Why it stays | What would remove it |
+|----------|------|--------------|----------------------|
+| `state` of the hero and of an enemy | enum | it is printed by the trace (`state`, `ent`, `hero` lines): output of the oracle, not only a test; the decisions of `ai_check_power`, `ai_check_move` also test it, as `cur_state` in the original (#38) | the decisions inside the actions (`EStance`, `EMove`), a redesign of the AI; the trace would still need the value |
+| `next` of the hero and of an enemy | request | a hit or a death from combat changes the action only at its next step, and the last request of a frame wins, as `cur_state` assigned by `takeHit` in the original (#38) | an event to the action; it must be held until the step, so the hold would be a local of the same kind |
+| `move_to_safe_dist` of an enemy (the flight) | mode across frames | set by `checkMove` and cleared by `checkMoveStateMove` or the stance; it outlives the combat phase, so it does not nest in it | a phase of the move, with the decisions inside the actions (as `state`) |
+| `collided`, `path_found`, `path`, `chance_path` of an enemy | the path search | data of the search of the original, kept between frames | none: data |
+| the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | one condition among others in the decision of a frame (#33, answered: kept as data) | none chosen |
+| `camera_lock` of the hero, `can_turn` of `Turning` | gates | one condition among others in the moves of a frame, as the timers above (`teleport_camera_lock`, `set_dir_timer`) | as the timers |
+| `hover` of a button | flag | drawn (its row), and tested by the press | none: data |
+| `life` of a combat text | age | drawn (its fade and its rise), and read by the merge of texts | none: data |
+| C: `FL_PRESSING`, `FL_LOCK`, `FL_UNPRESS` | input | the input of the original (InputState), polled by every reader, and locked by the one that takes a press; the device, as the mouse position | a task per key; each reader would still poll it |
+| C: `FL_SHAKE_TIMER` | timer | the C translation of `Camera::logic`, whose shake draws from the generator inside it (#36) | the camera in Atmos |
+| C: `FL_DRAWN_HERO` | flag in one render | the C translation of `MapRenderer::drawn_hero`, read by the alpha of the walls in the same render (#36) | the render in Atmos |

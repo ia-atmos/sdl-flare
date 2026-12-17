@@ -40,12 +40,13 @@ Last review: 2026-11-18, through the whole conversation.
 | #29 | Excerpt, bad (strict pin): ref_set/ref_get, a task or a table | reported |
 | #30 | F6: what is left on screen after the game over menu | open, work |
 | #31 | Excerpt, idiomatic (game over): the row of a button by `ifs` | to report |
-| #32 | Excerpt, bad (game over): the button as a polled table | to report |
+| #32 | Excerpt, bad (game over): the button as a polled table | fixed: a task per button (6001c02); the excerpt stays for the report, as before and after |
 | #37 | The events of a map and the loot on the ground: lists of the original or tasks | answered (2026-12-17): #37a, done (cf809c4, dbaf9fa) |
 | #33 | State variables of the AI and the hazards | answered (2026-12-17): phases in the order of spawn; timers that gate a choice kept as data |
-| #34 | State variables left that keep the traces: the work list of doc/state.md | open, work |
+| #34 | State variables left that keep the traces: the work list of doc/state.md | done: buttons, tile animations, hazards; the rest stays, with reasons (doc/state.md, "Left, and why") |
 | #35 | on_hit powers of enemies (`ai_hit_power`) are not ported | open, work |
-| #36 | The rest of the review against PORTS.md (sections 6, 7, 10, 12) | open, work |
+| #36 | The rest of the review against PORTS.md (sections 6, 7, 10, 12) | done but the measures of section 10 (bench of the port) |
+| #38 | `state` and `next` of the hero and of the enemies | decided by this session (the author, 2026-12-17: "va em frente sem me perguntar"): kept, the trace prints `state` |
 | #26 | Excerpt, idiomatic (modules): a module and its table (src/base.atm) | reported |
 | #27 | Excerpt, bad (modules): the imports by name, and _G for cycles | reported |
 
@@ -374,3 +375,11 @@ frames by flags. Better: a task per button, `await` the press inside, then
 the release, and `emit` its click; kept as is for now because the menus'
 logic runs at a fixed place of the frame (MenuManager::logic) that the
 traces fix.
+
+#38 `state` and `next` (2026-12-17). `state` is printed by the trace, so
+it is output of the oracle as well as a test of the decisions; `next` is
+the request of combat, taken by the action at its next step, the last
+one of a frame winning. Options were: 1 keep both, documented; 2 an event
+per request (the hold until the step comes back as a local); 3 the
+decisions inside the actions (a redesign of the AI). The author left it
+to this session: 1.
