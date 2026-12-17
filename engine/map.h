@@ -25,25 +25,11 @@ typedef struct {
     int ox, oy;             // the offset
 } FlTile;
 
-typedef struct {
-    int frames;
-    int* x; int* y;         // the clip position of each frame
-    int* dur;               // the duration of each frame, in logic frames
-    int cur;                // the current frame
-    int duration;           // logic frames since the last change
-} FlTileAnim;
-
 static FlTile*     FL_TILES = NULL;
 static int         FL_TILES_N = 0;
-static FlTileAnim* FL_TANIMS = NULL;
-static int         FL_TANIMS_N = 0;
 static int         FL_TMAX_X = 0, FL_TMAX_Y = 0;     // max_size_x, max_size_y
 
 static void fl_tset_reset (void) {
-    for (int i=0; i<FL_TANIMS_N; i++) {
-        free(FL_TANIMS[i].x); free(FL_TANIMS[i].y); free(FL_TANIMS[i].dur);
-    }
-    free(FL_TANIMS); FL_TANIMS = NULL; FL_TANIMS_N = 0;
     free(FL_TILES); FL_TILES = NULL; FL_TILES_N = 0;
     FL_TMAX_X = FL_TMAX_Y = 0;
 }
@@ -74,40 +60,12 @@ static void fl_tset_done (void) {
     }
 }
 
-// one frame of the animation of a tile
-static void fl_tset_anim (int i, int x, int y, int dur) {
-    if (i < 0) {
-        return;
-    }
-    if (i >= FL_TANIMS_N) {
-        FL_TANIMS = realloc(FL_TANIMS, sizeof(FlTileAnim) * (i + 1));
-        memset(&FL_TANIMS[FL_TANIMS_N], 0, sizeof(FlTileAnim) * (i + 1 - FL_TANIMS_N));
-        FL_TANIMS_N = i + 1;
-    }
-    FlTileAnim* a = &FL_TANIMS[i];
-    a->x = realloc(a->x, sizeof(int) * (a->frames + 1));
-    a->y = realloc(a->y, sizeof(int) * (a->frames + 1));
-    a->dur = realloc(a->dur, sizeof(int) * (a->frames + 1));
-    a->x[a->frames] = x;
-    a->y[a->frames] = y;
-    a->dur[a->frames] = dur;
-    a->frames++;
-}
-
-// TileSet::logic, once per logic frame
-static void fl_tset_logic (void) {
-    for (int i=0; i<FL_TANIMS_N; i++) {
-        FlTileAnim* a = &FL_TANIMS[i];
-        if (!a->frames) {
-            continue;
-        }
-        if (i < FL_TILES_N && FL_TILES[i].img >= 0 && a->duration >= a->dur[a->cur]) {
-            FL_TILES[i].x = a->x[a->cur];
-            FL_TILES[i].y = a->y[a->cur];
-            a->duration = 0;
-            a->cur = (a->cur + 1) % a->frames;
-        }
-        a->duration++;
+// a frame of the animation of a tile (TileSet::logic): its clip in the
+// image, if the tile exists (the animations are tasks of src/map.atm)
+static void fl_tset_clip (int i, int x, int y) {
+    if (i >= 0 && i < FL_TILES_N && FL_TILES[i].img >= 0) {
+        FL_TILES[i].x = x;
+        FL_TILES[i].y = y;
     }
 }
 

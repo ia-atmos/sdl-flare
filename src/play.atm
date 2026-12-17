@@ -290,7 +290,7 @@ task MapRun (path, pos, h, how) {
 
     ;; the rest of the frame of the load
     event.logic(evs, ds, w, hp)
-    fl.tset_logic()
+    map.tset_logic()
     fl.cam_logic()
     play.trace(hp, es)
     ;; GameStatePlay::logic, after the trace: the hero respawned
@@ -415,7 +415,7 @@ task MapRun (path, pos, h, how) {
             }
         }
         event.logic(evs, ds, w, hp)
-        fl.tset_logic()
+        map.tset_logic()
         fl.cam_logic()
         play.trace(hp, es)
     }

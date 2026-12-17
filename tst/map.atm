@@ -22,7 +22,7 @@ fl.cam_warp(pos@0, pos@1)
 
 spawn {
     loop on :frame {
-        fl.tset_logic()
+        map.tset_logic()
         fl.cam_logic()
     }
 }

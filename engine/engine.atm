@@ -266,14 +266,11 @@ pin fl = [
     tset_tile = func (i, img, x, y, w, h, ox, oy) {
         `fl_tset_tile(fl_int($i), fl_int($img), fl_int($x), fl_int($y), fl_int($w), fl_int($h), fl_int($ox), fl_int($oy));`
     },
-    tset_anim = func (i, x, y, dur) {
-        `fl_tset_anim(fl_int($i), fl_int($x), fl_int($y), fl_int($dur));`
+    tset_clip = func (i, x, y) {
+        `fl_tset_clip(fl_int($i), fl_int($x), fl_int($y));`
     },
     tset_done = func () {
         `fl_tset_done();`
-    },
-    tset_logic = func () {
-        `fl_tset_logic();`
     },
     map_new = func (w, h) {
         `fl_map_new(fl_int($w), fl_int($h));`

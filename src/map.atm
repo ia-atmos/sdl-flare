@@ -5,12 +5,14 @@
 ;;      map.load(path)      loads a map, and evaluates to its header:
 ;;          :Map [path, w, h, title, music, tileset, hero=[x,y],
 ;;                bg=0xRRGGBBAA, secs=<the sections of the file>]
-;;      map.tileset(path)   loads a tileset into C, once
+;;      map.tileset(path)   loads a tileset into C, once, with a task per
+;;                          animated tile (map.TileAnim)
+;;      map.tset_logic()    a logic frame of the animations (TileSet::logic)
 ;;
 ;; The other sections of the file (npcs, enemies, events) are read by
 ;; the tasks that use them, from `secs`.
 
-import bit
+import bit, math
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -19,12 +21,45 @@ pin map = [
     tileset_path = nil,     ;; the tileset in C
 ]
 
+pin tanims = tasks()        ;; the animated tiles of the tileset
+
+;; An animated tile (TileSet::logic): each frame shows when its duration is
+;; over, the first one a logic frame later (the count starts at 0, and at 1
+;; after each change), in a loop; until another tileset
+task map.TileAnim (i, frames) {
+    par :any {
+        await :tset.reset
+    } with {
+        if frames@0@2 > 0 {
+            await :tset.logic
+        }
+        loop {
+            loop _, f in frames {
+                loop _ in math.max(f@2, 1) {
+                    await :tset.logic
+                }
+                fl.tset_clip(i, f@0, f@1)
+            }
+        }
+    }
+}
+
+func map.tset_logic () {
+    loop t in tanims {
+        emit @t :tset.logic
+    }
+}
+
 func map.tileset (path) {
     if path ?? map.tileset_path {
         return nil
     }
     set map.tileset_path = path
+    loop t in tanims {
+        emit @t :tset.reset
+    }
     fl.tset_reset()
+    val anims = []          ;; index -> frames [x, y, duration]
     var img = -1
     var first = true
     loop i, s in ini.load(path) || [] {
@@ -50,7 +85,10 @@ func map.tileset (path) {
                     var j = 1
                     loop {
                         while (l@j != nil) && (l@j !? (""))
-                        fl.tset_anim(idx, parse.int(l@j), parse.int(l@(j+1)), parse.duration(l@(j+2) || ""))
+                        if idx >= 0 {
+                            set anims@idx = anims@idx || []
+                            set anims@idx@+ = [parse.int(l@j), parse.int(l@(j+1)), parse.duration(l@(j+2) || "")]
+                        }
                         set j += 3
                     }
                 }
@@ -58,6 +96,9 @@ func map.tileset (path) {
         }
     }
     fl.tset_done()
+    loop i, frames in anims {
+        spawn @tanims map.TileAnim(i, frames)
+    }
 }
 
 func map.load (path) {
