@@ -41,7 +41,7 @@ Last review: 2026-11-18, through the whole conversation.
 | #30 | F6: what is left on screen after the game over menu | open, work |
 | #31 | Excerpt, idiomatic (game over): the row of a button by `ifs` | to report |
 | #32 | Excerpt, bad (game over): the button as a polled table | to report |
-| #33 | State variables that only a relaxed fidelity removes (the AI, the hazards, the timers) | asked to the author |
+| #33 | State variables of the AI and the hazards | answered (2026-12-17): phases in the order of spawn; timers that gate a choice kept as data |
 | #34 | State variables left that keep the traces: the work list of doc/state.md | open, work |
 | #35 | on_hit powers of enemies (`ai_hit_power`) are not ported | open, work |
 | #36 | The rest of the review against PORTS.md (sections 6, 7, 10, 12) | open, work |
@@ -105,7 +105,9 @@ as requests. Reported to atmos-pin.
   ids and copies go, traces identical, no slowdown; it depends on his
   decision of atmos-pin#16.
 
-#33 **State variables that only a relaxed fidelity removes.** The AI of
+#33 (Answered by the author on 2026-12-17: option 1, phases of the AI in
+the order of spawn, with the traces identical; the timers that gate a
+choice stay as data, listed in doc/state.md.) **State variables that only a relaxed fidelity removes.** The AI of
 an enemy (`state`, `next`, the perception flags, the timers ticked per
 frame) and the hazards (`delay`, `lifespan`) are tested each frame in
 the order of the original, with draws of the generator between the

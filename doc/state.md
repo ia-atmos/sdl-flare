@@ -62,6 +62,9 @@ to do next is a state variable, and goes.
 | `continue_clicked`, `respawn_request` of the hero | a click of Continue requests the respawn at once | 2868513 |
 | `corpse` of an enemy as control (tested per frame) | the life is a `par :any` that ends when `EDead` returns `:corpse`; then the corpse waits | de8d24e |
 | `encountered` of an enemy (first-time flag) | a first phase: until the hero is near, or a hit (`:enemy.encounter`) | 74a324b |
+| `in_combat`, `join_combat` of an enemy | the phases out of combat and in combat; a hit provokes (`:enemy.provoke`); `in_combat` stays only as data for the minimap | ce1aacc |
+| `fleeing`, `los` of an enemy (fields used within one frame) | values of the frame, given by `ai_find_target` | 611dd3d |
+| `corpse_timer` of an enemy | the corpse lasts its frames in a loop that awaits, then is `gone` | 111b4c4 |
 
 `corpse` of the hero and of an enemy stays as data: the HUD and the
 render read it to draw.
@@ -72,8 +75,9 @@ render read it to draw.
 |----------|------|----------------------|
 | `state` of an enemy, as tested by `ai_check_move`, `ai_check_power` | enum | `EMove` apart from `EStance`, and phases (`:enemy.move`, then `:enemy.step`) sent to the action; the tests gate draws of the generator (#33) |
 | `next` of the hero and of an enemy (a hit or a death requested by combat) | request | an event to the action, awaited in a `par :any` with the step; it must still change action only at the step (#33) |
-| the perception of an enemy: `in_combat`, `join_combat`, `los`, `fleeing`, `move_to_safe_dist`, `collided`, `path_found` | flags per frame | tasks per perception, if the order of the tests may change (#33) |
-| the timers ticked per frame: cooldowns, `flee_timer`, `turn_timer`, `waypoint_timer`, `path_fail_timer`, `corpse_timer`, `cooldown_hit`, the cooldowns of powers and of events | counters | `watching` and `await` per timer, if the order of the ticks and of the tests may change (#33) |
+| `move_to_safe_dist` of an enemy (the flight) | mode, kept across frames and out of combat | a phase of flight; it outlives the combat phase, so it does not nest in it (#34) |
+| `collided`, `path_found`, `path`, `chance_path` of an enemy | the state of the path search | data of the path search of the original, kept between frames |
+| the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | each is one condition among others in the decision of a frame; as a task the decision would read its `pub` (#33, answered: kept as data) |
 | hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
 | events: `inside` (on_leave), `delay` and the queue `delayed` | flag, timer | a task per event that awaits enter and leave; a task per delayed copy (#34) |
 | `death_penalty`, `equip_changed` of the hero (applied a frame later) | flags | an event awaited at the point of `MenuInventory::logic` of the next frame (#34) |
