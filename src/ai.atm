@@ -13,7 +13,7 @@
 ;;      cur_state = ENTITY_DEAD             EDead()
 ;;
 ;; What the enemy perceives of the fight (in combat, line of sight, the
-;; target and its distance) and its timers are fields of `pub`, as stats
+;; target and its distance) and its timers are fields of `task.stats`, as stats
 ;; of the original, since the order of their tests in a frame is that of
 ;; the original, and the draws of the generator follow it.
 
@@ -522,7 +522,7 @@ func ai_act (e, step) {
 }
 
 task Enemy (st, me) {
-    set pub = [
+    set task.stats = [
         task = task, name = st.name, x = fl.f32(me.x), y = fl.f32(me.y), dir = me.dir,
         hp = st.hp, hp_max = st.hp, mp = st.mp, base = st.base, speed = st.speed, xp = st.xp,
         level = st.level, suppress_hp = st.suppress_hp, lifeform = st.lifeform,
@@ -552,12 +552,12 @@ task Enemy (st, me) {
         next = nil,
         anims = anim.load(st.animations),
     ]
-    val e = pub
+    val e = task.stats
     loop _, l in st.loot {
         loot.parse(l, e.loot)
     }
     pin fx = tasks()
-    set :out pub.fx = fx            ;; its effects, in order (EffectManager)
+    set :out e.fx = fx            ;; its effects, in order (EffectManager)
     loop _, p in st.powers {
         set e.powers@+ = [type = p.type, id = p.id, chance = p.chance, cd = base.timer(0)]
     }

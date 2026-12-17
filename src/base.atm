@@ -109,9 +109,9 @@ func ref_set (t, k, e) {
     }
 }
 
-;; what a reference refers to: the pub of the task, or the table
+;; what a reference refers to: the stats of the task (hero or enemy), or the table
 func ref_get (r) {
-    if r && (r.pub != nil) => r.pub => r
+    if r ?? :xtask => r.stats => r
 }
 
 

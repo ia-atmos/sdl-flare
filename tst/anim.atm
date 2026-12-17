@@ -29,13 +29,13 @@ pin t = spawn anim.Loop(z.anims.stance)
 spawn {
     loop on :frame {
         if fl.frame() < 70 {
-            fl.trace("stance " ++ to.string(t.pub))
+            fl.trace("stance " ++ to.string(t.sub))
         }
     }
 }
 loop on :draw {
     loop dir in anim.DIRECTIONS {
-        val g = anim.gfx(z.anims.stance, t.pub, dir)
+        val g = anim.gfx(z.anims.stance, t.sub, dir)
         fl.part(g@0, g@1, g@2, g@3, g@4, 150 + (dir * 180) - g@5, 400 - g@6)
     }
 }

@@ -58,7 +58,7 @@ func play.trace (h, es) {
         set play.seen = [state = h.state, hp = h.hp]
         ;; the enemies, in order, as the entities of EntityManager
         loop e in es {
-            val p = e.pub
+            val p = e.stats
             val id = world.id(p)
             val s2 = play.seen_es@id
             if s2 == nil {
@@ -107,7 +107,7 @@ func play.focus (h, ens) {
         val mx, my = fl.mouse()
         var best = nil
         loop t in ens {
-            val e = t.pub
+            val e = t.stats
             if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
                 val r = play.bounds(e)
                 if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
@@ -133,7 +133,7 @@ func play.focus_dead (ens) {
     var best = nil
     var found = nil
     loop t in ens {
-        val e = t.pub
+        val e = t.stats
         val gone = e.gone
         if !gone {
             val r = play.bounds(e)
@@ -195,7 +195,7 @@ func play.new_map_draws (x, y, no_enemy) {
 ;; the entity, in direction 0, above (prio `above`) or below it (prio 0)
 func play.draw_fx (e, above) {
     loop t in e.fx || [] {
-        val v = t.pub
+        val v = t.effect
         if v.anim && !effect.anim_completed(v.anim) {
             val g = anim.gfx(v.anim.a, v.anim.sub, 0)
             if g {
@@ -219,7 +219,7 @@ func play.spawns (w, es) {
             val summoner = base.ref_get(sp.summoner)
             if summoner {
                 set summoner.summons = summoner.summons || []
-                set summoner.summons@+ = t.pub
+                set summoner.summons@+ = t.stats
             }
             fl.col_block(sp.x, sp.y, false)
         }
@@ -231,7 +231,7 @@ func play.spawns (w, es) {
 ;; which a teleport to another map is requested. It ends with that request.
 ;; how: :first (GameStatePlay::is_first_map_load), :respawn, or nil.
 task MapRun (path, pos, h, how) {
-    val hp = h.pub
+    val hp = h.stats
     fl.trace("map " ++ path)
     val m = map.load(path)
     set hud.map_title = m.title
@@ -309,7 +309,7 @@ task MapRun (path, pos, h, how) {
     spawn {
         loop on :draw {
             loop t in es {
-                val e = t.pub
+                val e = t.stats
                 val gone = e.gone
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
                 if g && !gone && !fl.col_outside(e.x, e.y) {
@@ -326,7 +326,7 @@ task MapRun (path, pos, h, how) {
             }
             ;; LootManager::addRenders: below the objects when landed
             loop lt in loot.ground {
-                val lg = lt.pub
+                val lg = lt.stack
                 if lg.cur && !fl.col_outside(lg.x, lg.y) {
                     val g = anim.gfx(lg.cur.a, lg.cur.sub, 0)
                     if g {
@@ -410,7 +410,7 @@ task MapRun (path, pos, h, how) {
         hud.log_check(hp, false)
         set w.cleared = true
         loop t in es {
-            if t.pub.hp > 0 {
+            if t.stats.hp > 0 {
                 set w.cleared = false
             }
         }
@@ -445,7 +445,7 @@ task Play (path, pos, class) {
     }
 
     loop on :draw {
-        val hp = h.pub
+        val hp = h.stats
         ;; Entity::addRenders of the hero: its layers in the order of its
         ;; direction, each at the frame of the animation of the hero
         if !os.getenv("FLARE_NOHERO") {
@@ -463,7 +463,7 @@ task Play (path, pos, class) {
         }
         fl.map_render()
         fl.ren_clear()          ;; the maps add theirs before the next draw
-        hud.draw(h.pub)
+        hud.draw(h.stats)
         ctext.draw()
         cursor.draw()
     }

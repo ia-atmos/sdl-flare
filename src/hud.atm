@@ -405,7 +405,7 @@ func hud.logic (h) {
     }
     val list = []
     loop t in h.fx || [] {
-        val f = t.pub
+        val f = t.effect
         if !gone@(gkey(f.type)) && !gone@(gkey(f.id)) {
             set list@+ = f
         }
@@ -611,7 +611,7 @@ func hud.overlap (a, b) {
 func hud.entity_near (x, y, range) {
     var best = nil
     loop t in hud.ens || [] {
-        val e = t.pub
+        val e = t.stats
         if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
             val d = fl.dist(x, y, e.x, e.y)
             if (best == nil) || (d < best) {
@@ -642,7 +642,7 @@ func hud.draw_loot_tips (h) {
     val shown = []
     var below = true
     loop lt in loot.ground {
-        val g = lt.pub
+        val g = lt.stack
         val on_ground = loot.landed(lt)
         val px, py = fl.map2scr(g.x, g.y, cx, cy)
         val on_screen = (px >= 0) && (py >= 0) && (px < vw) && (py < vh)
@@ -745,7 +745,7 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
     ;; the events in their order (the pool has them in reverse)
     val evl = []
     loop t in hud.events || [] {
-        set evl@+ = t.pub.ev
+        set evl@+ = t.ev
     }
     var i = #evl
     loop {
@@ -778,7 +778,7 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
         }
     }
     loop t in hud.ens || [] {
-        val e = t.pub
+        val e = t.stats
         if e.hp > 0 {
             if e.hero_ally {
                 if fl.dist(h.x, h.y, e.x, e.y) <= m.radius {

@@ -332,25 +332,25 @@ func anim.gfx (a, sub, dir) {
 }
 
 ;; Plays an animation forever, as `looped` and `back_forth` do, one
-;; sub-frame per logic frame: `pub` is the sub-frame to draw.
+;; sub-frame per logic frame: `task.sub` is the sub-frame to draw.
 task anim.Loop (a) {
-    set pub = 0
+    set task.sub = 0
     if #a.sub > 0 {
         val last = #a.sub - 1
         loop {
             loop i in (1, last + 1) {
                 await :frame
-                set pub = i
+                set task.sub = i
             }
             await :frame
             if a.type ?? ("back_forth") {
                 loop i in (1, last + 1) {
                     await :frame
-                    set pub = last - i
+                    set task.sub = last - i
                 }
                 await :frame
             }
-            set pub = 0
+            set task.sub = 0
         }
     }
     await false

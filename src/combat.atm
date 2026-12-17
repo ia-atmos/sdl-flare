@@ -8,7 +8,7 @@
 ;;      power_activate(id, src, ox, oy, tx, ty)     PowerManager::activate
 ;;      take_hit(target, hz, src)           Entity::takeHit: true on a hit
 ;;
-;; A source or target is the `pub` of the hero or of an enemy: `id`, `x`,
+;; A source or target is the `task.stats` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
 import math, string, vector, to, is, bit
@@ -514,7 +514,7 @@ func hazards_logic (ens, hp) {
         ;; isDangerousNow: active, no delay, at an active frame of its animation
         if hz.active && (hz.delay == 0) && ((hz.cur == nil) || anim.is_active(hz.cur)) {
             loop et in ens {
-                val e = et.pub
+                val e = et.stats
                 if (hz.source ?? ("enemy")) {
                     ;; not the enemies of an enemy source
                 } else {

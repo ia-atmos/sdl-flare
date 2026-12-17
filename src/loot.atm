@@ -35,7 +35,7 @@ pin loot = [
 ;; and place, and the animation of its item for its quantity. It flies until
 ;; its animation lands, then it is on the ground; it ends when picked up.
 task loot.Stack (id, q, x, y) {
-    set pub = [id = id, q = q, x = x, y = y, cur = nil]
+    set task.stack = [id = id, q = q, x = x, y = y, cur = nil]
     val itm = item.get(id)
     if itm && (#itm.loot_animation > 0) {
         var la = itm.loot_animation@(#itm.loot_animation - 1)
@@ -45,29 +45,29 @@ task loot.Stack (id, q, x, y) {
                 break
             }
         }
-        set pub.cur = anim.cursor(anim.get(anim.load(la.name), ""))
+        set task.stack.cur = anim.cursor(anim.get(anim.load(la.name), ""))
     }
     par :any {
         ;; more of its item at its place
         loop {
             val p = await :loot.merge
-            set pub.q = pub.q + p.q
+            set task.stack.q = task.stack.q + p.q
         }
     } with {
         await :loot.take
     } with {
         ;; its animation, in each loot step
-        if pub.cur {
+        if task.stack.cur {
             loop on :loot.logic {
-                anim.advance(pub.cur)
+                anim.advance(task.stack.cur)
             }
         }
         await false
     } with {
         ;; flying, until its animation lands; then on the ground
-        if pub.cur {
+        if task.stack.cur {
             await :loot.logic -> filter \{
-                if pub.cur.a.default_active => anim.is_second_last(pub.cur) => anim.is_active(pub.cur)
+                if task.stack.cur.a.default_active => anim.is_second_last(task.stack.cur) => anim.is_active(task.stack.cur)
             }
         }
         loop {
@@ -106,7 +106,7 @@ func loot.add (id, q, x, y) {
     val ax = fl.f32(math.floor(fl.f32(x) / 0.0625) * 0.0625)
     val ay = fl.f32(math.floor(fl.f32(y) / 0.0625) * 0.0625)
     loop _, t in loot.reversed() {
-        val old = t.pub
+        val old = t.stack
         if (old.id == id) && (old.x == ax) && (old.y == ay) {
             emit @t :loot.merge [q = q]
             return nil
@@ -267,7 +267,7 @@ func loot.flying (g) {
 ;; demo has no item type with auto_pickup); its item and quantity, or nil
 func loot.autopickup (hero) {
     loop _, t in loot.reversed() {
-        val g = t.pub
+        val g = t.stack
         if (fl.dist(hero.x, hero.y, g.x, g.y) < loot.autopickup_range) && !loot.flying(g) {
             if (g.id == loot.currency) && loot.autopickup_currency {
                 val id, q = g.id, g.q
@@ -290,7 +290,7 @@ func loot.pickup (hero) {
     val tw, th = fl.tile()
     var m = nil
     loop _, t in loot.reversed() {
-        val g = t.pub
+        val g = t.stack
         if (m == nil) && !loot.flying(g) {
             val sx, sy = fl.map2scr(g.x, g.y, cx, cy)
             val rx, ry = sx - (tw // 2), sy - (th // 2)
@@ -300,7 +300,7 @@ func loot.pickup (hero) {
         }
     }
     if m != nil {
-        val g = m.pub
+        val g = m.stack
         if fl.dist(hero.x, hero.y, g.x, g.y) < 3 {
             cursor.set("interact")
         }
