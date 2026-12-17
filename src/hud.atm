@@ -37,7 +37,6 @@ pin hud = [
     region = nil,       ;; MenuRegionTitle: its label, title, alpha, durations
     map_title = "",     ;; the title of the map (MapRenderer::title)
     mini = nil,         ;; MenuMiniMap: its menu, colors, zoom, button
-    map_change = false, ;; a new map: the minimap is drawn again
     ens = nil,          ;; the enemies of the map, set by MapRun
     npcs = nil,         ;; the NPCs of the map, set by MapRun
     events = nil,       ;; the events of the map, set by MapRun
@@ -692,14 +691,17 @@ func hud.draw_loot_tips (h) {
     }
 }
 
+;; MenuMiniMap::prerender: the collision of a new map, drawn once, at the
+;; first render after the load (before the minimap is drawn)
+func hud.prerender_mini () {
+    val m = hud.mini
+    fl.mm_prerender(m.zoom, m.pos@2, m.pos@3, m.wall, m.obst)
+}
+
 ;; MenuMiniMap::render(hero_pos): the background, the title of the map,
 ;; the tiles and the entities around the hero, the compass, the button
 func hud.draw_mini (h) {
     val m = hud.mini
-    if hud.map_change {
-        fl.mm_prerender(m.zoom, m.pos@2, m.pos@3, m.wall, m.obst)
-        set hud.map_change = false
-    }
     if m.bg {
         fl.part(hud.image(m.bg), 0, 0, m.w, m.h, m.x, m.y)
     }

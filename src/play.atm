@@ -236,7 +236,10 @@ task MapRun (path, pos, h, how) {
     val m = map.load(path)
     set hud.map_title = m.title
     ctext.clear()
-    set hud.map_change = true
+    spawn {
+        await :draw
+        hud.prerender_mini()        ;; before the HUD draws the minimap
+    }
     ;; checkTeleport: the game is saved at each map but the first
     ;; (save_onload), with its message; then checkLog (cleared at a respawn)
     if how != :first {
