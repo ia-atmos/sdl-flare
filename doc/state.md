@@ -61,6 +61,7 @@ to do next is a state variable, and goes.
 | `corpse` of the hero as control (tested in `HDead`) | the action `HCorpse`, which `HDead` returns | 2868513 |
 | `continue_clicked`, `respawn_request` of the hero | a click of Continue requests the respawn at once | 2868513 |
 | `corpse` of an enemy as control (tested per frame) | the life is a `par :any` that ends when `EDead` returns `:corpse`; then the corpse waits | de8d24e |
+| `encountered` of an enemy (first-time flag) | a first phase: until the hero is near, or a hit (`:enemy.encounter`) | 74a324b |
 
 `corpse` of the hero and of an enemy stays as data: the HUD and the
 render read it to draw.
@@ -73,7 +74,6 @@ render read it to draw.
 | `next` of the hero and of an enemy (a hit or a death requested by combat) | request | an event to the action, awaited in a `par :any` with the step; it must still change action only at the step (#33) |
 | the perception of an enemy: `in_combat`, `join_combat`, `los`, `fleeing`, `move_to_safe_dist`, `collided`, `path_found` | flags per frame | tasks per perception, if the order of the tests may change (#33) |
 | the timers ticked per frame: cooldowns, `flee_timer`, `turn_timer`, `waypoint_timer`, `path_fail_timer`, `corpse_timer`, `cooldown_hit`, the cooldowns of powers and of events | counters | `watching` and `await` per timer, if the order of the ticks and of the tests may change (#33) |
-| `encountered` of an enemy | first-time flag | a first phase that awaits the distance or a hit (#34) |
 | hazards: `delay`, `lifespan`, `active` | counters | a task per hazard; the reverse walk interleaves hits and draws (#33) |
 | events: `inside` (on_leave), `delay` and the queue `delayed` | flag, timer | a task per event that awaits enter and leave; a task per delayed copy (#34) |
 | `death_penalty`, `equip_changed` of the hero (applied a frame later) | flags | an event awaited at the point of `MenuInventory::logic` of the next frame (#34) |
@@ -85,5 +85,5 @@ render read it to draw.
 | `on_ground` of loot, `life` of a combat text | sprite phase, timer | a task per drop, per text (#34) |
 | C: `FL_PRESSING`, `FL_LOCK`, `FL_UNPRESS` | input flags | a task per key, press and release as two awaits (#34) |
 | C: `FL_SHAKE_TIMER` | timer | a task of the shake, awakened at the logic of the camera (#34) |
-| C: `FL_DRAWN_HERO` | flag in one render | a local of the render (#34) |
+| C: `FL_DRAWN_HERO` | flag in one render | the C translation of `MapRenderer::drawn_hero`, read by the alpha of the walls in the same render: a local still a flag; kept with the C of the render (#36) |
 | C: `FL_TANIMS[].cur` | counters of tile animations | a task per animated tile, per map (#34) |
