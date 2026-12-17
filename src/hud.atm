@@ -208,8 +208,8 @@ func hud.init () {
         }
     }
     set hud.go = go
-    set :out go.cont_t = spawn @buttons hud.Button(:cont)
-    set :out go.exit_t = spawn @buttons hud.Button(:exit)
+    set :out go.cont_t = spawn @buttons hud.Button(go.cont)
+    set :out go.exit_t = spawn @buttons hud.Button(go.exit)
     ;; EngineSettings::Tooltips: engine/tooltips.txt
     set hud.tips = [offset = 0, width = 1, margin = 0, border = 0]
     loop _, sec in ini.load("engine/tooltips.txt") || [] {
@@ -543,15 +543,15 @@ func hud.button_inside (b) {
     (mx >= b.x) && (my >= b.y) && (mx < (b.x + b.w)) && (my < (b.y + b.h))
 }
 
-;; A button of a menu (WidgetButton), by its key in `hud.go`: up, until a
-;; press of MAIN1 inside it (which locks MAIN1); then down, until MAIN1 is
-;; released: a click if the mouse is still inside. Each check of the menu
-;; is a `:hud.click`, which the button answers in its payload; each render
-;; a `:hud.button`, which it draws by its phase.
-task hud.Button (k) {
-    val b = hud.go@k
+;; A button of a menu (WidgetButton): up (`::up::`), until a press of
+;; MAIN1 inside it (which locks MAIN1); then down (`::down::`), until MAIN1
+;; is released: a click if the mouse is still inside, which the menu reads
+;; (hud.click). Each check of the menu is a `:hud.click`; each render a
+;; `:hud.button`, which it draws by its phase.
+task hud.Button (b) {
+    ::live::
     loop {
-        ;; up: drawn by its hover
+        ::up::
         par :any {
             loop {
                 await :hud.button
@@ -564,32 +564,37 @@ task hud.Button (k) {
             }
         }
         fl.lock(fl.Input.MAIN1, true)
-        ;; down: drawn pressed
+        ::down::
         par :any {
             loop {
                 await :hud.button
                 hud.draw_button(b, 1)
             }
         } with {
-            val p = await :hud.click -> filter \{
+            await :hud.click -> filter \{
                 set b.hover = hud.button_inside(b)
                 !fl.locked(fl.Input.MAIN1)
             }
-            set p.clicked = b.hover
         }
     }
+}
+
+;; WidgetButton::checkClickAt: a click is the release of MAIN1 with the
+;; mouse inside a button that is down (its label ::down::)
+func hud.click (t, b) {
+    (tag(data.path(t)@0) == :down) && !fl.locked(fl.Input.MAIN1) && hud.button_inside(b)
 }
 
 ;; MenuGameOver::logic: its buttons, while it shows (Save & Exit is not
 ;; ported: its click does nothing); true at a click of Continue
 func hud.game_over_logic (h) {
     if h.corpse {
-        val p = [clicked = false]
-        emit @(hud.go.cont_t) :hud.click(p)
-        if p.clicked {
+        val cont = hud.click(hud.go.cont_t, hud.go.cont)
+        emit @(hud.go.cont_t) :hud.click
+        if cont {
             return true
         }
-        emit @(hud.go.exit_t) :hud.click [clicked = false]
+        emit @(hud.go.exit_t) :hud.click
     }
     false
 }
