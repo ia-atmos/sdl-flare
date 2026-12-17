@@ -480,7 +480,6 @@ task HHit (h, turning) {
 ;; The corpse of the hero (drawn by the HUD), with the menu of the game over
 task HCorpse (h, turning) {
     set h.corpse = true
-    set h.game_over = true
     loop {
         await :hero.step
         if h.next {

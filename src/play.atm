@@ -352,7 +352,6 @@ task MapRun (path, pos, h, how) {
         ;; MenuGameOver::logic: its buttons; Continue goes to the place of
         ;; respawn (requested by the hero in the original, in this frame)
         if hud.game_over_logic(hp) {
-            set hp.game_over = false
             set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1],
                               how = :respawn]
         }
