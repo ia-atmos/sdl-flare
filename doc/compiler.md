@@ -113,5 +113,5 @@ an emit at a place looks for awaiters only under the place's holder (the
 task where the place, or its pool, is pinned). `bs` is pinned in the
 module, so an awaiter in main is outside; one file shows it too when
 `set :out` takes a task out of an inner block. Fixed on lang branch
-`at-out` (57595021), not merged yet. Workaround: pin the pool in the
+`at-out`, merged into lang main at 238bd7c9. Workaround: pin the pool in the
 importer and pass it to the module. The port needs neither.
