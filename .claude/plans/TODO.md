@@ -45,7 +45,7 @@ Last review: 2026-11-18, through the whole conversation.
 | #33 | State variables of the AI and the hazards | answered (2026-12-17): phases in the order of spawn; timers that gate a choice kept as data |
 | #34 | State variables left that keep the traces: the work list of doc/state.md | done: buttons, tile animations, hazards; the rest stays, with reasons (doc/state.md, "Left, and why") |
 | #35 | on_hit powers of enemies (`ai_hit_power`) are not ported | open, work |
-| #36 | The rest of the review against PORTS.md (sections 6, 7, 10, 12) | done but the measures of section 10 (bench of the port) |
+| #36 | The rest of the review against PORTS.md (sections 6, 7, 10, 12) | done (measures in doc/bench.md; the logic alone and a stress scene not yet) |
 | #38 | `state` and `next` of the hero and of the enemies | decided by this session (the author, 2026-12-17: "va em frente sem me perguntar"): kept, the trace prints `state` |
 | #26 | Excerpt, idiomatic (modules): a module and its table (src/base.atm) | reported |
 | #27 | Excerpt, bad (modules): the imports by name, and _G for cycles | reported |

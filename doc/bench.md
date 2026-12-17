@@ -46,3 +46,39 @@ Only measured numbers. Each table says when and how it was measured.
 
 - `tools/ini-dump.atm` over the 624 text files of `alpha_demo` and
   `fantasycore`: 1.10 s of wall time, with the build of the program.
+
+## The port against the original (2026-12-17, 63d3042)
+
+Both in this container (4 cores), one after the other, alone; lang
+d83c9d59, env-sdl f667cb0. 600 logic frames, seed 1, no input, SDL dummy
+drivers, no audio. The port has no frame cap in its test mode (on with
+FLARE_FRAMES), so it is compared with the uncapped runs of the original.
+Port: `tools/bench/measure-port.sh`, two runs; original:
+`tools/bench/measure.sh`, again in this container.
+
+| Scenario | Port wall s | Original wall s, uncapped | Ratio | Port peak MB | Original peak MB |
+|----------|-------------|---------------------------|-------|--------------|------------------|
+| `frontier_outpost` (new game) | 10.84 / 10.25 | 10.22 | 1.00-1.06 | 142.2 | 268.5 |
+| `frontier_plains` | 7.17 / 7.65 | 8.09 | 0.89-0.95 | 329.4 | 489.8 |
+| `averguard_complex` | 7.84 / 7.54 | 6.94 | 1.09-1.13 | 308.8 | 435.5 |
+| `cave1` | 9.20 / 7.90 | 8.83 | 0.89-1.04 | 364.2 | 485.7 |
+
+- CPU of the port (user+sys) is its wall time to within 0.1 s: one
+  thread. Port CPU s: 10.68 / 10.17, 7.13 / 7.61, 7.76 / 7.49, 9.12 / 7.86.
+- The times include the start, the check of the build of the compiler
+  (cached), and the load of the map.
+- The slice is smaller than the original: no menus but the HUD and the
+  game over, no fog of war, no save; the memory is lower for that, not
+  for the model. The time per frame is about the same: the C of the
+  port (the render, the collision, the path search) is the same code
+  as the original's, and Atmos runs the logic.
+- Not measured yet: the game logic alone, time to the first frame, a
+  stress scene. The noise between two runs is up to 15% (cave1).
+
+## Mechanisms of the port (2026-12-17, 63d3042)
+
+Occurrences in `src/*.atm` and `main.atm` (lines with the word):
+`await` 85, `spawn` 43, `emit` 42, `par` 12, pools (`tasks()`) 9,
+`watching` 1, `defer` 0; 27 tasks. State variables: doc/state.md
+(removed in the review of 2026-12-16/17: 23 rows; left, with reasons:
+10 rows).
