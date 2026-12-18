@@ -127,3 +127,35 @@ number, with `::dying::`/`::critdying::` giving DEAD/CRITDEAD, and
 3. **Stun.** A stunned enemy decides nothing and gets no step. Orders
    from combat still land on their labels at once, as for the hero.
    Today `state` changes at once too, so the trace is the same.
+
+## Decided (the author, 2026-12-18)
+
+Point 1, the spawn. The hit is a subtask `Ferido`, which restarts on a
+new hit. The loop starts with it. A spawn that ended skips it with a
+`goto`. Names are in Portuguese, and each label is on a line of its own:
+
+```
+task Inimigo (e, nasce) {
+    ::nascendo::
+    var nasceu = watching :golpe {
+        if nasce {
+            ...
+        }
+    }
+    if nasceu {
+        goto ::parado::
+    }
+    loop {
+        ::ferido::
+        await Ferido(e)
+        ::parado::
+        watching :golpe {
+            loop { ... }
+        }
+    }
+}
+```
+
+This assumes two changes in the language that are coming: a label after
+a declaration, and a `goto` into a loop with no outer label. The code
+waits for them. Point 2 (the join) is not decided yet.
