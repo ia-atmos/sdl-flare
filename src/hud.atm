@@ -582,7 +582,7 @@ task hud.Button (b) {
 ;; WidgetButton::checkClickAt: a click is the release of MAIN1 with the
 ;; mouse inside a button that is down (its label ::down::)
 func hud.click (t, b) {
-    (tag(data.path(t)@0) == :down) && !fl.locked(fl.Input.MAIN1) && hud.button_inside(b)
+    (t ?? ::down::) && !fl.locked(fl.Input.MAIN1) && hud.button_inside(b)
 }
 
 ;; MenuGameOver::logic: its buttons, while it shows (Save & Exit is not

@@ -98,7 +98,7 @@ func loot.reversed () {
 
 ;; whether a stack is on the ground (it does not fly)
 func loot.landed (t) {
-    data.path(t)@2 == :landed           ;; :live [true, true, :landed]
+    t ?? ::landed::
 }
 
 ;; LootManager::addLoot: a stack on the map, aligned to 1/16 of a tile,

@@ -12,7 +12,7 @@
 ;; A source or target is the `pub.stats` of the hero or of an enemy: `id`, `x`,
 ;; `y`, `dir`, `hp`, `hero`, its stats in `base`, `melee_range`.
 
-import math, string, vector, to, is, bit, data
+import math, string, vector, to, is, bit
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -562,7 +562,7 @@ task Hazard (hz) {
         ;; the hits of a step, while active, at an active frame of its
         ;; animation; true if its life ends with the step
         val func danger (p) {
-            if (tag(data.path(pub)@1) == :active) && ((hz.cur == nil) || anim.is_active(hz.cur)) {
+            if (pub ?? ::active::) && ((hz.cur == nil) || anim.is_active(hz.cur)) {
                 val r = hazard_hits(hz, p)
                 if r {
                     emit :hz.spent

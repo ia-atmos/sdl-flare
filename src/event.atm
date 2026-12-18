@@ -384,8 +384,7 @@ func event.check (pool, x, y, w, h) {
 
 ;; whether an event is ready (past its delay and cooldown): its label
 func event.ready (t) {
-    val at = data.path(t)@2                 ;; :live [true, true, :cycle [...]]
-    (at != nil) && (tag(at@0) == :ready)
+    t ?? ::ready::
 }
 
 ;; MapRenderer::checkHotspots, with the mouse: the first ready event whose
