@@ -44,18 +44,18 @@ func play.trace (h, es) {
         val s = play.seen
         ifs {
             s == nil => {
-                fl.trace("spawn 0 " ++ h.name ++ " " ++ to.string(h.state) ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ play.f(h.hp))
+                fl.trace("spawn 0 " ++ h.name ++ " " ++ to.string(hero.state(h)) ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ play.f(h.hp))
             }
             else => {
-                if s.state != h.state {
-                    fl.trace("state 0 " ++ to.string(h.state) ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y))
+                if s.state != hero.state(h) {
+                    fl.trace("state 0 " ++ to.string(hero.state(h)) ++ " " ++ play.f(h.x) ++ " " ++ play.f(h.y))
                 }
                 if h.hp < s.hp {
                     fl.trace("hit 0 " ++ play.f(h.hp))
                 }
             }
         }
-        set play.seen = [state = h.state, hp = h.hp]
+        set play.seen = [state = hero.state(h), hp = h.hp]
         ;; the enemies, in order, as the entities of EntityManager
         loop e in es {
             val p = e.stats
@@ -77,7 +77,7 @@ func play.trace (h, es) {
             }
         }
         if os.getenv("FLARE_DUMP") {
-            fl.trace("hero " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ to.string(h.state) ++ " " ++ play.f(h.hp) ++ " " ++ to.string(h.dir))
+            fl.trace("hero " ++ play.f(h.x) ++ " " ++ play.f(h.y) ++ " " ++ to.string(hero.state(h)) ++ " " ++ play.f(h.hp) ++ " " ++ to.string(h.dir))
         }
     }
     if os.getenv("FLARE_RNG") {
@@ -162,7 +162,7 @@ func play.actions (h) {
             if pw && enabled && (pw.requires_mp <= h.mp) {
                 val mx, my = fl.mouse()
                 val tx, ty = fl.scr2map(mx, if pw.aim_assist => (my + 96) => my)
-                if base.timer_end(h.cooldown) && (h.state != power.STATE.POWER) && (h.state != power.STATE.HIT) {
+                if base.timer_end(h.cooldown) {
                     set h.actions@+ = [power = id, target = [tx, ty]]
                 }
             }
@@ -296,9 +296,7 @@ task MapRun (path, pos, h, how) {
     play.trace(hp, es)
     ;; GameStatePlay::logic, after the trace: the hero respawned
     if how == :respawn {
-        set hp.corpse = false
-        set hp.state = power.STATE.STANCE
-        set hp.next = [act = hero.Stance]
+        emit @(hp.task) :hero.respawn
         hero.apply_equipment(hp)
         set hp.hp = hp.hp_max
         set hp.mp = hp.mp_max || hp.mp

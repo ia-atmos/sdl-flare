@@ -1,9 +1,56 @@
-# The hero's state as labels (study, 2026-12-18)
+# The hero's state as labels (2026-12-18)
 
-The author's review proposes one source of truth for the hero's phase: the
-labels of the hero task. Code outside the task sends an order to the task and
-reads its label. This needs `t ?? ::lbl::` (atmos#231). This page studies
-the change before #231 lands.
+Done with lang c2146385 (atmos#231), in the shape the author decided
+(2026-12-18, via atmos-review): nested watchings, one event per order,
+no guards.
+
+```
+::life:: loop {                                 ;; a respawn starts again
+    ::alive:: watching :hero.dead {             ;; any live phase
+        ::fight:: loop {
+            ::up:: watching :hero.hit {         ;; stance, move, power
+                ::act:: loop {
+                    ::ctl:: set ok, p = watching :hero.power {
+                        ::cycle:: loop { ::stance:: loop {...} ::move:: loop {...} }
+                    }
+                    ::power:: ...               ;; first frame at the order's step
+                }
+            }
+            ::hurt:: loop {                     ;; a hit again restarts it
+                ::hit:: val ended = watching :hero.hit {...}
+                until ended
+            }
+        }
+    }
+    ::dying:: ...
+    ::corpse:: watching :hero.respawn {...}
+}
+```
+
+| Order | Accepted in |
+|---|---|
+| `:hero.power [power, target]` | `::stance::`, `::move::` |
+| `:hero.hit` | `::stance::`, `::move::`, `::power::`, `::hurt::` (restarts) |
+| `:hero.dead` | any phase under `::alive::` |
+| `:hero.respawn` | `::corpse::` |
+
+The guards are gone: the action queue emits every power it has, and
+`play.actions` no longer checks the state. Combat reads
+`t.task ?? ::alive::`, the HUD reads `hero.corpse(h)` (`::corpse::`),
+and the trace reads `hero.state(h)`.
+
+Each phase is a loop over steps; its body is a function (`stance_step`,
+`move_step`, `power_step`, `dying_step`). Two notes:
+
+- `ok, p` (the payload of the power order) are declared in the body of
+  `Hero`, before `::acts::`. A declaration inside the `spawn {}` before
+  its first label compiles, but `data.at` then stops at `[::acts::,
+  [true]]`, and every `??` inside is false. This was reported to the
+  compiler.
+- A label cannot follow `val _, p = watching ...` in its block, so the
+  payload goes into that `var`.
+
+Below is the study as it was written before the change.
 
 ## Today: who writes and who reads
 

@@ -201,8 +201,12 @@ func effect.take (e, d) {
     set e.hp = fl.f32(e.hp - effect.shields(e, d))
     if e.hp <= 0 {
         set e.hp = 0.0
-        set e.state = power.STATE.DEAD
-        set e.next = if e.hero => [act = e.act_dead] => [act = "dead"]
+        if e.hero {
+            emit @(e.task) :hero.dead
+        } else {
+            set e.state = power.STATE.DEAD
+            set e.next = [act = "dead"]
+        }
         if !e.hero {
             fl.col_unblock(e.x, e.y)
             loot.loot_dropping(e)

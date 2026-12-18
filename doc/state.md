@@ -8,14 +8,19 @@ the statuses of the campaign, and what the HUD shows.
 
 | Original | Kind | In the port |
 |----------|------|-------------|
-| `stats.cur_state`: `ENTITY_STANCE`, `ENTITY_MOVE` | enum, `switch` per frame | the action that runs: the tasks `Stance` and `Move`, each a loop over the steps of the hero that ends with the next action (`src/hero.atm`) |
+| `stats.cur_state`: `ENTITY_STANCE`, `ENTITY_MOVE` | enum, `switch` per frame | the label of the hero (`::stance::`, `::move::`), each a loop over the steps of the hero (`src/hero.atm`) |
 | `set_dir_timer` | timer, ticked per frame, reset when the keys are released | the task `Turning`: after a turn, 6 steps or the release of the keys |
 | `teleport_camera_lock` | flag | `camera_lock` of the hero, until the camera is near (kept: it gates the input) |
 | `activeAnimation`: `cur_frame`, `sub_frame`, `sub_frame_f`, `times_played`, `reverse_playback` | counters, advanced per frame | a cursor (`anim.cursor`), advanced by the hero in each frame: what frame to draw, as a position |
 | `stats.pos`, `stats.direction` | position | `x`, `y`, `dir` of the hero (positions) |
 
-`state` of the hero is kept only for the trace and the drawing: no code
-tests it to know what to do.
+The hero has no `state`, `next` or `corpse`: its state is its label,
+read with `h.task ?? ::x::`, and `hero.state` maps it to the number of
+the original only for the trace. An order from outside is an event at
+the hero (`:hero.power`, `:hero.hit`, `:hero.dead`, `:hero.respawn`),
+accepted only by the watching of the phases where it is valid: the hero
+reaches the label at once and the action starts at the next step
+(doc/hero-labels.md).
 
 ## The enemies (`EntityBehavior`, F5)
 
@@ -75,8 +80,8 @@ to do next is a state variable, and goes.
 | C: `FL_TANIMS[].cur`, `duration` (tile animations) | a task per animated tile (`map.TileAnim`), which sets the clip of its tile in C | 1a035c3 |
 | hazards: `delay`, `lifespan`, `active` | a task per hazard (`Hazard`): its delay, then its lifespan, in steps; dangerous until a hit that stops it | a77e68e |
 
-`corpse` of the hero and of an enemy stays as data: the HUD and the
-render read it to draw.
+`corpse` of an enemy stays as data: the render reads it to draw. The
+corpse of the hero is its label `::corpse::`.
 
 ### Left, and why
 
@@ -86,8 +91,8 @@ each with its reason and what would remove it.
 
 | Variable | Kind | Why it stays | What would remove it |
 |----------|------|--------------|----------------------|
-| `state` of the hero and of an enemy | enum | it is printed by the trace (`state`, `ent`, `hero` lines): output of the oracle, not only a test; the decisions of `ai_check_power`, `ai_check_move` also test it, as `cur_state` in the original (#38) | the decisions inside the actions (`EStance`, `EMove`), a redesign of the AI; the trace would still need the value |
-| `next` of the hero and of an enemy | request | a hit or a death from combat changes the action only at its next step, and the last request of a frame wins, as `cur_state` assigned by `takeHit` in the original (#38) | an event to the action; it must be held until the step, so the hold would be a local of the same kind |
+| `state` of an enemy | enum | it is printed by the trace (`state`, `ent`, `hero` lines): output of the oracle, not only a test; the decisions of `ai_check_power`, `ai_check_move` also test it, as `cur_state` in the original (#38) | the decisions inside the actions (`EStance`, `EMove`), a redesign of the AI; the trace would still need the value |
+| `next` of an enemy | request | a hit or a death from combat changes the action only at its next step, and the last request of a frame wins, as `cur_state` assigned by `takeHit` in the original (#38) | an event to the action; it must be held until the step, so the hold would be a local of the same kind |
 | `move_to_safe_dist` of an enemy (the flight) | mode across frames | set by `checkMove` and cleared by `checkMoveStateMove` or the stance; it outlives the combat phase, so it does not nest in it | a phase of the move, with the decisions inside the actions (as `state`) |
 | `collided`, `path_found`, `path`, `chance_path` of an enemy | the path search | data of the search of the original, kept between frames | none: data |
 | the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | one condition among others in the decision of a frame (#33, answered: kept as data) | none chosen |

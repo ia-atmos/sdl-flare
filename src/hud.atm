@@ -376,7 +376,7 @@ func hud.bar_logic (h) {
 func hud.logic (h) {
     ;; MenuManager::logic skips the action bar while the game over menu shows
     ;; (with the corpse: its Continue respawns the hero in the same frame)
-    if !h.corpse {
+    if !hero.corpse(h) {
         hud.bar_logic(h)
     }
     ;; MenuEnemy::logic: hidden with its corpse gone (or after its time:
@@ -588,7 +588,7 @@ func hud.click (t, b) {
 ;; MenuGameOver::logic: its buttons, while it shows (Save & Exit is not
 ;; ported: its click does nothing); true at a click of Continue
 func hud.game_over_logic (h) {
-    if h.corpse {
+    if hero.corpse(h) {
         val cont = hud.click(hud.go.cont_t, hud.go.cont)
         emit @(hud.go.cont_t) :hud.click
         if cont {
@@ -611,7 +611,7 @@ func hud.draw_button (b, row) {
 ;; MenuGameOver::render: its background, its title, its buttons
 func hud.draw_game_over (h) {
     val go = hud.go
-    if h.corpse {
+    if hero.corpse(h) {
         if go.bg {
             fl.part(hud.image(go.bg), 0, 0, go.w, go.h, go.x, go.y)
         }
@@ -756,7 +756,7 @@ func hud.draw_mini (h) {
         val mxs, mys = fl.mouse()
         val hover = (mxs >= m.button@0) && (mys >= m.button@1) && (mxs < (m.button@0 + bw)) && (mys < (m.button@1 + bh))
         val row = ifs {
-            h.corpse => 3
+            hero.corpse(h) => 3
             hover => 2
             else => 0
         }
