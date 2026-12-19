@@ -70,7 +70,7 @@ func hero.load_sfx (avatar) {
 
 ;; the stats of the hero, as StatBlock::calcBase for level 1 with no items
 ;; and no effects: `stat=`, then `stat_per_primary=` times the primary
-;; points above 1 (the class gives its `primary=`)
+;; points above 1 (the class, a tag of its `name=`, gives its `primary=`)
 func hero.stats (class) {
     val primary = [physical = 1, mental = 1, offense = 1, defense = 1]
     loop _, s in ini.load("engine/classes.txt") || [] {
@@ -78,7 +78,7 @@ func hero.stats (class) {
         loop _, kv in s.keys {
             set keys@(kv@0) = kv@1
         }
-        if is.deep(keys.name, class) {
+        if parse.tag(keys.name) == class {
             loop _, kv in s.keys {
                 if kv@0 == :primary {
                     val l = parse.list(kv@1)

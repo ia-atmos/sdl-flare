@@ -78,7 +78,7 @@ val func ini_mod_key (dir, mod, key) {
         loop l in io.lines(f) {
             val t = ini.trim(l)
             val e = vector.find(t, "=")
-            if e && is.deep(ini.trim(t@(0, e)), key) {
+            if e && (ini.key(ini.trim(t@(0, e))) == key) {
                 break ini.trim(t@(e + 1, #))
             }
         }
@@ -106,7 +106,7 @@ func ini.resolve (dir, names) {
     val ret = ["default"]
     val func add (name) {
         if !ini.has(ret, name) {
-            val req = ini_mod_key(dir, name, "requires")
+            val req = ini_mod_key(dir, name, :requires)
             if req {
                 loop _,r in vector.slices(req, ",") {
                     add(ini.trim(vector.slices(r, ":")@0))

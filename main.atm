@@ -42,4 +42,4 @@ val pos = if os.getenv("FLARE_POS") {
     ;; GameStatePlay::resetGame is not set
     if os.getenv("FLARE_MAP") => nil => [0, 0]
 }
-await play.Play(os.getenv("FLARE_MAP") || "maps/spawn.txt", pos, "Brute")
+await play.Play(os.getenv("FLARE_MAP") || "maps/spawn.txt", pos, :Brute)

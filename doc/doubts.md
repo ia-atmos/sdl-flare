@@ -13,9 +13,11 @@ the options, the choice, and why.
    converts an enumerated value with `parse.tag` (a tag, or nil if the
    text is empty or not a name, which no case matches, as the original
    ignores a value it does not know). The code then compares tags with
-   `==` and tag cases. `is.deep` stays only for real texts: paths, the
-   class and region names, messages, and the INI syntax and the boolean
-   and duration suffixes, at the point where the text is read (14 sites).
+   `==` and tag cases; the class of the hero and the keys of a mod's
+   `settings.txt` are tags too. `is.deep` stays only for real texts:
+   paths, mod names, the region title, messages, and the INI syntax and
+   the boolean and duration suffixes, at the point where the text is
+   read (12 sites).
 2. **env-sdl's `sdl.image(path, keep)` became `sdl.image(path, opts)`.**
    The message said there was no API change. Choice:
    `sdl.image(path, [keep = as_file])`, the same meaning. Reported to
