@@ -54,22 +54,22 @@ func hud.align (al, x, y, w, h) {
     val vw, vh = fl.view()
     val hw, hh = vw // 2, vh // 2
     match al {
-        \{ is.deep(it, "topleft") }     => [x, y]
-        \{ is.deep(it, "top") }         => [hw - (w // 2) + x, y]
-        \{ is.deep(it, "topright") }    => [vw - w + x, y]
-        \{ is.deep(it, "left") }        => [x, hh - (h // 2) + y]
-        \{ is.deep(it, "center") }      => [hw - (w // 2) + x, hh - (h // 2) + y]
-        \{ is.deep(it, "right") }       => [vw - w + x, hh - (h // 2) + y]
-        \{ is.deep(it, "bottomleft") }  => [x, vh - h + y]
-        \{ is.deep(it, "bottom") }      => [hw - (w // 2) + x, vh - h + y]
-        \{ is.deep(it, "bottomright") } => [vw - w + x, vh - h + y]
-        else          => [x, y]
+        :topleft     => [x, y]
+        :top         => [hw - (w // 2) + x, y]
+        :topright    => [vw - w + x, y]
+        :left        => [x, hh - (h // 2) + y]
+        :center      => [hw - (w // 2) + x, hh - (h // 2) + y]
+        :right       => [vw - w + x, hh - (h // 2) + y]
+        :bottomleft  => [x, vh - h + y]
+        :bottom      => [hw - (w // 2) + x, vh - h + y]
+        :bottomright => [vw - w + x, vh - h + y]
+        else         => [x, y]
     }
 }
 
 ;; the keys of a menu file: pos and align, and the others as given
 func hud.menu (path) {
-    val m = [x = 0, y = 0, w = 0, h = 0, align = "topleft", keys = []]
+    val m = [x = 0, y = 0, w = 0, h = 0, align = :topleft, keys = []]
     loop _, s in ini.load(path) || [] {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
@@ -79,7 +79,7 @@ func hud.menu (path) {
                     set m.x, m.y = parse.int(l@0), parse.int(l@1)
                     set m.w, m.h = parse.int(l@2), parse.int(l@3)
                 }
-                :align => { set m.align = v }
+                :align => { set m.align = parse.tag(v) }
                 else => { set m.keys@+ = kv }
             }
         }
@@ -302,12 +302,12 @@ func hud.rgb (l) {
 
 ;; Parse::popLabelInfo: x, y, justify, valign, style
 func hud.label_info (l) {
-    val j = l@2 || ""
-    val v = l@3 || ""
+    val j = parse.tag(l@2)
+    val v = parse.tag(l@3)
     [x = parse.int(l@0), y = parse.int(l@1),
-     justify = if is.deep(j, "center") => font.CENTER => (if is.deep(j, "right") => font.RIGHT => font.LEFT),
-     valign = if is.deep(v, "center") => font.CENTER => (if is.deep(v, "bottom") => font.BOTTOM => font.TOP),
-     style = if !is.deep((l@4 || ""), "") => l@4 => "font_regular"]
+     justify = if j == :center => font.CENTER => (if j == :right => font.RIGHT => font.LEFT),
+     valign = if v == :center => font.CENTER => (if v == :bottom => font.BOTTOM => font.TOP),
+     style = if (#(l@4 || "") > 0) => l@4 => "font_regular"]
 }
 
 ;; GameStatePlay::checkEnemyFocus: the enemy shown, and its time again
@@ -321,7 +321,7 @@ func hud.enemy_focus (e) {
 ;; MenuStatBar: menus/<name>.txt
 func hud.statbar (name) {
     val m = hud.menu("menus/" ++ name ++ ".txt")
-    val b = [kind = name, x = m.x, y = m.y, pos = [0, 0, m.w, m.h], fill = nil,
+    val b = [kind = parse.name(name), x = m.x, y = m.y, pos = [0, 0, m.w, m.h], fill = nil,
              off = [0, 0], gfx = nil, bg = nil, cur = 0, max = 0]
     loop _, kv in m.keys {
         val k, v = kv@0, kv@1
@@ -395,23 +395,20 @@ func hud.logic (h) {
     ;; the effects of the list of the original: those alive but the ones a
     ;; request removes, then the requests (EffectManager::addEffect adds at
     ;; once; the port at the next logic of the entity), with a full timer
-    ;; by type (a text) or by id (a number)
+    ;; by type or by id (tags)
     val gone = []
-    val func gkey (x) {
-        if x ?? :bytes => parse.key(x) => x
-    }
     loop _, t in h.fx_remove || [] {
-        set gone@(gkey(t)) = true
+        set gone@t = true
     }
     loop _, r in h.fx_add || [] {
         if !r.can_stack {
-            set gone@(gkey(r.id)) = true
+            set gone@(r.id) = true
         }
     }
     val list = []
     loop t in h.fx || [] {
         val f = t.effect
-        if !gone@(gkey(f.type)) && !gone@(gkey(f.id)) {
+        if !gone@(f.type) && !gone@(f.id) {
             set list@+ = f
         }
     }
@@ -424,8 +421,8 @@ func hud.logic (h) {
             val x = hud.fx_pos@0 + ((n % per) * hud.icon)
             val y = hud.fx_pos@1 + ((n // per) * hud.icon)
             val oy = ifs {
-                is.deep(f.type, "shield") => math.floor(fl.f32(fl.f32(hud.icon * f.m) / f.max))
-                is.deep(f.type, "heal") => hud.icon
+                (f.type == :shield) => math.floor(fl.f32(fl.f32(hud.icon * f.m) / f.max))
+                (f.type == :heal) => hud.icon
                 f.dur > 0 => (hud.icon * f.cur) // f.dur
                 else => hud.icon
             }
@@ -448,7 +445,7 @@ func hud.draw_stat (b) {
         fl.part(hud.image(b.bg), 0, 0, b.pos@2, b.pos@3, bx, by)
     }
     val cur = math.min(b.cur, b.max)
-    val len = if is.deep(b.kind, "xp") {
+    val len = if b.kind == :xp {
         if b.max == 0 => 0 => ((cur * b.fill@0) // b.max)
     } else {
         if b.max == 0 => 0 => math.floor(fl.f32(fl.f32(cur * b.fill@0) / b.max))

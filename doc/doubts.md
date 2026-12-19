@@ -4,13 +4,18 @@ The review was done without asking the author (atmos, 2026-12-19). Each
 doubt was decided on the conservative side and is logged here: what,
 the options, the choice, and why.
 
-1. **A `match` over a text (MIGRATE 9.2).** Options: `match
-   to.tag(k, :name) { :r => ... }`, or cases that are lambdas, `\{
-   is.deep(it, "r") } => ...`. Choice: the lambdas. Why: most heads are
-   texts from the data files (keys, types, values), and `to.tag(s,
-   :name)` raises on an empty text or on a name with a space, a `-` or a
-   `/`, where the old `match` only failed to match. The lambdas keep the
-   old behavior for every text.
+1. **A `match` over a text (MIGRATE 9.2).** First choice: cases that
+   are lambdas, `\{ is.deep(it, "r") } => ...`, which left about 470
+   `is.deep` in the port. The author found that suspicious (2026-12-19):
+   a text of the data that the code tests is a name, so it should be a
+   tag, converted once where it enters. Choice now: `ini.load` gives the
+   names of sections and keys as tags (`ini.key`), and each parser
+   converts an enumerated value with `parse.tag` (a tag, or nil if the
+   text is empty or not a name, which no case matches, as the original
+   ignores a value it does not know). The code then compares tags with
+   `==` and tag cases. `is.deep` stays only for real texts: paths, the
+   class and region names, messages, and the INI syntax and the boolean
+   and duration suffixes, at the point where the text is read (14 sites).
 2. **env-sdl's `sdl.image(path, keep)` became `sdl.image(path, opts)`.**
    The message said there was no API change. Choice:
    `sdl.image(path, [keep = as_file])`, the same meaning. Reported to

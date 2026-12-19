@@ -76,8 +76,8 @@ func power.init () {
                 }
                 (k == :lifespan) => { set p.lifespan = parse.duration(v) }
                 (k == :use_hazard) => { set p.use_hazard = parse.bool(v) }
-                (k == :base_damage) => { set p.base_damage = v }
-                (k == :trait_elemental) => { set p.converted_damage = v }
+                (k == :base_damage) => { set p.base_damage = parse.tag(v) }
+                (k == :trait_elemental) => { set p.converted_damage = parse.tag(v) }
                 (k == :radius) => { set p.radius = parse.float(v) }
                 (k == :animation) => { set p.animation = v }
                 (k == :soundfx) => { set p.soundfx = v }
@@ -91,7 +91,7 @@ func power.init () {
                 (k == :requires_flags) => {
                     set p.requires_flags = []
                     loop _, f in l {
-                        until is.deep(f, "")
+                        until #f == 0
                         set p.requires_flags@+ = f
                     }
                 }
@@ -101,14 +101,14 @@ func power.init () {
                         set clear_post = false
                     }
                     ;; id, magnitude, duration, chance
-                    set p.post_effects@+ = [id = l@0, magnitude = parse.float(l@1),
+                    set p.post_effects@+ = [id = parse.tag(l@0), magnitude = parse.float(l@1),
                         duration = parse.duration(l@2 || ""), chance = parse.float(l@3, 100)]
                 }
                 (k == :post_power) || (k == :wall_power) || (k == :pre_power) => {
                     val id = parse.int(l@0)
                     if id > 0 {
                         set p.chain@+ = [type = k, id = id,
-                            chance = if (l@1 != nil) && !is.deep(l@1, "") => parse.float(l@1) => 100.0]
+                            chance = if (l@1 != nil) && (#(l@1) > 0) => parse.float(l@1) => 100.0]
                     }
                 }
                 (k == :modifier_damage) => {

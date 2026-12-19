@@ -118,19 +118,19 @@ func loot.add (id, q, x, y) {
 
 func loot.entry (id, chance, l, k) {
     val qmin = math.max(parse.int(l@k), 1)
-    [id = id, chance = if is.deep(chance, "fixed") => 0.0 => parse.float(chance),
+    [id = id, chance = if parse.tag(chance) == :fixed => 0.0 => parse.float(chance),
      qmin = qmin, qmax = math.max(parse.int(l@(k+1)), qmin), max_drops = -1]
 }
 
 func loot.id (s) {
-    if is.deep(s, "currency") => loot.currency => parse.int(s, -1)
+    if parse.tag(s) == :currency => loot.currency => parse.int(s, -1)
 }
 
 ;; LootManager::parseLoot: the entries of `loot=` into a list
 func loot.parse (l, list) {
     var k = 0
     loop {
-        while (l@k != nil) && !is.deep(l@k, "")
+        while (l@k != nil) && (#(l@k) > 0)
         val id = loot.id(l@k)
         if id == -1 {
             set list@+ = [table = true]

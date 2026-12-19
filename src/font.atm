@@ -38,9 +38,9 @@ func font.init () {
                 }
                 (k == :style) => {
                     val l = parse.list(v)
-                    val lang = l@0
-                    if (is.deep(lang, "default") && use_default) || is.deep(lang, "en") {
-                        if !is.deep(lang, "default") {
+                    val lang = parse.tag(l@0)
+                    if ((lang == :default) && use_default) || (lang == :en) {
+                        if lang != :default {
                             set use_default = false
                         }
                         set st.path = l@1
@@ -101,7 +101,7 @@ func font.shadowed (id, s, x, y, justify, color) {
 ;; WidgetLabel: a text with its shadow, at x,y by its justify (font.LEFT,
 ;; RIGHT, CENTER) and its valign (font.TOP, BOTTOM, CENTER)
 func font.label (id, s, x, y, justify, valign, color, alpha) {
-    if is.deep(s, "") {
+    if #s == 0 {
         return nil
     }
     val st = font.style(id)

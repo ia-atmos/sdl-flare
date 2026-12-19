@@ -119,15 +119,15 @@ func parse.duration (s) {
 }
 
 func parse.direction (s) {
-    match s {
-        \{ is.deep(it, "N") }  => 3
-        \{ is.deep(it, "NE") } => 4
-        \{ is.deep(it, "E") }  => 5
-        \{ is.deep(it, "SE") } => 6
-        \{ is.deep(it, "S") }  => 7
-        \{ is.deep(it, "SW") } => 0
-        \{ is.deep(it, "W") }  => 1
-        \{ is.deep(it, "NW") } => 2
+    match parse.tag(s) {
+        :N   => 3
+        :NE  => 4
+        :E   => 5
+        :SE  => 6
+        :S   => 7
+        :SW  => 0
+        :W   => 1
+        :NW  => 2
         else => {
             val d = parse.int(s)
             if (d < 0) || (d > 7) => 0 => d

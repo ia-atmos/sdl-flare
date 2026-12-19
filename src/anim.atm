@@ -219,7 +219,7 @@ func anim.load (path) {
         }
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
-            if (s.name == nil) {
+            if s.name == nil {
                 match k {
                     :image => {
                         val l = parse.list(v)
@@ -269,7 +269,7 @@ func anim.load (path) {
                             ;; the frames, sorted, with no repetitions
                             set active = []
                             loop _, x in l {
-                                if is.deep(x, "") {
+                                if #x == 0 {
                                     break
                                 }
                                 val n = parse.int(x)
@@ -343,7 +343,7 @@ task anim.Loop (a) {
                 set pub.sub = i
             }
             await :frame
-            if (a.type == :back_forth) {
+            if a.type == :back_forth {
                 loop i in (1, last + 1) {
                     await :frame
                     set pub.sub = last - i
@@ -452,19 +452,19 @@ func anim.is_active (c) {
             val cur = anim.cur(c)
             ifs {
                 (a.active_sub == :end) && (c.sub == a.last@cur) && (c.f == c.sub) => {
-                    if (a.type == :play_once) {
+                    if a.type == :play_once {
                         set c.triggered = true
                     }
                     true
                 }
                 (a.active_sub == :start) && (c.sub == a.first@cur) && (c.f == c.sub) => {
-                    if (a.type == :play_once) {
+                    if a.type == :play_once {
                         set c.triggered = true
                     }
                     true
                 }
                 (a.active_sub == :all) => {
-                    if (a.type == :play_once) {
+                    if a.type == :play_once {
                         set c.triggered = true
                     }
                     true

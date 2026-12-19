@@ -42,19 +42,19 @@ func item.init () {
                     set it = item.all@id
                 }
                 it == nil => nil
-                (k == :item_type) => { set it.type = v }
+                (k == :item_type) => { set it.type = parse.tag(v) }
                 (k == :name) => { set it.name = v }
                 (k == :quality) => { set it.quality = v }
                 (k == :gfx) => { set it.gfx = v }
                 (k == :dmg) => {
                     val l = parse.list(v)
                     val lo = parse.float(l@1)
-                    set it.dmg@+ = [type = l@0, min = lo, max = if (l@2 != nil) && !is.deep(l@2, "") => parse.float(l@2) => lo]
+                    set it.dmg@+ = [type = l@0, min = lo, max = if (l@2 != nil) && (#(l@2) > 0) => parse.float(l@2) => lo]
                 }
                 (k == :abs) => {
                     val l = parse.list(v)
                     val lo = parse.float(l@0)
-                    set it.abs = [lo, if (l@1 != nil) && !is.deep(l@1, "") => parse.float(l@1) => lo]
+                    set it.abs = [lo, if (l@1 != nil) && (#(l@1) > 0) => parse.float(l@1) => lo]
                 }
                 (k == :requires_stat) => {
                     if clear_req {

@@ -45,7 +45,7 @@ func event.components (ev, k, v) {
         :mapmod => {
             var i = 0
             loop {
-                while (l@i != nil) && !is.deep(l@i, "")
+                while (l@i != nil) && (#(l@i) > 0)
                 set ev.comps@+ = [type = :mapmod, s = l@i, x = parse.int(l@(i+1)),
                                   y = parse.int(l@(i+2)), tile = parse.int(l@(i+3))]
                 set i += 4
@@ -54,17 +54,17 @@ func event.components (ev, k, v) {
         :spawn => {
             var i = 0
             loop {
-                while (l@i != nil) && !is.deep(l@i, "")
+                while (l@i != nil) && (#(l@i) > 0)
                 set ev.comps@+ = [type = :spawn, s = l@i, x = parse.int(l@(i+1)), y = parse.int(l@(i+2))]
                 set i += 3
             }
         }
-        :set_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        :unset_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        :requires_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        :requires_not_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        :requires_item => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        :remove_item => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :set_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
+        :unset_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
+        :requires_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
+        :requires_not_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
+        :requires_item => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
+        :remove_item => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
         :loot => {
             ;; parsed in place, into the components
             val n = #ev.comps
@@ -83,8 +83,8 @@ func event.components (ev, k, v) {
         }
         :intermap => {
             set ev.comps@+ = [type = k, s = l@0,
-                x = if (l@1 != nil) && !is.deep(l@1, "") => parse.int(l@1) => -1,
-                y = if (l@1 != nil) && !is.deep(l@1, "") => parse.int(l@2) => -1]
+                x = if (l@1 != nil) && (#(l@1) > 0) => parse.int(l@1) => -1,
+                y = if (l@1 != nil) && (#(l@1) > 0) => parse.int(l@2) => -1]
         }
         :intramap => { set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1)] }
         :soundfx => { set ev.comps@+ = [type = k, s = l@0] }
@@ -93,7 +93,7 @@ func event.components (ev, k, v) {
         :power_damage => { set ev.comps@+ = [type = k, min = parse.float(l@0), max = parse.float(l@1)] }
         :power_path => {
             set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1),
-                hero = is.deep(l@2, "hero"), tx = parse.int(l@2), ty = parse.int(l@3)]
+                hero = parse.tag(l@2) == :hero, tx = parse.int(l@2), ty = parse.int(l@3)]
         }
         :shakycam => { set ev.comps@+ = [type = k, d = parse.duration(v)] }
         :repeat => { set ev.comps@+ = [type = k, b = parse.bool(v)] }
@@ -115,8 +115,9 @@ func event.load (m) {
                 match k {
                     :type => { set ev.type = v }
                     :activate => {
-                        set ev.activate = ACTIVATE@(parse.name(v)) || 0
-                        if is.deep(v, "on_load") || is.deep(v, "on_clear") {
+                        val a = parse.tag(v)
+                        set ev.activate = (a && ACTIVATE@a) || 0
+                        if (a == :on_load) || (a == :on_clear) {
                             set ev.keep = false
                         }
                     }
@@ -127,7 +128,7 @@ func event.load (m) {
                         }
                     }
                     :hotspot => {
-                        set ev.hotspot = if is.deep(v, "location") => data.copy(ev.loc) =>
+                        set ev.hotspot = if parse.tag(v) == :location => data.copy(ev.loc) =>
                             [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
                         set ev.center = [ev.hotspot@0 + (ev.hotspot@2 / 2), ev.hotspot@1 + (ev.hotspot@3 / 2)]
                     }

@@ -84,7 +84,7 @@ func map.tileset (path) {
                     val idx = parse.int(l@0)
                     var j = 1
                     loop {
-                        while (l@j != nil) && !is.deep(l@j, "")
+                        while (l@j != nil) && (#(l@j) > 0)
                         if idx >= 0 {
                             set anims@idx = anims@idx || []
                             set anims@idx@+ = [parse.int(l@j), parse.int(l@(j+1)), parse.duration(l@(j+2) || "")]

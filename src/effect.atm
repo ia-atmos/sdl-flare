@@ -21,7 +21,7 @@ val power = import "power.atm"
 val loot = import "loot.atm"
 
 pin effect = [
-    defs = [],          ;; id -> [id, type, can_stack]
+    defs = [],          ;; id -> [id, type, can_stack], by tags
 ]
 
 func effect.init () {
@@ -30,11 +30,13 @@ func effect.init () {
         loop _, kv in s.keys {
             match kv@0 {
                 :id => {
-                    val key = parse.key(kv@1)
-                    set effect.defs@key = effect.defs@key || [id = kv@1, type = kv@1, can_stack = true]
-                    set d = effect.defs@key
+                    val id = parse.tag(kv@1)
+                    set d = id && (effect.defs@id || [id = id, type = id, can_stack = true])
+                    if id {
+                        set effect.defs@id = d
+                    }
                 }
-                :type => { if d { set d.type = kv@1 } }
+                :type => { if d { set d.type = parse.tag(kv@1) } }
                 :can_stack => { if d { set d.can_stack = parse.bool(kv@1) } }
                 :animation => { if d { set d.animation = kv@1 } }
                 :render_above => { if d { set d.render_above = parse.bool(kv@1) } }
@@ -48,11 +50,11 @@ func effect.init () {
 ;; the stat that resists an effect type, if any
 func effect.resist (kind, m) {
     match kind {
-        \{ is.deep(it, "damage") } => :resist_damage_over_time
-        \{ is.deep(it, "damage_percent") } => :resist_damage_over_time
-        \{ is.deep(it, "speed") } => if m < 100 => :resist_slow => nil
-        \{ is.deep(it, "stun") } => :resist_stun
-        \{ is.deep(it, "knockback") } => :resist_knockback
+        :damage => :resist_damage_over_time
+        :damage_percent => :resist_damage_over_time
+        :speed => if m < 100 => :resist_slow => nil
+        :stun => :resist_stun
+        :knockback => :resist_knockback
         else => nil
     }
 }
@@ -60,9 +62,8 @@ func effect.resist (kind, m) {
 ;; EffectManager::addEffect, up to the request: false if resisted
 func effect.add (t, id, d, m) {
     ;; an effect with no definition: the defaults, kept by the module
-    val key = parse.key(id)
-    set effect.defs@key = effect.defs@key || [id = id, type = id, can_stack = true]
-    val def = effect.defs@key
+    set effect.defs@id = effect.defs@id || [id = id, type = id, can_stack = true]
+    val def = effect.defs@id
     val r = effect.resist(def.type, m)
     if r && base.percent_f(base.stat(t, r)) {
         return false
@@ -88,7 +89,7 @@ task Effect (e, fx) {
                cur = fx.dur, dur = fx.dur, above = fx.above,
                anim = if fx.animation => anim.cursor(anim.get(anim.load(fx.animation), nil)) => nil,
                m = fx.m, max = fx.m]
-    val shield = is.deep(fx.type, "shield")
+    val shield = fx.type == :shield
     spawn {
         loop on :fx.logic {
             if pub.effect.anim && !anim_completed(pub.effect.anim) {
@@ -102,12 +103,12 @@ task Effect (e, fx) {
         set pub.effect.cur = cur - 1       ;; the timer ticks after the status
         val timed = ((cur % 60) == 0) || ((fx.dur < 60) && (cur == fx.dur))
         match fx.type {
-            \{ is.deep(it, "stun") } => { set e.stun = true }
-            \{ is.deep(it, "damage") } => { if timed { set e.dot = e.dot + fx.m } }
-            \{ is.deep(it, "damage_percent") } => { if timed { set e.dot_percent = e.dot_percent + fx.m } }
+            :stun => { set e.stun = true }
+            :damage => { if timed { set e.dot = e.dot + fx.m } }
+            :damage_percent => { if timed { set e.dot_percent = e.dot_percent + fx.m } }
         }
     }
-    watching :fx.remove -> filter \{ (it@0 == true) || is.deep(it@0, fx.type) || is.deep(it@0, fx.id) } {
+    watching :fx.remove -> filter \{ (it@0 == true) || (it@0 == fx.type) || (it@0 == fx.id) } {
         if fx.dur == 0 {
             loop on :fx.logic {
                 status(0)
@@ -130,7 +131,7 @@ func effect.shields (e, dmg) {
     var over = dmg
     loop t in e.fx || [] {
         val s = t.effect
-        if is.deep(s.type, "shield") && (s.max > 0) {
+        if (s.type == :shield) && (s.max > 0) {
             set s.m = fl.f32(s.m - over)
             if s.m < 0 {
                 set over = math.abs(s.m)
@@ -191,7 +192,7 @@ func effect.damage (e) {
         }
         ;; the combat text of the damage over time, its sum
         if (e.dot > 0) || (e.dot_percent > 0) {
-            ctext.add_num(total, e.x, e.y, "takedmg")
+            ctext.add_num(total, e.x, e.y, :takedmg)
         }
     }
 }

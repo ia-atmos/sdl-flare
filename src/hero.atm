@@ -19,7 +19,7 @@
 ;; direction, stats. Its state is its label (`h.task ?? ::x::`), which
 ;; hero.state maps to the number of the original for the trace.
 
-import math, data, is
+import math, data, is, to
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -102,7 +102,7 @@ func hero.stats (class) {
             }
         }
     }
-    val st = [speed = 0.2, hp = 0, mp = 0, sfx_step = ""]
+    val st = [speed = 0.2, hp = 0, mp = 0, sfx_step = nil]
     val stats = []
     loop _, s in ini.load("engine/stats.txt") || [] {
         loop _, kv in s.keys {
@@ -121,7 +121,7 @@ func hero.stats (class) {
                     set st.speed = fl.f32(parse.float(v) / 60)
                 }
                 :sfx_step => {
-                    set st.sfx_step = v
+                    set st.sfx_step = parse.tag(v)
                 }
             }
         }
@@ -131,7 +131,7 @@ func hero.stats (class) {
     loop _, sec in ini.load("menus/inventory.txt") || [] {
         loop _, kv in sec.keys {
             if kv@0 == :equipment_slot {
-                set hero.slots@+ = parse.list(kv@1)@2
+                set hero.slots@+ = parse.tag(parse.list(kv@1)@2)
             }
         }
     }
@@ -158,16 +158,17 @@ func hero.load_layers () {
                 val d = parse.direction(l@0)
                 var i = 1
                 loop {
-                    while (l@i != nil) && !is.deep(l@i, "")
+                    while (l@i != nil) && (#(l@i) > 0)
+                    val ty = parse.tag(l@i)
                     var pos = nil
                     loop j, t in hero.layers {
-                        if (pos == nil) && is.deep(t, l@i) {
+                        if (pos == nil) && (t == ty) {
                             set pos = j
                         }
                     }
                     if pos == nil {
                         set pos = #hero.layers
-                        set hero.layers@+ = l@i
+                        set hero.layers@+ = ty
                     }
                     set hero.layer_def@d@+ = pos
                     set i += 1
@@ -187,15 +188,15 @@ func hero_load_layers (h) {
         loop s, st in hero.slots {
             val e = h.equip@s
             val it = e && item.get(e.id)
-            if it && is.deep(st, t) && it.gfx {
+            if it && (st == t) && it.gfx {
                 set gfx = it.gfx
             }
         }
-        if (gfx == nil) && is.deep(t, "head") {
+        if (gfx == nil) && (t == :head) {
             set gfx = "head_short"
         }
-        if (gfx == nil) && ini.locate("animations/avatar/male/default_" ++ t ++ ".txt") {
-            set gfx = "default_" ++ t
+        if (gfx == nil) && ini.locate(to.stringf("animations/avatar/male/default_%s.txt", t)) {
+            set gfx = to.stringf("default_%s", t)
         }
         if gfx {
             set h.layer_sets@i = anim.load("animations/avatar/male/" ++ gfx ++ ".txt")
@@ -222,7 +223,7 @@ func hero.equip_slot (h, id) {
     var slot = -1
     if it && hero.meets(h, it) {
         loop i, t in hero.slots {
-            if (slot == -1) && is.deep(t, it.type) && (h.equip@i == nil) {
+            if (slot == -1) && (t == it.type) && (h.equip@i == nil) {
                 set slot = i
             }
         }
@@ -284,9 +285,9 @@ func hero.load_steps (id) {
         loop _, kv in s.keys {
             ifs {
                 (kv@0 == :id) => {
-                    set cur = kv@1
+                    set cur = parse.tag(kv@1)
                 }
-                (kv@0 == :step) && is.deep(cur, id) => {
+                (kv@0 == :step) && cur && (cur == id) => {
                     set hero.steps@+ = fl.snd(ini.locate(kv@1) || "")
                 }
             }

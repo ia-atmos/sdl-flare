@@ -32,9 +32,9 @@ pin combat = [
 
 ;; the damage types of engine/damage_types.txt, in order
 pin DAMAGE = [
-    [id = "melee", min = :dmg_melee_min, max = :dmg_melee_max, resist = :melee_resist, elemental = false],
-    [id = "ranged", min = :dmg_ranged_min, max = :dmg_ranged_max, resist = :ranged_resist, elemental = false],
-    [id = "ment", min = :dmg_ment_min, max = :dmg_ment_max, resist = :ment_resist, elemental = false],
+    [id = :melee, min = :dmg_melee_min, max = :dmg_melee_max, resist = :melee_resist, elemental = false],
+    [id = :ranged, min = :dmg_ranged_min, max = :dmg_ranged_max, resist = :ranged_resist, elemental = false],
+    [id = :ment, min = :dmg_ment_min, max = :dmg_ment_max, resist = :ment_resist, elemental = false],
 ]
 
 ;; the elements of engine/elements.txt, deprecated, are damage types too
@@ -44,7 +44,7 @@ func combat.init () {
             loop _, kv in s.keys {
                 if kv@0 == :id {
                     val id = kv@1
-                    set DAMAGE@+ = [id = id, min = parse.name("dmg_" ++ id ++ "_min"),
+                    set DAMAGE@+ = [id = parse.tag(id), min = parse.name("dmg_" ++ id ++ "_min"),
                                     max = parse.name("dmg_" ++ id ++ "_max"),
                                     resist = parse.name(id ++ "_resist"), elemental = true]
                 }
@@ -57,7 +57,7 @@ func combat.init () {
 func damage_index (id) {
     var r = nil
     loop i, d in DAMAGE {
-        if is.deep(d.id, id) {
+        if id && (d.id == id) {
             set r = i
         }
     }
@@ -72,7 +72,7 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
         crit = base.stat(src, :crit), accuracy = base.stat(src, :accuracy),
         damage = [], dir = 0, lifespan = pw.lifespan,
         delay = 0, x = ox, y = oy, hit = [], sx = 0.0, sy = 0.0,
-        cur = if !is.deep(pw.animation, "") => anim.cursor(anim.get(anim.load(pw.animation), nil)) => nil,
+        cur = if #pw.animation > 0 => anim.cursor(anim.get(anim.load(pw.animation), nil)) => nil,
     ]
     ;; the damage of the base type of the power, converted to its element,
     ;; or with the elements of the source if the base is not elemental
@@ -291,11 +291,11 @@ func power_effect (t, caster, id, pw) {
             val dest = t
             if dest.hp > 0 {
                 var m = pe.magnitude
-                val def = effect.defs@(parse.key(pe.id))
+                val def = pe.id && effect.defs@(pe.id)
                 var ok = true
                 ;; a shield is charged with the max damage of the base type
                 ;; of the power, by its modifier (PowerManager::effect)
-                if def && is.deep(def.type, "shield") {
+                if def && (def.type == :shield) {
                     val b = damage_index(pw.base_damage)
                     if b == nil {
                         set ok = false
@@ -308,10 +308,10 @@ func power_effect (t, caster, id, pw) {
                             else => mx
                         }
                         set m = base.resource_round(m)
-                        ctext.add("+" ++ to.stringf("%.0f", m) ++ " Shield", dest.x, dest.y, "buff")
+                        ctext.add("+" ++ to.stringf("%.0f", m) ++ " Shield", dest.x, dest.y, :buff)
                     }
                 }
-                if ok {
+                if ok && pe.id {
                     effect.add(dest, pe.id, pe.duration, m)
                 }
             }
@@ -396,11 +396,11 @@ func take_hit (t, hz, src) {
     ;; the combat text of the hit (Entity::takeHit)
     if !pw.ignore_zero_damage {
         ifs {
-            dmg == 0 => { ctext.add("miss", t.x, t.y, "miss") }
-            t.hero => { ctext.add_num(dmg, t.x, t.y, "takedmg") }
-            crit || overhit => { ctext.add_num(dmg, t.x, t.y, "crit") }
-            missed => { ctext.add_num(dmg, t.x, t.y, "miss") }
-            else => { ctext.add_num(dmg, t.x, t.y, "givedmg") }
+            dmg == 0 => { ctext.add("miss", t.x, t.y, :miss) }
+            t.hero => { ctext.add_num(dmg, t.x, t.y, :takedmg) }
+            crit || overhit => { ctext.add_num(dmg, t.x, t.y, :crit) }
+            missed => { ctext.add_num(dmg, t.x, t.y, :miss) }
+            else => { ctext.add_num(dmg, t.x, t.y, :givedmg) }
         }
     }
     if dmg == 0 {
@@ -423,7 +423,7 @@ func take_hit (t, hz, src) {
         }
     }
     ;; a hit breaks a stun; then the effects of the power, and its post powers
-    effect.remove(t, "stun")
+    effect.remove(t, :stun)
     power_effect(t, src, hz.power_id, pw)
     if !t.hero {
         emit @(t.task) :enemy.encounter       ;; a hit: encountered

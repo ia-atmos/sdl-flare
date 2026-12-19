@@ -11,13 +11,17 @@
 ;;      ctext.draw()                    the texts alive
 ;;      ctext.clear()                   at a new map
 ;;
-;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
+;; Kinds: :givedmg, :takedmg, :crit, :buff, :miss, each with its color in
+;; font_colors.txt (COLOR).
 
 import math, string, vector, os, to, is
 val fl = import "../engine/engine.atm"
 val font = import "font.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
+
+pin COLOR = [givedmg = :combat_givedmg, takedmg = :combat_takedmg,
+             crit = :combat_crit, buff = :combat_buff, miss = :combat_miss]
 
 pin ctext = [
     items = [],         ;; [x, y, off, text, life, kind, num, val, bx, by, bw, bh]
@@ -47,7 +51,7 @@ func ctext.init () {
 
 func ctext.add (s, x, y, kind) {
     loop _, it in ctext.items {
-        if !it.num && is.deep(it.kind, kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
+        if !it.num && (it.kind == kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
            (it.x == x) && (it.y == y) && is.deep(it.text, s) {
             return nil
         }
@@ -58,7 +62,7 @@ func ctext.add (s, x, y, kind) {
 
 func ctext.add_num (n, x, y, kind) {
     loop _, it in ctext.items {
-        if it.num && is.deep(it.kind, kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
+        if it.num && (it.kind == kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
             set it.val = fl.f32(it.val + n)
             set it.text = to.stringf("%.0f", it.val)
             return nil
@@ -128,7 +132,7 @@ func ctext.draw () {
     loop _, it in ctext.items {
         if it.life > 0 {
             val a = if it.life < ctext.fade => math.floor(fl.f32(fl.f32(it.life / ctext.fade) * 255)) => 255
-            fl.label(st.img, it.text, it.bx, it.by, font.color(to.tag("combat_" ++ it.kind, :name)),
+            fl.label(st.img, it.text, it.bx, it.by, font.color(COLOR@(it.kind)),
                      st.shadow@0, st.shadow@1, st.blend, a)
         }
     }
