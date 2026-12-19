@@ -26,9 +26,9 @@ reaches the label at once and the action starts at the next step
 
 | Original | Kind | In the port |
 |----------|------|-------------|
-| `stats.cur_state`: `ENTITY_STANCE`, `MOVE`, `POWER`, `HIT`, `DEAD` | enum, `switch` in `updateState` | the actions `EStance`, `EPower`, `EHit`, `EDead` (`src/ai.atm`), each a task over the steps of the enemy, ending with the next action |
+| `stats.cur_state`: `ENTITY_STANCE`, `MOVE`, `POWER`, `HIT`, `DEAD` | enum, `switch` in `updateState` | the label of the enemy (`::spawn::`, `::stance::`, `::move::`, `::power::`, `::joined::`, `::hurt::`, `::dying::`), under nested watchings of the orders (`src/ai.atm`, doc/enemy-labels.md) |
 | `activated_power`, `instant_power` | pointer, flag | the argument of `EPower` |
-| `corpse` | flag | `corpse` of the enemy, set at the end of `EDead` (kept: the frame logic skips a corpse) |
+| `corpse` | flag | the label `::corpse::` of the enemy, then `::gone::` |
 | `in_combat`, `join_combat`, `los`, `encountered`, `fleeing`, `move_to_safe_dist`, `collided` | flags, per frame | fields of the enemy: the perception of the frame, tested in the order of the original, which decides the order of the draws |
 | `cooldown`, `cooldown_los`, `turn_timer`, `waypoint_timer`, `flee_timer`, `flee_cooldown_timer`, `path_found_fail_timer`, the cooldowns of the AI powers | timers, ticked per frame | timers of the enemy (`timer`, `timer_tick` in `src/ai.atm`): still state |
 | `effects` (`EffectManager::effect_list`, with a timer per effect) | list walked per frame | a task per effect in a pool of its entity (`src/effect.atm`), which sets the status while alive |
@@ -80,8 +80,9 @@ to do next is a state variable, and goes.
 | C: `FL_TANIMS[].cur`, `duration` (tile animations) | a task per animated tile (`map.TileAnim`), which sets the clip of its tile in C | 1a035c3 |
 | hazards: `delay`, `lifespan`, `active` | a task per hazard (`Hazard`): its delay, then its lifespan, in steps; dangerous until a hit that stops it | a77e68e |
 
-`corpse` of an enemy stays as data: the render reads it to draw. The
-corpse of the hero is its label `::corpse::`.
+The corpse of the hero and of an enemy is its label `::corpse::`; the
+render and the HUD read it. `critdie` of an enemy is data: how it died,
+for the number of the trace (DEAD or CRITDEAD).
 
 ### Left, and why
 
@@ -91,9 +92,7 @@ each with its reason and what would remove it.
 
 | Variable | Kind | Why it stays | What would remove it |
 |----------|------|--------------|----------------------|
-| `state` of an enemy | enum | it is printed by the trace (`state`, `ent`, `hero` lines): output of the oracle, not only a test; the decisions of `ai_check_power`, `ai_check_move` also test it, as `cur_state` in the original (#38) | the decisions inside the actions (`EStance`, `EMove`), a redesign of the AI; the trace would still need the value |
-| `next` of an enemy | request | a hit or a death from combat changes the action only at its next step, and the last request of a frame wins, as `cur_state` assigned by `takeHit` in the original (#38) | an event to the action; it must be held until the step, so the hold would be a local of the same kind |
-| `move_to_safe_dist` of an enemy (the flight) | mode across frames | set by `checkMove` and cleared by `checkMoveStateMove` or the stance; it outlives the combat phase, so it does not nest in it | a phase of the move, with the decisions inside the actions (as `state`) |
+| `move_to_safe_dist` of an enemy (the flight) | mode across frames | set by `checkMove` and cleared by `checkMoveStateMove` or the stance; it outlives the combat phase, so it does not nest in it | a phase of the move, with the decisions inside the actions |
 | `collided`, `path_found`, `path`, `chance_path` of an enemy | the path search | data of the search of the original, kept between frames | none: data |
 | the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | one condition among others in the decision of a frame (#33, answered: kept as data) | none chosen |
 | `camera_lock` of the hero, `can_turn` of `Turning` | gates | one condition among others in the moves of a frame, as the timers above (`teleport_camera_lock`, `set_dir_timer`) | as the timers |

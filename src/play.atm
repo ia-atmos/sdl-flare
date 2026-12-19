@@ -62,18 +62,18 @@ func play.trace (h, es) {
             val id = world.id(p)
             val s2 = play.seen_es@id
             if s2 == nil {
-                fl.trace("spawn " ++ to.string(id) ++ " " ++ p.name ++ " " ++ to.string(p.state) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y) ++ " " ++ play.f(p.hp))
+                fl.trace("spawn " ++ to.string(id) ++ " " ++ p.name ++ " " ++ to.string(ai.ai_state(p)) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y) ++ " " ++ play.f(p.hp))
             } else {
-                if s2.state != p.state {
-                    fl.trace("state " ++ to.string(id) ++ " " ++ to.string(p.state) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y))
+                if s2.state != ai.ai_state(p) {
+                    fl.trace("state " ++ to.string(id) ++ " " ++ to.string(ai.ai_state(p)) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y))
                 }
                 if p.hp < s2.hp {
                     fl.trace("hit " ++ to.string(id) ++ " " ++ play.f(p.hp))
                 }
             }
-            set play.seen_es@id = [state = p.state, hp = p.hp]
+            set play.seen_es@id = [state = ai.ai_state(p), hp = p.hp]
             if os.getenv("FLARE_DUMPE") && (id == parse.int(os.getenv("FLARE_DUMPE"))) {
-                fl.trace(to.stringf("ent %d %.9g %.9g %d %.9g %d", id, p.x, p.y, p.state, p.hp, p.dir))
+                fl.trace(to.stringf("ent %d %.9g %.9g %d %.9g %d", id, p.x, p.y, ai.ai_state(p), p.hp, p.dir))
             }
         }
         if os.getenv("FLARE_DUMP") {
@@ -108,7 +108,7 @@ func play.focus (h, ens) {
         var best = nil
         loop t in ens {
             val e = t.stats
-            if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
+            if e.task ?? ::alive:: {
                 val r = play.bounds(e)
                 if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
                     val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
@@ -134,7 +134,7 @@ func play.focus_dead (ens) {
     var found = nil
     loop t in ens {
         val e = t.stats
-        val gone = e.gone
+        val gone = e.task ?? ::gone::
         if !gone {
             val r = play.bounds(e)
             if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
@@ -309,10 +309,10 @@ task MapRun (path, pos, h, how) {
         loop on :draw {
             loop t in es {
                 val e = t.stats
-                val gone = e.gone
+                val gone = e.task ?? ::gone::
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
                 if g && !gone && !fl.col_outside(e.x, e.y) {
-                    fl.ren(e.corpse, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, 1, false)
+                    fl.ren(e.task ?? ::corpse::, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, 1, false)
                     play.draw_fx(e, 2)
                 }
             }

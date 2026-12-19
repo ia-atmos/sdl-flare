@@ -1,4 +1,82 @@
-# The enemy's state as labels (proposal, 2026-12-18)
+# The enemy's state as labels (2026-12-19)
+
+Done with lang 6842f5be. The structure accepts only the valid orders.
+`state`, `next`, `corpse` and `gone` of the enemy are gone, along with
+the actions `EStance` and `ESpawn`, the dispatch `ai_act`, and the
+checks after each step. `ai_check_power` decides only in `::ctl::`
+(stance or move). `ai_check_move` reads `::stance::` and `::move::`.
+Combat, the HUD and the focus read `::alive::`, `::power::`,
+`::corpse::` and `::gone::`. The trace reads `ai_state`. The suite is
+identical, plain and ASAN.
+
+```
+::alive::
+set ok, d = watching :enemy.dead {                  ;; any live phase
+    ::busy::
+    set ok, o = watching :enemy.join {              ;; any live phase
+        ::spawn::
+        set ended = watching :enemy.hit {
+            ...the spawn, if the enemy spawns...
+        }
+        if ended {
+            goto [::turn::, [::act::]]              ;; not hit: no hurt
+        }
+        ::turn::
+        loop {
+            ::hurt::
+            await EHit(e)                           ;; a hit again restarts it
+            ::act::
+            watching :enemy.hit {                   ;; stance, move, power
+                ::cycle::
+                loop {
+                    ::ctl::
+                    set ok, o = watching :enemy.power {     ;; stance or move
+                        ::moving::
+                        loop {
+                            ::stance::
+                            watching :enemy.move { ... }
+                            ::move::
+                            watching :enemy.stance { ... }
+                        }
+                    }
+                    ::power::
+                    await :enemy.step
+                    await EPower(e, o.power)
+                }
+            }
+        }
+    }
+    ::joined::
+    set ended = watching :enemy.hit {
+        await :enemy.step
+        await EPower(e, o.power)
+    }
+    goto (if ended => [::busy::, [[::turn::, [::act::]]]] => [::busy::, [[::turn::, [::hurt::]]]])
+}
+::dying::
+...EDead...
+::corpse::
+...its frames...
+::gone::
+```
+
+| Order | From | Accepted in |
+|---|---|---|
+| `:enemy.power [power]` | `ai_check_power` | `::stance::`, `::move::` |
+| `:enemy.move` | `ai_move_stance` | `::stance::` |
+| `:enemy.stance` | `ai_move_move`, `ai_check_move` | `::move::` |
+| `:enemy.join [power]` | the frame, just before `:enemy.step`, if no power was decided | any live phase |
+| `:enemy.hit` | `take_hit` | `::spawn::`, `::act::` (stance, move, power), `::hurt::` (restarts), `::joined::` |
+| `:enemy.dead [crit]` | `take_hit`, `effect.take` | any live phase |
+
+Decisions (doc/doubts.md 4 and 5): the spawn follows the author's shape
+of 2026-12-18. The hit is a subtask (`EHit`) at the start of the loop,
+and a spawn that ended skips it with a `goto`. The join is emitted at
+the step, as `next` was read there. The names stay in English, as in
+the rest of the code and in the hero.
+
+Below is the proposal as it was written before the change.
+
 
 This is the transition table and nested skeleton for the enemy of
 `src/ai.atm`. PORTS.md section 0 asks for both before the code. The

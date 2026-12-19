@@ -1,0 +1,45 @@
+# Doubts of the general review (2026-12-19)
+
+The review was done without asking the author (atmos, 2026-12-19). Each
+doubt was decided on the conservative side and is logged here: what,
+the options, the choice, and why.
+
+1. **A `match` over a text (MIGRATE 9.2).** Options: `match
+   to.tag(k, :name) { :r => ... }`, or cases that are lambdas, `\{
+   is.deep(it, "r") } => ...`. Choice: the lambdas. Why: most heads are
+   texts from the data files (keys, types, values), and `to.tag(s,
+   :name)` raises on an empty text or on a name with a space, a `-` or a
+   `/`, where the old `match` only failed to match. The lambdas keep the
+   old behavior for every text.
+2. **env-sdl's `sdl.image(path, keep)` became `sdl.image(path, opts)`.**
+   The message said there was no API change. Choice:
+   `sdl.image(path, [keep = as_file])`, the same meaning. Reported to
+   atmos.
+3. **`is.in` over texts (MIGRATE 9.7).** `ini.resolve` looked a mod up by
+   name with `is.in`, which now compares by identity. Choice: a loop with
+   `is.deep` (`ini.has`). The other `is.in` sites compare numbers.
+4. **The spawn of an enemy (the author, 2026-12-18).** Options: a goto
+   over the spawn, a subtask for the hit, a flag. Choice: the shape the
+   author asked for, with a subtask `EHit` at the start of the loop and a
+   `goto` that skips it when the spawn ended. One deviation: the payload
+   goes to a `var` declared before the labels (a label may not follow
+   `val _, p = watching`).
+5. **The join of combat (open question 2 of the enemies).** Options:
+   (A) emit `:enemy.join` just before the step, if no power was decided
+   in the frame; (B) emit it at once, as the other orders. Choice: A.
+   Why: in the original the join does not change the state until the
+   step, so `ai_check_move` still moves the enemy in that frame, and a
+   power decided later wins. B changes the trace.
+6. **Names of the labels and events.** The author asked for names in
+   Portuguese in the examples of 2026-12-18. Choice: English in the code,
+   as in the rest of the port and in the hero (CLAUDE.md: code in
+   English).
+7. **`critdie` of an enemy.** The trace prints DEAD or CRITDEAD for the
+   dying, the corpse and the gone enemy. Options: two labels per phase
+   (`::dying::`/`::critdying::`, and the same for corpse and gone), or a
+   data field. Choice: the field `critdie`, set from the payload of
+   `:enemy.dead`. It says how the enemy died and is never tested to
+   decide what to do.
+8. **Language: a `var` at the top of a `spawn {}` hid its labels from
+   `??`.** Fixed on lang main (405299ac). The port keeps the var before
+   `::acts::`, which works either way.

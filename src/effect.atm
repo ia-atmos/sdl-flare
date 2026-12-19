@@ -204,8 +204,7 @@ func effect.take (e, d) {
         if e.hero {
             emit @(e.task) :hero.dead
         } else {
-            set e.state = power.STATE.DEAD
-            set e.next = [act = "dead"]
+            emit @(e.task) :enemy.dead [crit = false]
         }
         if !e.hero {
             fl.col_unblock(e.x, e.y)

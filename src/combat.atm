@@ -322,9 +322,7 @@ func power_effect (t, caster, id, pw) {
 ;; Entity::takeHit: true if the target was hit
 func take_hit (t, hz, src) {
     val pw = hz.power
-    val dead = if t.hero => !(t.task ?? ::alive::) =>
-                            (t.state == power.STATE.DEAD) || (t.state == power.STATE.CRITDEAD)
-    if dead {
+    if !(t.task ?? ::alive::) {
         return false
     }
     if !t.hero {
@@ -417,8 +415,7 @@ func take_hit (t, hz, src) {
         if t.hero {
             emit @(t.task) :hero.dead
         } else {
-            set t.state = if critdie => power.STATE.CRITDEAD => power.STATE.DEAD
-            set t.next = [act = if critdie => "critdead" => "dead"]
+            emit @(t.task) :enemy.dead [crit = critdie]
         }
         if !t.hero {
             fl.col_unblock(t.x, t.y)
@@ -457,14 +454,13 @@ func take_hit (t, hz, src) {
     if base.timer_end(t.cooldown_hit) {
         base.timer_begin(t.cooldown_hit)
         if !poise || crit {
-            if !t.hero && (t.state == power.STATE.POWER) {
+            if !t.hero && ((t.task ?? ::power::) || (t.task ?? ::joined::)) {
                 base.timer_begin(t.cooldown)
             }
             if t.hero {
                 emit @(t.task) :hero.hit
             } else {
-                set t.state = power.STATE.HIT
-                set t.next = [act = "hit"]
+                emit @(t.task) :enemy.hit
             }
         }
     }

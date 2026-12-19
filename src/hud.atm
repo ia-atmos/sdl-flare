@@ -382,7 +382,7 @@ func hud.logic (h) {
     ;; MenuEnemy::logic: hidden with its corpse gone (or after its time:
     ;; the task hud.EnemyMenu)
     val en = base.ref_get(hud.enemy)
-    if en && en.gone {
+    if en && (en.task ?? ::gone::) {
         set hud.enemy = nil
     }
     emit @:global :hud.logic
@@ -641,7 +641,7 @@ func hud.entity_near (x, y, range) {
     var best = nil
     loop t in hud.ens || [] {
         val e = t.stats
-        if (e.state != power.STATE.DEAD) && (e.state != power.STATE.CRITDEAD) {
+        if e.task ?? ::alive:: {
             val d = fl.dist(x, y, e.x, e.y)
             if (best == nil) || (d < best) {
                 set best = d
