@@ -63,9 +63,9 @@ the options, the choice, and why.
     Choice: the labels `::shown::` and `::faded::` of `hud.Title`; the
     draw reads `hud.title ?? ::shown::`.
 12. **SHOULD `set-is-in`** (`is.in(x, [...])` for a literal set). The
-    sets of the port are texts (`is.deep(k, "slot") || is.deep(k,
-    "slot_M1") || ...`), and `is.in` compares texts by identity. Choice:
-    keep the `||` chains of `is.deep`.
+    sets of the port were texts, which `is.in` compares by identity.
+    With the keys as tags (doubt 1), the chain of the slots of the action
+    bar became `is.in(k, [:slot, :slot_M1, :slot_M2])`.
 13. **SHOULD `spawner-draws-random`, `draw-spawn-first`,
     `exclusive-ifs`, `constant-inline`.** Each one would move a draw of
     the random generator, or the order of the code of a frame, which the

@@ -528,7 +528,7 @@ task Enemy (st, me) {
     ;; EntityManager::loadEntity: with no cooldown_hit in its file, the
     ;; cooldown of a hit is the duration of the hit animation, from full;
     ;; not for a spawned enemy (EntityManager::handleSpawn does not do it)
-    if !st.set_by_file.cooldown_hit && (me.state != :spawn) {
+    if !st.set_by_file.cooldown_hit && !me.spawned {
         val hd = #anim.get(e.anims, :hit).sub
         set e.cooldown_hit = [cur = hd, dur = hd]
     }
@@ -549,7 +549,7 @@ task Enemy (st, me) {
             set ok, o = watching :enemy.join {      ;; any live phase
                 ::spawn::
                 set ended = watching :enemy.hit {
-                    if me.state == :spawn {
+                    if me.spawned {
                         loop {
                             await :enemy.step
                             ai_anim(e, :spawn)

@@ -213,7 +213,7 @@ func play.spawns (w, es) {
         val el = enemy.random(sp.type, 0, 0)
         if el {
             val t = spawn @es ai.Enemy(enemy.stats(el.type),
-                [type = el.type, x = sp.x, y = sp.y, dir = sp.dir, wander = 0, waypoints = [], state = :spawn])
+                [type = el.type, x = sp.x, y = sp.y, dir = sp.dir, wander = 0, waypoints = [], spawned = true])
             ;; the summoner, by its id (the world of the module holds no
             ;; entity): its summons die with it
             val summoner = base.ref_get(sp.summoner)

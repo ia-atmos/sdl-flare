@@ -114,7 +114,7 @@ func hud.init () {
     val slots = []
     loop _, kv in m.keys {
         val k = kv@0
-        if (k == :slot) || (k == :slot_M1) || (k == :slot_M2) {
+        if is.in(k, [:slot, :slot_M1, :slot_M2]) {
             val l = parse.list(kv@1)
             val i = match k {
                 :slot => parse.int(l@0) - 1
