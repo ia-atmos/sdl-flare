@@ -498,7 +498,7 @@ task Enemy (st, me) {
         combat_style = st.combat_style, facing = st.facing, turn_delay = st.turn_delay,
         sfx_attack = st.sfx_attack, sfx_hit = st.sfx_hit, sfx_die = st.sfx_die,
         sfx_critdie = st.sfx_critdie,
-        critdie = false, ai_hit_power = nil, dot = 0.0, dot_percent = 0.0, loot = [], loot_count = st.loot_count, stun = false, fx_add = [], fx_remove = [],
+        critdie = false, dot = 0.0, dot_percent = 0.0, loot = [], loot_count = st.loot_count, stun = false, fx_add = [], fx_remove = [],
         cooldown = timer_of(st, :cooldown, st.cooldown),
         cooldown_hit = timer_of(st, :cooldown_hit, st.cooldown_hit || 0),
         cooldown_los = timer_of(st, :cooldown_los, st.cooldown_los),

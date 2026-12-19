@@ -43,3 +43,17 @@ the options, the choice, and why.
 8. **Language: a `var` at the top of a `spawn {}` hid its labels from
    `??`.** Fixed on lang main (405299ac). The port keeps the var before
    `::acts::`, which works either way.
+9. **The queues in fields** (`teleport`, `fx_add`, `fx_remove`, the
+   action queue, `log_msg`, the world's `teleport`). Each one holds what
+   the original queues and then applies at one fixed point of a later
+   frame. Options: an event to the task that takes it, which would hold
+   it until that point; or keep the queue. Choice: keep them, logged in
+   doc/state.md "Left, and why". Why: the hold would be a queue of the
+   same kind, and the order of the applications is what the trace checks.
+10. **`ai_hit_power` of an enemy** was set by combat and never read. The
+    on_hit power is not ported: no enemy of the runs has one. Choice: the
+    field goes, and the draw of `base.ai_power(t, "on_hit")` stays,
+    because it consumes the random generator.
+11. **`visible` of the region title** was a phase kept in a field.
+    Choice: the labels `::shown::` and `::faded::` of `hud.Title`; the
+    draw reads `hud.title ?? ::shown::`.

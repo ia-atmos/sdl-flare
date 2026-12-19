@@ -38,7 +38,7 @@ reaches the label at once and the action starts at the next step
 
 | Original | Kind | In the port |
 |----------|------|-------------|
-| `cur_state` `ENTITY_POWER`, `ENTITY_HIT` | enum | the actions `HPower` and `HHit` (`src/hero.atm`) |
+| `cur_state` `ENTITY_POWER`, `ENTITY_HIT` | enum | the labels `::power::` and `::hurt::` of the hero (`src/hero.atm`) |
 | `action_queue` | vector, filled by the action bar | `actions` of the hero, taken in its frame |
 | `power_cast_timers`, `stats.cooldown` | timers | `casting` and `cooldown` of the hero: still state |
 
@@ -95,6 +95,7 @@ each with its reason and what would remove it.
 | `move_to_safe_dist` of an enemy (the flight) | mode across frames | set by `checkMove` and cleared by `checkMoveStateMove` or the stance; it outlives the combat phase, so it does not nest in it | a phase of the move, with the decisions inside the actions |
 | `collided`, `path_found`, `path`, `chance_path` of an enemy | the path search | data of the search of the original, kept between frames | none: data |
 | the timers that gate a choice: `cooldown` and the `cd` of each power, `cooldown_los`, `flee_timer`, `flee_cooldown`, `turn_timer`, `path_fail_timer`, `waypoint_timer`, `cooldown_hit`; of the hero `cooldown` and `casting` | counters | one condition among others in the decision of a frame (#33, answered: kept as data) | none chosen |
+| the queues that the original applies at a fixed point of a frame: `teleport` of an entity (doUpkeep), `fx_add` and `fx_remove` (the effects, at the logic of the stats), `actions` of the hero (the action queue), `log_msg` of the hero, `teleport` of the world | queues | each is filled anywhere in the frame and taken at one point of the next logic, in the order of the original; the taker is the logic of that frame, not a phase waiting for it (review of 2026-12-19, doc/doubts.md 9) | an event that the taker holds until its point: the hold would be a queue of the same kind |
 | `camera_lock` of the hero, `can_turn` of `Turning` | gates | one condition among others in the moves of a frame, as the timers above (`teleport_camera_lock`, `set_dir_timer`) | as the timers |
 | `hover` of a button | flag | drawn (its row), and tested by the press | none: data |
 | `life` of a combat text | age | drawn (its fade and its rise), and read by the merge of texts | none: data |

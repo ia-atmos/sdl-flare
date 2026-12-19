@@ -442,12 +442,10 @@ func take_hit (t, hz, src) {
     if base.timer_end(t.cooldown_hit) && (#(t.sfx_hit || []) > 0) {
         fl.rand()
     }
-    ;; on_hit powers of an enemy
+    ;; on_hit powers of an enemy: their draw (the power itself is not
+    ;; ported: no enemy of the slice has one)
     if !t.hero {
-        val ap = base.ai_power(t, "on_hit")
-        if ap {
-            set t.ai_hit_power = ap
-        }
+        base.ai_power(t, "on_hit")
     }
     ;; poise, as a chance (POISE_STYLE_CHANCE)
     val poise = base.percent_f(base.stat(t, :poise))
