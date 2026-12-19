@@ -35,6 +35,7 @@ pin hud = [
     emenu = nil,        ;; MenuEnemy: its menu, and its timer
     enemy = nil,        ;; the enemy shown (kept while shown; pin off, #25)
     region = nil,       ;; MenuRegionTitle: its label, title, alpha, durations
+    title = nil,        ;; its task (hud.Title), at ::shown:: while it shows
     map_title = "",     ;; the title of the map (MapRenderer::title)
     mini = nil,         ;; MenuMiniMap: its menu, colors, zoom, button
     ens = nil,          ;; the enemies of the map, set by MapRun
@@ -148,7 +149,7 @@ func hud.init () {
     ;; MenuRegionTitle: menus/region_title.txt
     val rm = hud.menu("menus/region_title.txt")
     val r = [x = rm.x, y = rm.y, label = hud.label_info &["0", "0", "center", "top", "font_region_title"],
-             title = "", alpha = 0, visible = false,
+             title = "", alpha = 0,
              hold = 60 * 3, fin = 60, fout = 60]
     loop _, kv in rm.keys {
         val k, v = kv@0, kv@1
@@ -485,7 +486,8 @@ func hud.draw_bar () {
 ;; MenuRegionTitle: a title fades in, holds, and fades out, a step at each
 ;; logic of the menus (`:hud.logic`); a new title starts again (setTitle,
 ;; at a render: `:hud.title`). The alpha of each step is that of the
-;; original: the last step of a phase is the first of the next one.
+;; original: the last step of a phase is the first of the next one. It
+;; shows from ::shown:: until ::faded::.
 task hud.Title () {
     val func alpha (cur, dur, up) {
         val t = fl.f32(fl.f32(cur) / fl.f32(dur))
@@ -498,8 +500,8 @@ task hud.Title () {
         set e = par :any {
             await :hud.title
         } with {
+            ::shown::
             set r.alpha = 0
-            set r.visible = true
             loop i in r.fin {               ;; the fade in
                 await :hud.logic
                 set r.alpha = alpha(r.fin - i, r.fin, true)
@@ -515,7 +517,7 @@ task hud.Title () {
                 set r.alpha = alpha(r.fout - i, r.fout, false)
             }
             await :hud.logic
-            set r.visible = false
+            ::faded::
             await :hud.title
         }
     }
@@ -531,7 +533,7 @@ func hud.region_title (t) {
 ;; MenuRegionTitle::render: its label (its background has no size)
 func hud.draw_region () {
     val r = hud.region
-    if r.visible {
+    if hud.title ?? ::shown:: {
         val l = r.label
         font.label(l.style, r.title, r.x + l.x, r.y + l.y, l.justify, l.valign, font.color("menu_normal"), r.alpha)
     }
@@ -923,7 +925,8 @@ task hud.EnemyMenu () {
 }
 
 ;; the title of the regions, for the whole game
-spawn hud.Title()
+pin title = spawn hud.Title()
+set :out hud.title = title
 spawn hud.EnemyMenu()
 
 ;; the module is its table
