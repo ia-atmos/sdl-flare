@@ -86,7 +86,7 @@ task Effect (e, fx) {
     ;; (MenuActiveEffects)
     set pub.effect = [id = fx.id, type = fx.type, icon = fx.icon || -1, name = fx.name || "",
                cur = fx.dur, dur = fx.dur, above = fx.above,
-               anim = if fx.animation => anim.cursor(anim.get(anim.load(fx.animation), "")) => nil,
+               anim = if fx.animation => anim.cursor(anim.get(anim.load(fx.animation), nil)) => nil,
                m = fx.m, max = fx.m]
     val shield = is.deep(fx.type, "shield")
     spawn {
@@ -145,7 +145,7 @@ func effect.shields (e, dmg) {
 
 ;; Animation::isCompleted
 func anim_completed (c) {
-    is.deep(c.a.type, "play_once") && (c.times > 0)
+    (c.a.type == :play_once) && (c.times > 0)
 }
 
 ;; EffectManager::clearEffects: every effect ends now, and the status

@@ -66,7 +66,7 @@ func ai_move (e) {
 
 ;; Entity::setAnimation
 func ai_anim (e, name) {
-    if !is.deep(e.cur.a.name, name) {
+    if e.cur.a.name != name {
         set e.cur = anim.cursor(anim.get(e.anims, name))
     }
 }
@@ -91,7 +91,7 @@ func ai_find_target (e, hero_st, c0, provoked) {
         set e.target_dist = 0
     }
     set e.hero_dist = e.target_dist
-    if (e.speed == 0) && is.deep(e.combat_style, "disabled") {
+    if (e.speed == 0) && (e.combat_style == :disabled) {
         set e.target_dist = 0
         set e.hero_dist = 0
         set c = false
@@ -102,24 +102,24 @@ func ai_find_target (e, hero_st, c0, provoked) {
     if los {
         base.timer_begin(e.cooldown_los)
     }
-    if !c && is.deep(e.combat_style, "aggressive") {
+    if !c && (e.combat_style == :aggressive) {
         set join = true
     }
     ;; the stealth of the hero is 0 here
     val close = e.target_dist < e.threat_range
-    if (e.hp > 0) && !c && los && close && !is.deep(e.combat_style, "passive") && !is.deep(e.combat_style, "disabled") {
+    if (e.hp > 0) && !c && los && close && (e.combat_style != :passive) && (e.combat_style != :disabled) {
         set join = true
     }
     if join {
         set c = true
         base.timer_begin(e.cooldown_los)
-        val b = base.ai_power(e, "beacon")
+        val b = base.ai_power(e, :beacon)
         if b {
             combat.power_activate(b.id, e, e.x, e.y, e.x, e.y)
         }
-        set jp = base.ai_power(e, "on_join_combat")
+        set jp = base.ai_power(e, :on_join_combat)
     } else {
-        if !is.deep(e.combat_style, "aggressive") {
+        if e.combat_style != :aggressive {
             if e.target_dist > e.threat_range_far {
                 set c = false
             }
@@ -187,13 +187,13 @@ func ai_check_power (e, c, fleeing, los) {
     }
     var decided = false
     if e.task ?? ::ctl:: {                  ;; in stance or moving
-        val p = if e.target_dist > e.melee_range => base.ai_power(e, "ranged") => base.ai_power(e, "melee")
+        val p = if e.target_dist > e.melee_range => base.ai_power(e, :ranged) => base.ai_power(e, :melee)
         if p {
             val pw = power.get(p.id)
             if pw && !(!los && (pw.requires_los || pw.requires_los_default)) {
                 emit @(e.task) :enemy.power [power = p]
                 set decided = true
-                if !is.deep(pw.new_state, "instant") {
+                if pw.new_state != :instant {
                     set e.cur = anim.cursor(e.cur.a)      ;; resetActiveAnimation
                 }
             }
@@ -401,8 +401,8 @@ task EHit (e) {
         val ended = watching :enemy.hit {
             await :enemy.step
             loop {
-                ai_anim(e, "hit")
-                until anim.is_last(e.cur) || !is.deep(e.cur.a.name, "hit")
+                ai_anim(e, :hit)
+                until anim.is_last(e.cur) || (e.cur.a.name != :hit)
                 await :enemy.step
             }
         }
@@ -416,19 +416,19 @@ task EHit (e) {
 task EPower (e, p) {
     val pw = power.get(p.id)
     loop {
-        if is.deep(pw.new_state, "attack") {
+        if pw.new_state == :attack {
             ai_anim(e, pw.attack_anim)
         }
         if anim.is_first(e.cur) {
             ;; the sound of the attack (Entity::playAttackSound)
             loop _, sa in e.sfx_attack {
-                if is.deep(sa@0, pw.attack_anim) {
+                if sa@0 == pw.attack_anim {
                     fl.rand()
                     break
                 }
             }
         }
-        if (anim.is_active(e.cur) || is.deep(pw.new_state, "instant")) {
+        if (anim.is_active(e.cur) || (pw.new_state == :instant)) {
             combat.power_activate(p.id, e, e.x, e.y, e.pursue@0, e.pursue@1)
             loop _, q in e.powers {
                 if q.id == p.id {
@@ -437,8 +437,8 @@ task EPower (e, p) {
             }
         }
         if anim.is_last(e.cur) ||
-                (is.deep(pw.new_state, "attack") && !is.deep(e.cur.a.name, pw.attack_anim)) || is.deep(pw.new_state, "instant") {
-            if !is.deep(pw.new_state, "instant") {
+                ((pw.new_state == :attack) && (e.cur.a.name != pw.attack_anim)) || (pw.new_state == :instant) {
+            if pw.new_state != :instant {
                 base.timer_begin(e.cooldown)
             }
             break
@@ -450,14 +450,14 @@ task EPower (e, p) {
 ;; ENTITY_DEAD: the animation of death; it gives the frames of the corpse
 ;; (or ENTITY_CRITDEAD, with its animation and sounds)
 task EDead (e, crit) {
-    val name = if crit => "critdie" => "die"
+    val name = if crit => :critdie => :die
     val sfx = if crit => e.sfx_critdie => e.sfx_die
     loop {
         ai_anim(e, name)
         if anim.is_first(e.cur) && (#sfx > 0) {
             fl.rand()           ;; the sound of death
         }
-        if anim.is_last(e.cur) || !is.deep(e.cur.a.name, name) {
+        if anim.is_last(e.cur) || (e.cur.a.name != name) {
             fl.col_unblock(e.x, e.y)
             ;; a corpse lasts corpse_timeout (60s by default), or nothing
             ;; on a blocked tile; aligned to 1/16, against "jumping"
@@ -524,12 +524,12 @@ task Enemy (st, me) {
     loop _, p in st.powers {
         set e.powers@+ = [type = p.type, id = p.id, chance = p.chance, cd = base.timer(0)]
     }
-    set e.cur = anim.cursor(anim.get(e.anims, ""))
+    set e.cur = anim.cursor(anim.get(e.anims, nil))
     ;; EntityManager::loadEntity: with no cooldown_hit in its file, the
     ;; cooldown of a hit is the duration of the hit animation, from full;
     ;; not for a spawned enemy (EntityManager::handleSpawn does not do it)
-    if !st.set_by_file.cooldown_hit && !is.deep(me.state, "spawn") {
-        val hd = #anim.get(e.anims, "hit").sub
+    if !st.set_by_file.cooldown_hit && (me.state != :spawn) {
+        val hd = #anim.get(e.anims, :hit).sub
         set e.cooldown_hit = [cur = hd, dur = hd]
     }
 
@@ -549,11 +549,11 @@ task Enemy (st, me) {
             set ok, o = watching :enemy.join {      ;; any live phase
                 ::spawn::
                 set ended = watching :enemy.hit {
-                    if is.deep(me.state, "spawn") {
+                    if me.state == :spawn {
                         loop {
                             await :enemy.step
-                            ai_anim(e, "spawn")
-                            until anim.is_last(e.cur) || !is.deep(e.cur.a.name, "spawn")
+                            ai_anim(e, :spawn)
+                            until anim.is_last(e.cur) || (e.cur.a.name != :spawn)
                         }
                     }
                 }
@@ -576,14 +576,14 @@ task Enemy (st, me) {
                                     watching :enemy.move {
                                         loop {
                                             await :enemy.step
-                                            ai_anim(e, "stance")
+                                            ai_anim(e, :stance)
                                         }
                                     }
                                     ::move::
                                     watching :enemy.stance {
                                         loop {
                                             await :enemy.step
-                                            ai_anim(e, "run")
+                                            ai_anim(e, :run)
                                         }
                                     }
                                 }

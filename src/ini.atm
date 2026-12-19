@@ -11,18 +11,20 @@
 ;;
 ;; A file is a vector of sections, in order:
 ;;
-;;      :Section [name="header", keys=[["width","64"], ["height","64"]], cont=false]
+;;      :Section [name=:header, keys=[[:width,"64"], [:height,"64"]], cont=false]
 ;;
 ;; and the keys of a section are a vector of pairs [key, value], in order,
-;; since a key may repeat (`tileset=`). Both are trimmed. A line with no
-;; `=` has the key "" and the whole line as the value (the rows of a map
-;; layer after `data=`).
+;; since a key may repeat (`tileset=`). Both are trimmed. The names of
+;; sections and keys are tags, converted once here (`ini.key`), so the
+;; parsers match them with tag cases; the values stay texts. A line with
+;; no `=` has the key nil and the whole line as the value (the rows of a
+;; map layer after `data=`).
 ;;
 ;; As in `FileParser`:
 ;;
 ;;  - a line is trimmed, and skipped if empty or if it starts with `#`;
 ;;  - `[name]` starts a section, but only one that has keys is kept;
-;;  - keys before any section go to a section with the name "";
+;;  - keys before any section go to a section with the name nil;
 ;;  - a file may be in many mods: the last mod whose file does not start
 ;;    with `APPEND` is read, then the files of the later mods, each one
 ;;    as a new section with the name of the last one;
@@ -180,7 +182,7 @@ func ini_read (st, path) {
                 t@0 == '#' => nil
                 t@0 == '[' => {
                     val e = vector.find(t, "]")
-                    set st.name = if e => data.copy(t@(1, e)) => ""
+                    set st.name = if e => ini.key(data.copy(t@(1, e))) => nil
                     set st.cur = nil
                     set st.cont = false
                 }
@@ -212,20 +214,24 @@ func ini_read (st, path) {
     }
 }
 
-;; the key of a line, as a tag: a key is a name (letters, digits and
-;; `_`), converted once here; another text, which no code tests (a
-;; comment line in a data file, for example), stays the text; an empty
-;; key is nil
-func ini.key (s) {
-    var name = (#s > 0) && !((s@0 >= '0') && (s@0 <= '9'))
+;; whether a text is a name: letters, digits and `_`, not first a digit
+func ini.is_name (s) {
+    var ok = (#s > 0) && !((s@0 >= '0') && (s@0 <= '9'))
     loop _, c in s {
-        until !name
-        set name = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) ||
-                   ((c >= '0') && (c <= '9')) || (c == '_')
+        until !ok
+        set ok = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) ||
+                 ((c >= '0') && (c <= '9')) || (c == '_')
     }
+    ok
+}
+
+;; the name of a section or the key of a line, as a tag: a name is
+;; converted once here; another text, which no code tests (a comment line
+;; in a data file, for example), stays the text; an empty one is nil
+func ini.key (s) {
     ifs {
         #s == 0 => nil
-        name => to.tag(s, :name)
+        ini.is_name(s) => to.tag(s, :name)
         else => s
     }
 }
@@ -235,7 +241,7 @@ func ini.load (path) {
     if #ini.list(path) == 0 {
         nil
     } else {
-        val st = [secs=[], name="", cur=nil, cont=false]
+        val st = [secs=[], name=nil, cur=nil, cont=false]
         ini_read(st, path)
         st.secs
     }

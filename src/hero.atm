@@ -53,9 +53,11 @@ func hero.load_sfx (avatar) {
             val l = parse.list(kv@1)
             match kv@0 {
                 :sfx_attack => {
-                    val key = parse.key(l@0)
-                    set hero.sfx.attack@key = hero.sfx.attack@key || []
-                    set hero.sfx.attack@key@+ = l@1
+                    val key = parse.tag(l@0)
+                    if key {
+                        set hero.sfx.attack@key = hero.sfx.attack@key || []
+                        set hero.sfx.attack@key@+ = l@1
+                    }
                 }
                 :sfx_hit => { set hero.sfx.hit@+ = kv@1 }
                 :sfx_die => { set hero.sfx.die@+ = kv@1 }
@@ -330,7 +332,7 @@ func hero.move (h) {
 
 ;; Entity::setAnimation: a new cursor if the name changes
 func hero.anim (h, name) {
-    if !is.deep(h.cur.a.name, name) {
+    if h.cur.a.name != name {
         set h.cur = anim.cursor(anim.get(h.anims, name))
     }
 }
@@ -381,7 +383,7 @@ func hero.turn (h, turning) {
 
 ;; ENTITY_STANCE, a step: true when the hero starts to move
 func hero.stance_step (h, turning) {
-    hero.anim(h, "stance")
+    hero.anim(h, :stance)
     hero.turn(h, turning)
     hero.pressing_move(h) && hero.move(h)
 }
@@ -389,7 +391,7 @@ func hero.stance_step (h, turning) {
 ;; ENTITY_MOVE, a step: true when the keys are released or the hero hits a
 ;; wall
 func hero.move_step (h, turning) {
-    hero.anim(h, "run")
+    hero.anim(h, :run)
     if #hero.steps > 0 {
         val i = fl.rand() % #hero.steps
         if anim.is_first(h.cur) || anim.is_active(h.cur) {
@@ -397,7 +399,7 @@ func hero.move_step (h, turning) {
         }
     }
     hero.turn(h, turning)
-    !hero.pressing_move(h) || !hero.move(h) || !is.deep(h.cur.a.name, "run")
+    !hero.pressing_move(h) || !hero.move(h) || (h.cur.a.name != :run)
 }
 
 ;; ENTITY_POWER, a step: the animation of the power, the power at its
@@ -406,8 +408,8 @@ func hero.move_step (h, turning) {
 func hero.power_step (h, id, pw, tg) {
     hero.anim(h, pw.attack_anim)
     ;; Avatar::logic: the cursor of attack while the hero attacks
-    if !pw.buff && !pw.buff_teleport && !is.deep(pw.type, "transform") && !is.deep(pw.type, "block") &&
-       !(is.deep(pw.starting_pos, "source") && (pw.speed == 0)) {
+    if !pw.buff && !pw.buff_teleport && (pw.type != :transform) && (pw.type != :block) &&
+       !((pw.starting_pos == :source) && (pw.speed == 0)) {
         cursor.set("attack")
     }
     if anim.is_first(h.cur) {
@@ -420,7 +422,7 @@ func hero.power_step (h, id, pw, tg) {
             set h.dir = fl.direction(h.x, h.y, tg@0, tg@1)
         }
         ;; Entity::playAttackSound
-        val snds = hero.sfx.attack@(parse.key(pw.attack_anim)) || []
+        val snds = (pw.attack_anim && hero.sfx.attack@(pw.attack_anim)) || []
         if #snds > 0 {
             fl.rand()
         }
@@ -432,7 +434,7 @@ func hero.power_step (h, id, pw, tg) {
         fl.col_block(h.x, h.y, false)
         combat.power_activate(id, h, h.x, h.y, tg@0, tg@1)
     }
-    if anim.is_last(h.cur) || !is.deep(h.cur.a.name, pw.attack_anim) {
+    if anim.is_last(h.cur) || (h.cur.a.name != pw.attack_anim) {
         base.timer_begin(h.cooldown)
         true
     } else {
@@ -443,7 +445,7 @@ func hero.power_step (h, id, pw, tg) {
 ;; ENTITY_DEAD, a step: the animation of death, with the death at its
 ;; first frame; true when it has played once
 func hero.dying_step (h) {
-    hero.anim(h, "die")
+    hero.anim(h, :die)
     if anim.is_first(h.cur) && (anim.played(h.cur) < 1) {
         ;; the death: the effects end, the power cooldowns end, the
         ;; death penalty is raised (MenuInventory::logic), MAIN1 is
@@ -462,7 +464,7 @@ func hero.dying_step (h) {
             fl.rand()
         }
     }
-    (anim.played(h.cur) >= 1) || !is.deep(h.cur.a.name, "die")
+    (anim.played(h.cur) >= 1) || (h.cur.a.name != :die)
 }
 
 ;; the state of the original (power.STATE), from the label of the hero:
@@ -510,10 +512,10 @@ task Hero (st, pos) {
     }
     hero.apply_equipment(h)
     hero_load_layers(h)
-    set h.cur = anim.cursor(anim.get(h.anims, "stance"))
+    set h.cur = anim.cursor(anim.get(h.anims, :stance))
     ;; Entity::loadAnimations: the cooldown of a hit is the duration of
     ;; the hit animation, from full (Timer::setDuration)
-    val hd = #anim.get(h.anims, "hit").sub
+    val hd = #anim.get(h.anims, :hit).sub
     set h.cooldown_hit = [cur = hd, dur = hd]
     val turning = spawn Turning(h)
     spawn LowHp(h)
@@ -538,7 +540,7 @@ task Hero (st, pos) {
             await :hero.menus
             hero.apply_equipment(h)
             hero_load_layers(h)
-            hero.anim(h, "stance")
+            hero.anim(h, :stance)
         }
     }
     pin fx = tasks()
@@ -598,8 +600,8 @@ task Hero (st, pos) {
                         val ended = watching :hero.hit {
                             await :hero.step            ;; the step of the order
                             loop {
-                                hero.anim(h, "hit")
-                                until (anim.played(h.cur) >= 1) || !is.deep(h.cur.a.name, "hit")
+                                hero.anim(h, :hit)
+                                until (anim.played(h.cur) >= 1) || (h.cur.a.name != :hit)
                                 await :hero.step
                             }
                         }
@@ -617,7 +619,7 @@ task Hero (st, pos) {
             watching :hero.respawn {
                 loop {
                     await :hero.step
-                    hero.anim(h, "die")
+                    hero.anim(h, :die)
                 }
             }
         }

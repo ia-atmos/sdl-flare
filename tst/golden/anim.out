@@ -1,14 +1,14 @@
-first	stance
-block	play_once	2	12	2	[0]	end	true
-cast	play_once	4	24	4	[1]	end	true
-critdie	play_once	8	48	8	[3]	end	true
-die	play_once	6	24	6	[2]	end	true
-hit	play_once	2	8	2	[0]	end	true
-run	looped	8	48	8	[3]	end	true
-shoot	play_once	4	24	4	[1]	end	true
-spawn	play_once	8	64	8	[3]	end	true
-stance	back_forth	4	32	8	[3]	end	true
-swing	play_once	4	32	4	[1]	end	true
+first	:stance
+block	:play_once	2	12	2	[0]	:end	true
+cast	:play_once	4	24	4	[1]	:end	true
+critdie	:play_once	8	48	8	[3]	:end	true
+die	:play_once	6	24	6	[2]	:end	true
+hit	:play_once	2	8	2	[0]	:end	true
+run	:looped	8	48	8	[3]	:end	true
+shoot	:play_once	4	24	4	[1]	:end	true
+spawn	:play_once	8	64	8	[3]	:end	true
+stance	:back_forth	4	32	8	[3]	:end	true
+swing	:play_once	4	32	4	[1]	:end	true
 [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]
 [0, 0, 0, 1, 1, 1, 1, 2, 2, 2]	[0, 1, 1, 2, 2, 3]
 [0, 1955, 519, 77, 166, 32, 149, ""]	[0, 731, 1190, 124, 169, 28, 150, ""]

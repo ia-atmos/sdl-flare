@@ -120,7 +120,7 @@ func ref_get (r) {
 func ai_power (e, kind) {
     val ok = []
     loop _, p in e.powers {
-        if is.deep(p.type, kind) {
+        if p.type == kind {
             if percent_f(p.chance) && timer_end(p.cd) {
                 set ok@+ = p
             }

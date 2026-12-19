@@ -105,7 +105,7 @@ func event.components (ev, k, v) {
 func event.load (m) {
     val evs = []
     loop _, s in m.secs {
-        if is.deep(s.name, "event") {
+        if s.name == :event {
             ;; built in place, owned by the list
             val ev = vector.insert(evs, [type = "", activate = 0, loc = [0, 0, 0, 0], hotspot = [0, 0, 0, 0],
                          center = [-1, -1], comps = [], keep = true, cooldown = 0, delay = 0])

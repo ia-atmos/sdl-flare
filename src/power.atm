@@ -23,14 +23,14 @@ pin power = [
 
 func power.new (id) {
     :Power [
-        id = id, type = nil, name = "", new_state = nil, attack_anim = "",
+        id = id, type = nil, name = "", new_state = nil, attack_anim = nil,
         face = false, beacon = false, passive = false, meta_power = false,
         requires_los = false, requires_los_default = true, requires_targeting = false,
         requires_empty_target = false, directional = false, aim_assist = false,
         on_floor = false, complete_animation = false, use_hazard = false,
         no_attack = false, ignore_zero_damage = false, multitarget = false, buff = false, buff_teleport = false,
         source_type = nil, count = 1, cooldown = 0, lifespan = 0,
-        starting_pos = "source", delay = 0, target_neighbor = 0,
+        starting_pos = :source, delay = 0, target_neighbor = 0,
         requires_mp = 0, speed = 0.0, attack_speed = 100.0, radius = 0.0,
         target_range = 0.0, mod_damage_mode = nil, mod_damage_min = 100.0,
         mod_damage_max = 0.0, hp_steal = 0.0, mp_steal = 0.0, missile_angle = 0.0,
@@ -63,15 +63,15 @@ func power.init () {
                     set p = power.all@id
                 }
                 p == nil => nil
-                (k == :type) => { set p.type = v }
+                (k == :type) => { set p.type = parse.tag(v) }
                 (k == :name) => { set p.name = v }
                 (k == :icon) => { set p.icon = parse.int(v) }
                 (k == :new_state) => {
-                    if is.deep(v, "instant") {
-                        set p.new_state = "instant"
+                    if parse.tag(v) == :instant {
+                        set p.new_state = :instant
                     } else {
-                        set p.new_state = "attack"
-                        set p.attack_anim = v
+                        set p.new_state = :attack
+                        set p.attack_anim = parse.tag(v)
                     }
                 }
                 (k == :lifespan) => { set p.lifespan = parse.duration(v) }
@@ -82,7 +82,7 @@ func power.init () {
                 (k == :animation) => { set p.animation = v }
                 (k == :soundfx) => { set p.soundfx = v }
                 (k == :face) => { set p.face = parse.bool(v) }
-                (k == :starting_pos) => { set p.starting_pos = v }
+                (k == :starting_pos) => { set p.starting_pos = parse.tag(v) }
                 (k == :directional) => { set p.directional = parse.bool(v) }
                 (k == :aim_assist) => { set p.aim_assist = parse.bool(v) }
                 (k == :speed) => { set p.speed = fl.f32(parse.float(v) / 60) }
@@ -112,7 +112,7 @@ func power.init () {
                     }
                 }
                 (k == :modifier_damage) => {
-                    set p.mod_damage_mode = l@0
+                    set p.mod_damage_mode = parse.tag(l@0)
                     set p.mod_damage_min = parse.float(l@1)
                     set p.mod_damage_max = parse.float(l@2)
                 }
@@ -136,7 +136,7 @@ func power.init () {
                 (k == :requires_targeting) => { set p.requires_targeting = parse.bool(v) }
                 (k == :requires_empty_target) => { set p.requires_empty_target = parse.bool(v) }
                 (k == :meta_power) => { set p.meta_power = parse.bool(v) }
-                (k == :source_type) => { set p.source_type = v }
+                (k == :source_type) => { set p.source_type = parse.tag(v) }
                 (k == :delay) => { set p.delay = parse.duration(v) }
                 (k == :complete_animation) => { set p.complete_animation = parse.bool(v) }
                 (k == :beacon) => { set p.beacon = parse.bool(v) }
@@ -146,7 +146,7 @@ func power.init () {
                 (k == :hp_steal) => { set p.hp_steal = parse.float(v) }
                 (k == :mp_steal) => { set p.mp_steal = parse.float(v) }
                 (k == :passive) => { set p.passive = parse.bool(v) }
-                (k == :passive_trigger) => { set p.passive_trigger = v }
+                (k == :passive_trigger) => { set p.passive_trigger = parse.tag(v) }
                 (k == :trait_crits_impaired) => { set p.trait_crits_impaired = parse.float(v) }
                 (k == :trait_armor_penetration) => { set p.trait_armor_penetration = parse.bool(v) }
                 (k == :requires_item) => { set p.requires_item@+ = parse.list(v) }

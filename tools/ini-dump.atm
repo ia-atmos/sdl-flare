@@ -25,8 +25,8 @@ loop path in io.lines(list) {
                 ;; the first section of a file starts with no header if
                 ;; its keys come before any `[...]`, and a continuation
                 ;; has no header
-                if ((i > 0) || !is.deep(s.name, "")) && !s.cont {
-                    print("[" ++ s.name ++ "]")
+                if ((i > 0) || (s.name != nil)) && !s.cont {
+                    print(to.stringf("[%s]", s.name || ""))
                 }
                 loop _,kv in s.keys {
                     print(if (kv@0 == nil) => "=" => to.stringf("%s=%s", kv@0, kv@1))

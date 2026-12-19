@@ -40,7 +40,7 @@ pin DAMAGE = [
 ;; the elements of engine/elements.txt, deprecated, are damage types too
 func combat.init () {
     loop _, s in ini.load("engine/elements.txt") || [] {
-        if is.deep(s.name, "element") {
+        if s.name == :element {
             loop _, kv in s.keys {
                 if kv@0 == :id {
                     val id = kv@1
@@ -68,11 +68,11 @@ func damage_index (id) {
 func hazard_new (id, pw, src, ox, oy, tx, ty) {
     val hz = [
         power = pw, power_id = id, src_id = world.id(src),
-        source = pw.source_type || (if src.hero => "hero" => "enemy"),
+        source = pw.source_type || (if src.hero => :hero => :enemy),
         crit = base.stat(src, :crit), accuracy = base.stat(src, :accuracy),
         damage = [], dir = 0, lifespan = pw.lifespan,
         delay = 0, x = ox, y = oy, hit = [], sx = 0.0, sy = 0.0,
-        cur = if !is.deep(pw.animation, "") => anim.cursor(anim.get(anim.load(pw.animation), "")) => nil,
+        cur = if !is.deep(pw.animation, "") => anim.cursor(anim.get(anim.load(pw.animation), nil)) => nil,
     ]
     ;; the damage of the base type of the power, converted to its element,
     ;; or with the elements of the source if the base is not elemental
@@ -107,15 +107,15 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
         }
     }
     match pw.starting_pos {
-        \{ is.deep(it, "melee") } => {
+        :melee => {
             val x, y = fl.vector(ox, oy, src.dir, src.melee_range)
             set hz.x, hz.y = x, y
         }
-        \{ is.deep(it, "target") } => {
+        :target => {
             val cx, cy = fl.clamp_dist(0, pw.target_range, ox, oy, tx, ty)
             set hz.x, hz.y = cx, cy
         }
-        \{ is.deep(it, "melee_unlocked") } => {
+        :melee_unlocked => {
             val cx, cy = fl.clamp_dist(src.melee_range, src.melee_range, ox, oy, tx, ty)
             set hz.x, hz.y = cx, cy
         }
@@ -147,7 +147,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
         set tx, ty = vx, vy
     }
     match pw.type {
-        \{ is.deep(it, "fixed") } => {
+        :fixed => {
             if pw.use_hazard {
                 var delay = 0
                 loop in pw.count {
@@ -161,9 +161,9 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             power_buff(id, pw, src, tx, ty)
             true
         }
-        \{ is.deep(it, "missile") } => {
+        :missile => {
             ;; PowerManager::missile
-            val sx, sy = if is.deep(pw.starting_pos, "target") => (tx, ty) => (ox, oy)
+            val sx, sy = if pw.starting_pos == :target => (tx, ty) => (ox, oy)
             val theta = fl.theta(sx, sy, tx, ty)
             var delay = 0
             loop i in pw.count {
@@ -187,7 +187,7 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             }
             true
         }
-        \{ is.deep(it, "repeater") } => {
+        :repeater => {
             ;; PowerManager::repeater: count hazards in a line from the
             ;; start, one step of speed apart, until a wall; they share
             ;; the list of what they hit (Hazard::parent)
@@ -195,15 +195,15 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             val vx, vy = fl.repeater_speed(pw.speed, theta)
             var lx, ly = ox, oy
             match pw.starting_pos {
-                \{ is.deep(it, "target") } => {
+                :target => {
                     val cx, cy = fl.clamp_dist(0, pw.target_range, ox, oy, tx, ty)
                     set lx, ly = cx, cy
                 }
-                \{ is.deep(it, "melee") } => {
+                :melee => {
                     val mx, my = fl.vector(ox, oy, src.dir, src.melee_range)
                     set lx, ly = mx, my
                 }
-                \{ is.deep(it, "melee_unlocked") } => {
+                :melee_unlocked => {
                     val cx, cy = fl.clamp_dist(src.melee_range, src.melee_range, ox, oy, tx, ty)
                     set lx, ly = cx, cy
                 }
@@ -226,13 +226,13 @@ func power_activate (id, src, ox, oy, tx0, ty0) {
             }
             true
         }
-        \{ is.deep(it, "spawn") } => {
+        :spawn => {
             ;; PowerManager::spawn: a Map_Enemy, at the source (or near it)
             fl.rand()
             var px, py = ox, oy
             match pw.starting_pos {
-                \{ is.deep(it, "target") } => { set px, py = tx, ty }
-                \{ is.deep(it, "melee") } => {
+                :target => { set px, py = tx, ty }
+                :melee => {
                     val vx, vy = fl.vector(ox, oy, src.dir, src.melee_range)
                     set px, py = vx, vy
                 }
@@ -302,9 +302,9 @@ func power_effect (t, caster, id, pw) {
                     } else {
                         val mx = base.stat(caster, DAMAGE@b.max)
                         set m = match pw.mod_damage_mode {
-                            \{ is.deep(it, "multiply") } => fl.f32(fl.f32(mx * pw.mod_damage_min) / 100)
-                            \{ is.deep(it, "add") } => fl.f32(mx + pw.mod_damage_min)
-                            \{ is.deep(it, "absolute") } => base.rand_between_f(pw.mod_damage_min, pw.mod_damage_max)
+                            :multiply => fl.f32(fl.f32(mx * pw.mod_damage_min) / 100)
+                            :add => fl.f32(mx + pw.mod_damage_min)
+                            :absolute => base.rand_between_f(pw.mod_damage_min, pw.mod_damage_max)
                             else => mx
                         }
                         set m = base.resource_round(m)
@@ -332,7 +332,7 @@ func take_hit (t, hz, src) {
         return false
     }
     ;; a missile may be reflected (a draw, even with no reflect)
-    if is.deep(pw.type, "missile") && base.percent_f(base.stat(t, :reflect_chance)) {
+    if (pw.type == :missile) && base.percent_f(base.stat(t, :reflect_chance)) {
         return false
     }
     ;; accuracy against avoidance
@@ -350,9 +350,9 @@ func take_hit (t, hz, src) {
         var part = base.rand_between_f(d@0, d@1)
         if ((i == hz.base) && (hz.conv == nil)) || (i == hz.conv) {
             match pw.mod_damage_mode {
-                \{ is.deep(it, "multiply") } => { set part = fl.f32(fl.f32(part * pw.mod_damage_min) / 100) }
-                \{ is.deep(it, "add") } => { set part = fl.f32(part + pw.mod_damage_min) }
-                \{ is.deep(it, "absolute") } => { set part = base.rand_between_f(pw.mod_damage_min, pw.mod_damage_max) }
+                :multiply => { set part = fl.f32(fl.f32(part * pw.mod_damage_min) / 100) }
+                :add => { set part = fl.f32(part + pw.mod_damage_min) }
+                :absolute => { set part = base.rand_between_f(pw.mod_damage_min, pw.mod_damage_max) }
             }
         }
         ;; StatBlock::applyResistToDamage
@@ -445,7 +445,7 @@ func take_hit (t, hz, src) {
     ;; on_hit powers of an enemy: their draw (the power itself is not
     ;; ported: no enemy of the slice has one)
     if !t.hero {
-        base.ai_power(t, "on_hit")
+        base.ai_power(t, :on_hit)
     }
     ;; poise, as a chance (POISE_STYLE_CHANCE)
     val poise = base.percent_f(base.stat(t, :poise))
@@ -475,7 +475,7 @@ func hazard_hits (hz, p) {
     }
     loop et in p.ens {
         val e = et.stats
-        if is.deep(hz.source, "enemy") {
+        if hz.source == :enemy {
             ;; not the enemies of an enemy source
         } else {
             if (e.hp > 0) && (fl.dist(hz.x, hz.y, e.x, e.y) < hz.power.radius) && !is.in(e.id, hz.hit) {
@@ -490,7 +490,7 @@ func hazard_hits (hz, p) {
             }
         }
     }
-    if !is.deep(hz.source, "hero") {
+    if hz.source != :hero {
         val h = p.hp
         if (h.hp > 0) && (fl.dist(hz.x, hz.y, h.x, h.y) < hz.power.radius) && !is.in(0, hz.hit) {
             set hz.hit@+ = 0

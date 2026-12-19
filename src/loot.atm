@@ -44,7 +44,7 @@ func loot.anim (id, q) {
             break
         }
     }
-    anim.cursor(anim.get(anim.load(la.name), ""))
+    anim.cursor(anim.get(anim.load(la.name), nil))
 }
 
 ;; A stack of loot on the map (Loot of the original): its item, quantity
@@ -171,7 +171,7 @@ func loot.init () {
         set loot.tables@(parse.key(path)) = []
         val list = loot.tables@(parse.key(path))
         loop _, s in ini.load(path) || [] {
-            if is.deep(s.name, "loot") {
+            if s.name == :loot {
                 var id = nil
                 var chance = ""
                 pin var q = []

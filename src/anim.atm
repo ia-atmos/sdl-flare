@@ -82,7 +82,7 @@ func anim.sub (frames, duration) {
 func anim.new (name, kind, st, frames, duration) {
     val sub = anim.sub(frames, duration)
     var total = if #sub > 0 => (sub@# + 1) => 0
-    if is.deep(kind, "back_forth") {
+    if kind == :back_forth {
         set total = 2 * total
     }
     ;; the first and the last sub-frame of each frame
@@ -109,7 +109,7 @@ func anim.new (name, kind, st, frames, duration) {
         name = name, type = kind, frames = frames, sub = sub, total = total,
         ;; (total_frame_count-1)/2 of an unsigned short
         active = [bit.and(total - 1, 0xFFFF) // 2],
-        active_sub = "end", default_active = true,
+        active_sub = :end, default_active = true,
         first = first, last = last, gfx = [],
         blend = st.blend, alpha = st.alpha, color = st.color,
     ]
@@ -145,7 +145,7 @@ func anim.active (a, frames, sub) {
             }
             set i += 1
         }
-        set a.active_sub = if is.deep(sub, "start") || is.deep(sub, "all") => sub => "end"
+        set a.active_sub = if (sub == :start) || (sub == :all) => sub => :end
     }
 }
 
@@ -162,7 +162,7 @@ func anim.grid (a, size, offset, position, img, img_id) {
 ;; the key of an animation in its set: the tag of its name, as
 ;; `set.anims.stance`
 val func anim_key (name) {
-    if (name == nil) || (#name == 0) => :empty => parse.name(name)
+    if name == nil => :empty => name
 }
 
 func anim.load (path) {
@@ -184,16 +184,16 @@ func anim.load (path) {
 
     ;; the values that carry over sections
     val st = [blend = 0, alpha = 255, color = 0xFFFFFF]
-    var name = ""
+    var name = nil
     var position = 0
     var frames = 0
     var duration = 0
     var size = [0, 0]
     var offset = [0, 0]
     var active = []
-    var kind = ""
+    var kind = nil
     var image_id = ""
-    var active_sub = ""
+    var active_sub = nil
     var first_section = true
     var compressed = false
     var a = nil         ;; the animation of the current compressed section
@@ -210,7 +210,7 @@ func anim.load (path) {
     loop i, s in secs {
         ;; a new section ends the previous animation, if it was in a grid
         ;; (the keys before any header do not start a section)
-        if !s.cont && !((i == 0) && is.deep(s.name, "")) {
+        if !s.cont && !((i == 0) && (s.name == nil)) {
             if !first_section && !compressed {
                 finish()
             }
@@ -219,7 +219,7 @@ func anim.load (path) {
         }
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
-            if is.deep(s.name, "") {
+            if (s.name == nil) {
                 match k {
                     :image => {
                         val l = parse.list(v)
@@ -238,7 +238,7 @@ func anim.load (path) {
                         set offset = [parse.int(l@0), parse.int(l@1)]
                     }
                     :blend_mode => {
-                        set st.blend = if is.deep(parse.list(v)@0, "add") => 1 => 0
+                        set st.blend = if parse.tag(parse.list(v)@0) == :add => 1 => 0
                     }
                     :alpha_mod => {
                         set st.alpha = bit.and(parse.int(parse.list(v)@0), 0xFF)
@@ -259,11 +259,11 @@ func anim.load (path) {
                         set duration = bit.and(parse.duration(v), 0xFFFF)
                     }
                     :type => {
-                        set kind = v
+                        set kind = parse.tag(v)
                     }
                     :active_frame => {
                         val l = parse.list(v)
-                        if is.deep(l@0, "all") {
+                        if parse.tag(l@0) == :all {
                             set active = [-1]
                         } else {
                             ;; the frames, sorted, with no repetitions
@@ -281,7 +281,7 @@ func anim.load (path) {
                         }
                     }
                     :active_sub_frame => {
-                        set active_sub = v
+                        set active_sub = parse.tag(v)
                     }
                     :image => {
                         set image_id = v
@@ -310,7 +310,7 @@ func anim.load (path) {
                     }
                 }
             }
-            if is.deep(name, "") {
+            if name == nil {
                 set aset.first = s.name
             }
             set name = s.name
@@ -343,7 +343,7 @@ task anim.Loop (a) {
                 set pub.sub = i
             }
             await :frame
-            if is.deep(a.type, "back_forth") {
+            if (a.type == :back_forth) {
                 loop i in (1, last + 1) {
                     await :frame
                     set pub.sub = last - i
@@ -380,7 +380,7 @@ func anim.advance (c) {
     }
     val last = #a.sub - 1
     match a.type {
-        \{ is.deep(it, "play_once") } => {
+        :play_once => {
             if c.sub < last {
                 set c.f = fl.f32(c.f + c.speed)
                 set c.sub = math.floor(c.f)
@@ -388,7 +388,7 @@ func anim.advance (c) {
                 set c.times = 1
             }
         }
-        \{ is.deep(it, "looped") } => {
+        :looped => {
             if c.sub < last {
                 set c.f = fl.f32(c.f + c.speed)
                 set c.sub = math.floor(c.f)
@@ -398,7 +398,7 @@ func anim.advance (c) {
                 set c.times = c.times + 1
             }
         }
-        \{ is.deep(it, "back_forth") } => {
+        :back_forth => {
             if !c.rev {
                 if c.sub < last {
                     set c.f = fl.f32(c.f + c.speed)
@@ -447,24 +447,24 @@ func anim.is_active (c) {
     val a = c.a
     ifs {
         #a.active == 0 => false
-        is.deep(a.type, "back_forth") && (c.rev || (c.times > 0)) => false
+        (a.type == :back_forth) && (c.rev || (c.times > 0)) => false
         is.in(anim.cur(c), a.active) => {
             val cur = anim.cur(c)
             ifs {
-                is.deep(a.active_sub, "end") && (c.sub == a.last@cur) && (c.f == c.sub) => {
-                    if is.deep(a.type, "play_once") {
+                (a.active_sub == :end) && (c.sub == a.last@cur) && (c.f == c.sub) => {
+                    if (a.type == :play_once) {
                         set c.triggered = true
                     }
                     true
                 }
-                is.deep(a.active_sub, "start") && (c.sub == a.first@cur) && (c.f == c.sub) => {
-                    if is.deep(a.type, "play_once") {
+                (a.active_sub == :start) && (c.sub == a.first@cur) && (c.f == c.sub) => {
+                    if (a.type == :play_once) {
                         set c.triggered = true
                     }
                     true
                 }
-                is.deep(a.active_sub, "all") => {
-                    if is.deep(a.type, "play_once") {
+                (a.active_sub == :all) => {
+                    if (a.type == :play_once) {
                         set c.triggered = true
                     }
                     true
@@ -472,7 +472,7 @@ func anim.is_active (c) {
                 else => false
             }
         }
-        is.deep(a.type, "play_once") && anim.is_last(c) && !c.triggered => true
+        (a.type == :play_once) && anim.is_last(c) && !c.triggered => true
         else => false
     }
 }

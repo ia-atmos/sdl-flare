@@ -64,7 +64,7 @@ func map.tileset (path) {
     var first = true
     loop i, s in ini.load(path) || [] {
         ;; a new image at each `[tileset]`, or with keys before any section
-        if is.deep(s.name, "tileset") && !((i == 0) && s.cont) {
+        if s.name == :tileset && !((i == 0) && s.cont) {
             set img = -1
         }
         loop _, kv in s.keys {
@@ -107,7 +107,7 @@ func map.load (path) {
                   hero = [0, 0], bg = 0x000000FF, secs = secs]
     ;; the header first: the size of the layers
     loop _, s in secs {
-        if is.deep(s.name, "header") {
+        if s.name == :header {
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
                 match k {
@@ -131,7 +131,7 @@ func map.load (path) {
     }
     fl.map_new(m.w, m.h)
     loop _, s in secs {
-        if is.deep(s.name, "layer") {
+        if s.name == :layer {
             var l = -1
             var y = nil         ;; the next row, after `data=`
             loop _, kv in s.keys {

@@ -55,6 +55,13 @@ func parse.name (s) {
     to.tag(s, :name)
 }
 
+;; an enumerated value of the data (`type=play_once`), as a tag, converted
+;; once where it is read; nil if it is empty or not a name, which no case
+;; matches, as the original ignores a value it does not know
+func parse.tag (s) {
+    if (s != nil) && ini.is_name(s) => to.tag(s, :name) => nil
+}
+
 func parse.list (s) {
     val ret = []
     var i = 0

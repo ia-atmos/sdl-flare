@@ -23,13 +23,13 @@ pin enemy = [
 func enemy.init () {
     loop _, path in base.list_dir("enemies") {
         ;; owned by the module, then in the lists of its categories
-        val e = vector.insert(enemy.all, [type = path, level = 0, rarity = "common"])
+        val e = vector.insert(enemy.all, [type = path, level = 0, rarity = :common])
         var cats = ""
         loop _, s in ini.load(path) || [] {
             loop _, kv in s.keys {
                 match kv@0 {
                     :level => { set e.level = parse.int(kv@1) }
-                    :rarity => { set e.rarity = kv@1 }
+                    :rarity => { set e.rarity = parse.tag(kv@1) }
                     :categories => { set cats = kv@1 }
                 }
             }
@@ -49,9 +49,9 @@ func enemy.random (cat, lo, hi) {
     loop _, e in enemy.cats@(parse.key(cat)) || [] {
         if ((e.level >= lo) && (e.level <= hi)) || ((lo == 0) && (hi == 0)) {
             val n = match e.rarity {
-                \{ is.deep(it, "common") } => 6
-                \{ is.deep(it, "uncommon") } => 3
-                \{ is.deep(it, "rare") } => 1
+                :common => 6
+                :uncommon => 3
+                :rare => 1
                 else => 0
             }
             loop in n {
@@ -66,7 +66,7 @@ func enemy.random (cat, lo, hi) {
 func enemy.groups (m) {
     val gs = []
     loop _, s in m.secs {
-        if is.deep(s.name, "enemy") {
+        if s.name == :enemy {
             ;; built in place, owned by the list
             val g = vector.insert(gs, [category = "", pos = [0, 0], area = [1, 1], lmin = 0, lmax = 0,
                         nmin = 1, nmax = 1, chance = 100.0, dir = -1, wander = 4, waypoints = []])
@@ -170,7 +170,7 @@ func enemy.stats (path) {
         path = path, name = "", level = 0, xp = 0, hp = 0, mp = 0, base = [],
         speed = fl.f32(0.1), turn_delay = 0, chance_pursue = 0.0, chance_flee = 0.0,
         melee_range = 1.0, threat_range = 0.0, threat_range_far = 0.0, flee_range = nil,
-        cooldown = 0, cooldown_hit = nil, cooldown_los = 0, combat_style = "default",
+        cooldown = 0, cooldown_hit = nil, cooldown_los = 0, combat_style = :default,
         facing = true, movement = fl.MOVE.NORMAL, waypoint_pause = 60,
         flee_duration = 60, flee_cooldown = 60, animations = "",
         powers = [], loot = [], loot_count = [0, 0],
@@ -214,7 +214,7 @@ func enemy.stats (path) {
                     set st.cooldown_los = parse.duration(v)
                     set st.set_by_file.cooldown_los = true
                 }
-                :combat_style => { set st.combat_style = v }
+                :combat_style => { set st.combat_style = parse.tag(v) }
                 :facing => { set st.facing = parse.bool(v) }
                 :flying => { set st.movement = if parse.bool(v) => fl.MOVE.FLYING => fl.MOVE.NORMAL }
                 :intangible => { set st.movement = if parse.bool(v) => fl.MOVE.INTANGIBLE => fl.MOVE.NORMAL }
@@ -239,12 +239,12 @@ func enemy.stats (path) {
                 :power => {
                     val id = parse.int(l@1)
                     if id > 0 {
-                        set st.powers@+ = [type = l@0, id = id, chance = parse.float(l@2)]
+                        set st.powers@+ = [type = parse.tag(l@0), id = id, chance = parse.float(l@2)]
                     }
                 }
                 :loot => { set st.loot@+ = parse.list(v) }
                 :loot_count => { set st.loot_count = [parse.int(l@0), parse.int(l@1)] }
-                :sfx_attack => { set st.sfx_attack@+ = [l@0, l@1] }
+                :sfx_attack => { set st.sfx_attack@+ = [parse.tag(l@0), l@1] }
                 :sfx_hit => { set st.sfx_hit@+ = v }
                 :sfx_die => { set st.sfx_die@+ = v }
                 :sfx_critdie => { set st.sfx_critdie@+ = v }

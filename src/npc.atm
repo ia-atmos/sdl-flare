@@ -20,7 +20,7 @@ pin npc = []
 func npc.load (m) {
     val ns = []
     loop _, s in m.secs {
-        if is.deep(s.name, "npc") {
+        if s.name == :npc {
             var file = nil
             var x, y = 0.5, 0.5
             var dir = 7         ;; the direction of NPC::NPC
@@ -51,7 +51,7 @@ func npc.load (m) {
                 if path {
                     val set_ = anim.load(path)
                     set ns@+ = [file = file, x = fl.f32(x), y = fl.f32(y), dir = dir,
-                                cur = anim.cursor(anim.get(set_, "stance"))]
+                                cur = anim.cursor(anim.get(set_, :stance))]
                 }
             }
         }
