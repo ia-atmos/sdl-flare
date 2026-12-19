@@ -320,8 +320,8 @@ task event.Event (ev, ds) {
         ;; on_leave: in the event, then out of it, while active
         if ev.activate == ACTIVATE.on_leave {
             loop {
-                await :event.walk -> filter \{ (it.kind == :check) && event.active(ev, it.h) && event.inside(ev, it) }
-                val p = await :event.walk -> filter \{ (it.kind == :check) && event.active(ev, it.h) && !event.inside(ev, it) }
+                await :event.walk &[kind=:check] -> filter \{ event.active(ev, it.h) && event.inside(ev, it) }
+                val p = await :event.walk &[kind=:check] -> filter \{ event.active(ev, it.h) && !event.inside(ev, it) }
                 emit :event.walk [kind = :left, w = p.w, h = p.h]
             }
         }
