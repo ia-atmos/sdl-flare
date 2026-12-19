@@ -13,7 +13,7 @@
 ;;
 ;; Kinds: "givedmg", "takedmg", "crit", "buff", "miss" (font_colors.txt).
 
-import math, string, vector, os, to
+import math, string, vector, os, to, is
 val fl = import "../engine/engine.atm"
 val font = import "font.atm"
 val ini = import "ini.atm"
@@ -34,11 +34,11 @@ func ctext.init () {
         loop _, kv in s.keys {
             val v = kv@1
             match kv@0 {
-                ("duration") => { set ctext.dur = parse.duration(v) }
-                ("speed") => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
-                ("offset") => { set ctext.offset = parse.int(v) }
-                ("fade_duration") => { set ctext.fade = parse.duration(v) }
-                ("font") => { set ctext.font = v }
+                \{ is.deep(it, "duration") } => { set ctext.dur = parse.duration(v) }
+                \{ is.deep(it, "speed") } => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
+                \{ is.deep(it, "offset") } => { set ctext.offset = parse.int(v) }
+                \{ is.deep(it, "fade_duration") } => { set ctext.fade = parse.duration(v) }
+                \{ is.deep(it, "font") } => { set ctext.font = v }
             }
         }
     }
@@ -47,8 +47,8 @@ func ctext.init () {
 
 func ctext.add (s, x, y, kind) {
     loop _, it in ctext.items {
-        if !it.num && (it.kind ?? kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
-           (it.x == x) && (it.y == y) && (it.text ?? s) {
+        if !it.num && is.deep(it.kind, kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
+           (it.x == x) && (it.y == y) && is.deep(it.text, s) {
             return nil
         }
     }
@@ -58,7 +58,7 @@ func ctext.add (s, x, y, kind) {
 
 func ctext.add_num (n, x, y, kind) {
     loop _, it in ctext.items {
-        if it.num && (it.kind ?? kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
+        if it.num && is.deep(it.kind, kind) && (it.life == ctext.dur) && (it.x == x) && (it.y == y) {
             set it.val = fl.f32(it.val + n)
             set it.text = to.stringf("%.0f", it.val)
             return nil

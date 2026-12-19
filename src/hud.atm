@@ -12,7 +12,7 @@
 ;; log of messages (MenuHUDLog; its overlay over open menus is not ported). Not drawn: tooltips and the
 ;; labels of hotkeys (hidden by engine/widget_settings.txt).
 
-import math, string, vector, os, to, data, bit
+import math, string, vector, os, to, data, bit, is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -53,15 +53,15 @@ func hud.align (al, x, y, w, h) {
     val vw, vh = fl.view()
     val hw, hh = vw // 2, vh // 2
     match al {
-        ("topleft")     => [x, y]
-        ("top")         => [hw - (w // 2) + x, y]
-        ("topright")    => [vw - w + x, y]
-        ("left")        => [x, hh - (h // 2) + y]
-        ("center")      => [hw - (w // 2) + x, hh - (h // 2) + y]
-        ("right")       => [vw - w + x, hh - (h // 2) + y]
-        ("bottomleft")  => [x, vh - h + y]
-        ("bottom")      => [hw - (w // 2) + x, vh - h + y]
-        ("bottomright") => [vw - w + x, vh - h + y]
+        \{ is.deep(it, "topleft") }     => [x, y]
+        \{ is.deep(it, "top") }         => [hw - (w // 2) + x, y]
+        \{ is.deep(it, "topright") }    => [vw - w + x, y]
+        \{ is.deep(it, "left") }        => [x, hh - (h // 2) + y]
+        \{ is.deep(it, "center") }      => [hw - (w // 2) + x, hh - (h // 2) + y]
+        \{ is.deep(it, "right") }       => [vw - w + x, hh - (h // 2) + y]
+        \{ is.deep(it, "bottomleft") }  => [x, vh - h + y]
+        \{ is.deep(it, "bottom") }      => [hw - (w // 2) + x, vh - h + y]
+        \{ is.deep(it, "bottomright") } => [vw - w + x, vh - h + y]
         else          => [x, y]
     }
 }
@@ -73,12 +73,12 @@ func hud.menu (path) {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             match k {
-                ("pos") => {
+                \{ is.deep(it, "pos") } => {
                     val l = parse.list(v)
                     set m.x, m.y = parse.int(l@0), parse.int(l@1)
                     set m.w, m.h = parse.int(l@2), parse.int(l@3)
                 }
-                ("align") => { set m.align = v }
+                \{ is.deep(it, "align") } => { set m.align = v }
                 else => { set m.keys@+ = kv }
             }
         }
@@ -102,7 +102,7 @@ func hud.init () {
     set hud.icon = 64
     loop _, s in ini.load("engine/resolutions.txt") || [] {
         loop _, kv in s.keys {
-            if kv@0 ?? ("icon_size") {
+            if is.deep(kv@0, "icon_size") {
                 set hud.icon = parse.int(kv@1)
             }
         }
@@ -113,14 +113,14 @@ func hud.init () {
     val slots = []
     loop _, kv in m.keys {
         val k = kv@0
-        if (k ?? ("slot")) || (k ?? ("slot_M1")) || (k ?? ("slot_M2")) {
+        if is.deep(k, "slot") || is.deep(k, "slot_M1") || is.deep(k, "slot_M2") {
             val l = parse.list(kv@1)
             val i = match k {
-                ("slot") => parse.int(l@0) - 1
-                ("slot_M1") => 10
+                \{ is.deep(it, "slot") } => parse.int(l@0) - 1
+                \{ is.deep(it, "slot_M1") } => 10
                 else => 11
             }
-            val o = if k ?? ("slot") => 1 => 0
+            val o = if is.deep(k, "slot") => 1 => 0
             set slots@i = [m.x + parse.int(l@o), m.y + parse.int(l@(o + 1))]
         }
     }
@@ -134,13 +134,13 @@ func hud.init () {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
         match k {
-            ("bar_pos") => { set e.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
-            ("bar_fill_size") => { set e.fill = [parse.int(l@0), parse.int(l@1)] }
-            ("bar_fill_offset") => { set e.off = [parse.int(l@0), parse.int(l@1)] }
-            ("text_pos") => { set e.text = hud.label_info(l) }
-            ("bar_gfx") => { set e.gfx = v }
-            ("background") => { set e.bg = v }
-            ("timeout") => { set e.timeout = parse.duration(v) }
+            \{ is.deep(it, "bar_pos") } => { set e.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
+            \{ is.deep(it, "bar_fill_size") } => { set e.fill = [parse.int(l@0), parse.int(l@1)] }
+            \{ is.deep(it, "bar_fill_offset") } => { set e.off = [parse.int(l@0), parse.int(l@1)] }
+            \{ is.deep(it, "text_pos") } => { set e.text = hud.label_info(l) }
+            \{ is.deep(it, "bar_gfx") } => { set e.gfx = v }
+            \{ is.deep(it, "background") } => { set e.bg = v }
+            \{ is.deep(it, "timeout") } => { set e.timeout = parse.duration(v) }
         }
     }
     set e.fill = e.fill || [e.pos@2, e.pos@3]
@@ -153,10 +153,10 @@ func hud.init () {
     loop _, kv in rm.keys {
         val k, v = kv@0, kv@1
         match k {
-            ("label") => { set r.label = hud.label_info(parse.list(v)) }
-            ("hold_duration") => { set r.hold = parse.duration(v) }
-            ("fade_in_duration") => { set r.fin = parse.duration(v) }
-            ("fade_out_duration") => { set r.fout = parse.duration(v) }
+            \{ is.deep(it, "label") } => { set r.label = hud.label_info(parse.list(v)) }
+            \{ is.deep(it, "hold_duration") } => { set r.hold = parse.duration(v) }
+            \{ is.deep(it, "fade_in_duration") } => { set r.fin = parse.duration(v) }
+            \{ is.deep(it, "fade_out_duration") } => { set r.fout = parse.duration(v) }
         }
     }
     set hud.region = r
@@ -170,18 +170,18 @@ func hud.init () {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
         match k {
-            ("background") => { set mi.bg = v }
-            ("map_pos") => { set mi.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
-            ("text_pos") => { set mi.label = hud.label_info(l) }
-            ("default_zoom_level") => { set mi.zoom = parse.int(v) }
-            ("button_config") => { set mi.button = [mi.x + parse.int(l@0), mi.y + parse.int(l@1)] }
-            ("color_wall") => { set mi.wall = hud.rgb(l) }
-            ("color_obst") => { set mi.obst = hud.rgb(l) }
-            ("color_hero") => { set mi.hero = hud.rgb(l) }
-            ("color_enemy") => { set mi.enemy = hud.rgb(l) }
-            ("color_ally") => { set mi.ally = hud.rgb(l) }
-            ("color_npc") => { set mi.npc = hud.rgb(l) }
-            ("color_teleport") => { set mi.teleport = hud.rgb(l) }
+            \{ is.deep(it, "background") } => { set mi.bg = v }
+            \{ is.deep(it, "map_pos") } => { set mi.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
+            \{ is.deep(it, "text_pos") } => { set mi.label = hud.label_info(l) }
+            \{ is.deep(it, "default_zoom_level") } => { set mi.zoom = parse.int(v) }
+            \{ is.deep(it, "button_config") } => { set mi.button = [mi.x + parse.int(l@0), mi.y + parse.int(l@1)] }
+            \{ is.deep(it, "color_wall") } => { set mi.wall = hud.rgb(l) }
+            \{ is.deep(it, "color_obst") } => { set mi.obst = hud.rgb(l) }
+            \{ is.deep(it, "color_hero") } => { set mi.hero = hud.rgb(l) }
+            \{ is.deep(it, "color_enemy") } => { set mi.enemy = hud.rgb(l) }
+            \{ is.deep(it, "color_ally") } => { set mi.ally = hud.rgb(l) }
+            \{ is.deep(it, "color_npc") } => { set mi.npc = hud.rgb(l) }
+            \{ is.deep(it, "color_teleport") } => { set mi.teleport = hud.rgb(l) }
         }
     }
     ;; visible_radius
@@ -201,10 +201,10 @@ func hud.init () {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
         match k {
-            ("background") => { set go.bg = v }
-            ("label_title") => { set go.label = hud.label_info(l) }
-            ("button_continue") => { set go.cont.x, go.cont.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
-            ("button_exit") => { set go.exit.x, go.exit.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+            \{ is.deep(it, "background") } => { set go.bg = v }
+            \{ is.deep(it, "label_title") } => { set go.label = hud.label_info(l) }
+            \{ is.deep(it, "button_continue") } => { set go.cont.x, go.cont.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+            \{ is.deep(it, "button_exit") } => { set go.exit.x, go.exit.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
         }
     }
     set hud.go = go
@@ -215,10 +215,10 @@ func hud.init () {
     loop _, sec in ini.load("engine/tooltips.txt") || [] {
         loop _, kv in sec.keys {
             match kv@0 {
-                ("tooltip_offset") => { set hud.tips.offset = parse.int(kv@1) }
-                ("tooltip_width") => { set hud.tips.width = parse.int(kv@1) }
-                ("tooltip_margin") => { set hud.tips.margin = parse.int(kv@1) }
-                ("tooltip_background_border") => { set hud.tips.border = parse.int(kv@1) }
+                \{ is.deep(it, "tooltip_offset") } => { set hud.tips.offset = parse.int(kv@1) }
+                \{ is.deep(it, "tooltip_width") } => { set hud.tips.width = parse.int(kv@1) }
+                \{ is.deep(it, "tooltip_margin") } => { set hud.tips.margin = parse.int(kv@1) }
+                \{ is.deep(it, "tooltip_background_border") } => { set hud.tips.border = parse.int(kv@1) }
             }
         }
     }
@@ -237,7 +237,7 @@ func hud.init () {
 func hud.log_add (s, unique) {
     val n = #hud.log
     val age = (60 * 5) + (#s * 6)
-    if (n == 0) || (hud.log@(n - 1)@0 !? s) || unique {
+    if (n == 0) || !is.deep(hud.log@(n - 1)@0, s) || unique {
         set hud.log@+ = [data.copy(s), age]      ;; its own text: the message may be of a task
     } else {
         set hud.log@(n - 1)@1 = age
@@ -304,9 +304,9 @@ func hud.label_info (l) {
     val j = l@2 || ""
     val v = l@3 || ""
     [x = parse.int(l@0), y = parse.int(l@1),
-     justify = if j ?? ("center") => font.CENTER => (if j ?? ("right") => font.RIGHT => font.LEFT),
-     valign = if v ?? ("center") => font.CENTER => (if v ?? ("bottom") => font.BOTTOM => font.TOP),
-     style = if (l@4 || "") !? ("") => l@4 => "font_regular"]
+     justify = if is.deep(j, "center") => font.CENTER => (if is.deep(j, "right") => font.RIGHT => font.LEFT),
+     valign = if is.deep(v, "center") => font.CENTER => (if is.deep(v, "bottom") => font.BOTTOM => font.TOP),
+     style = if !is.deep((l@4 || ""), "") => l@4 => "font_regular"]
 }
 
 ;; GameStatePlay::checkEnemyFocus: the enemy shown, and its time again
@@ -325,20 +325,20 @@ func hud.statbar (name) {
     loop _, kv in m.keys {
         val k, v = kv@0, kv@1
         match k {
-            ("bar_pos") => {
+            \{ is.deep(it, "bar_pos") } => {
                 val l = parse.list(v)
                 set b.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
             }
-            ("bar_fill_size") => {
+            \{ is.deep(it, "bar_fill_size") } => {
                 val l = parse.list(v)
                 set b.fill = [parse.int(l@0), parse.int(l@1)]
             }
-            ("bar_fill_offset") => {
+            \{ is.deep(it, "bar_fill_offset") } => {
                 val l = parse.list(v)
                 set b.off = [parse.int(l@0), parse.int(l@1)]
             }
-            ("bar_gfx") => { set b.gfx = v }
-            ("bar_gfx_background") => { set b.bg = v }
+            \{ is.deep(it, "bar_gfx") } => { set b.gfx = v }
+            \{ is.deep(it, "bar_gfx_background") } => { set b.bg = v }
         }
     }
     set b.fill = b.fill || [b.pos@2, b.pos@3]
@@ -423,8 +423,8 @@ func hud.logic (h) {
             val x = hud.fx_pos@0 + ((n % per) * hud.icon)
             val y = hud.fx_pos@1 + ((n // per) * hud.icon)
             val oy = ifs {
-                f.type ?? ("shield") => math.floor(fl.f32(fl.f32(hud.icon * f.m) / f.max))
-                f.type ?? ("heal") => hud.icon
+                is.deep(f.type, "shield") => math.floor(fl.f32(fl.f32(hud.icon * f.m) / f.max))
+                is.deep(f.type, "heal") => hud.icon
                 f.dur > 0 => (hud.icon * f.cur) // f.dur
                 else => hud.icon
             }
@@ -447,7 +447,7 @@ func hud.draw_stat (b) {
         fl.part(hud.image(b.bg), 0, 0, b.pos@2, b.pos@3, bx, by)
     }
     val cur = math.min(b.cur, b.max)
-    val len = if b.kind ?? ("xp") {
+    val len = if is.deep(b.kind, "xp") {
         if b.max == 0 => 0 => ((cur * b.fill@0) // b.max)
     } else {
         if b.max == 0 => 0 => math.floor(fl.f32(fl.f32(cur * b.fill@0) / b.max))
@@ -523,7 +523,7 @@ task hud.Title () {
 
 ;; GameStatePlay::render: the title of the map, to the title if new
 func hud.region_title (t) {
-    if t !? hud.region.title {
+    if !is.deep(t, hud.region.title) {
         emit @:global :hud.title [title = t]
     }
 }
@@ -784,7 +784,7 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
         val tele = (ev.activate == event.ACTIVATE.on_trigger) || (ev.activate == event.ACTIVATE.on_interact)
         var inter = false
         loop _, c in ev.comps {
-            if c.type ?? ("intermap") {
+            if is.deep(c.type, "intermap") {
                 set inter = true
             }
         }

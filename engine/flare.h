@@ -50,7 +50,7 @@ static const char* fl_cstr (AVal v) {
         fprintf(stderr, "fl_cstr : unexpected slice\n");
         abort();
     }
-    return (v.type == A_STR) ? A_STR_OF(v)->s : "";
+    return (v.type == A_BYTES) ? A_BYTES_OF(v)->s : "";
 }
 
 static const char* fl_env (const char* name) {

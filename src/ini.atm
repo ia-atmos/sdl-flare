@@ -76,11 +76,24 @@ val func ini_mod_key (dir, mod, key) {
         loop l in io.lines(f) {
             val t = ini.trim(l)
             val e = vector.find(t, "=")
-            if e && (ini.trim(t@(0, e)) ?? key) {
+            if e && is.deep(ini.trim(t@(0, e)), key) {
                 break ini.trim(t@(e + 1, #))
             }
         }
     }
+}
+
+;; whether the texts of `vs` have `s` (by content: is.in compares texts
+;; by identity)
+func ini.has (vs, s) {
+    var r = false
+    loop _, v in vs {
+        if is.deep(v, s) {
+            set r = true
+            break
+        }
+    }
+    r
 }
 
 ;; The active mods, as ModManager::applyDepends orders them: the mod
@@ -90,7 +103,7 @@ val func ini_mod_key (dir, mod, key) {
 func ini.resolve (dir, names) {
     val ret = ["default"]
     val func add (name) {
-        if !is.in(name, ret) {
+        if !ini.has(ret, name) {
             val req = ini_mod_key(dir, name, "requires")
             if req {
                 loop _,r in vector.slices(req, ",") {
@@ -134,7 +147,7 @@ val func ini_append (full) {
     loop l in io.lines(full) {
         val t = ini.trim(l)
         if (#t > 0) && (t@0 != '#') {
-            break (t ?? ("APPEND"))
+            break is.deep(t, "APPEND")
         }
     } || false
 }
@@ -171,10 +184,10 @@ func ini_read (st, path) {
                     set st.cur = nil
                     set st.cont = false
                 }
-                t ?? ("APPEND") => nil
-                t@(0, 8) ?? ("INCLUDE ") => {
+                is.deep(t, "APPEND") => nil
+                is.deep(t@(0, 8), "INCLUDE ") => {
                     val other = data.copy(t@(8, #))
-                    if other !? path {
+                    if !is.deep(other, path) {
                         if st.cur == nil {
                             set st.cont = true
                         }

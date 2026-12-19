@@ -133,7 +133,7 @@ pin fl = [
         if i != -2 {
             return i
         }
-        val v = sdl.image(path, as_file)
+        val v = sdl.image(path, [keep = as_file])
         set fl_imgs@+ = v
         `:number fl_img_add($v, fl_cstr($path), fl_int($r))`
     },

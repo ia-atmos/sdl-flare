@@ -1,7 +1,7 @@
 ;; Animations: a set of an enemy (compressed frames), and the sub-frames of
 ;; the three types, drawn as `anim.Loop` plays them.
 
-import vector, os, to
+import vector, os, to, string
 val fl = import "../engine/engine.atm"
 val ini = import "../src/ini.atm"
 val anim = import "../src/anim.atm"
@@ -14,7 +14,7 @@ pin names = []
 loop k, _ in z.anims {
     set names@+ = to.string(k, true)
 }
-vector.sort(names)
+vector.sort(names, \(a, b) { string.compare(a, b) == :lt })
 loop _, n in names {
     val a = z.anims@(to.tag(n, :name))
     print(n, a.type, a.frames, #a.sub, a.total, to.string(a.active), a.active_sub, a.default_active)

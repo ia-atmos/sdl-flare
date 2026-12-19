@@ -82,7 +82,7 @@ func anim.sub (frames, duration) {
 func anim.new (name, kind, st, frames, duration) {
     val sub = anim.sub(frames, duration)
     var total = if #sub > 0 => (sub@# + 1) => 0
-    if kind ?? ("back_forth") {
+    if is.deep(kind, "back_forth") {
         set total = 2 * total
     }
     ;; the first and the last sub-frame of each frame
@@ -145,7 +145,7 @@ func anim.active (a, frames, sub) {
             }
             set i += 1
         }
-        set a.active_sub = if (sub ?? ("start")) || (sub ?? ("all")) => sub => "end"
+        set a.active_sub = if is.deep(sub, "start") || is.deep(sub, "all") => sub => "end"
     }
 }
 
@@ -210,7 +210,7 @@ func anim.load (path) {
     loop i, s in secs {
         ;; a new section ends the previous animation, if it was in a grid
         ;; (the keys before any header do not start a section)
-        if !s.cont && !((i == 0) && (s.name ?? (""))) {
+        if !s.cont && !((i == 0) && is.deep(s.name, "")) {
             if !first_section && !compressed {
                 finish()
             }
@@ -219,9 +219,9 @@ func anim.load (path) {
         }
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
-            if s.name ?? ("") {
+            if is.deep(s.name, "") {
                 match k {
-                    ("image") => {
+                    \{ is.deep(it, "image") } => {
                         val l = parse.list(v)
                         val img = fl.img(ini.locate(l@0) || l@0, true)
                         set imgs@(parse.key(l@1 || "")) = img
@@ -229,47 +229,47 @@ func anim.load (path) {
                             set first_img = img
                         }
                     }
-                    ("render_size") => {
+                    \{ is.deep(it, "render_size") } => {
                         val l = parse.list(v)
                         set size = [parse.int(l@0), parse.int(l@1)]
                     }
-                    ("render_offset") => {
+                    \{ is.deep(it, "render_offset") } => {
                         val l = parse.list(v)
                         set offset = [parse.int(l@0), parse.int(l@1)]
                     }
-                    ("blend_mode") => {
-                        set st.blend = if parse.list(v)@0 ?? ("add") => 1 => 0
+                    \{ is.deep(it, "blend_mode") } => {
+                        set st.blend = if is.deep(parse.list(v)@0, "add") => 1 => 0
                     }
-                    ("alpha_mod") => {
+                    \{ is.deep(it, "alpha_mod") } => {
                         set st.alpha = bit.and(parse.int(parse.list(v)@0), 0xFF)
                     }
-                    ("color_mod") => {
+                    \{ is.deep(it, "color_mod") } => {
                         set st.color = parse.rgb(v)
                     }
                 }
             } else {
                 match k {
-                    ("position") => {
+                    \{ is.deep(it, "position") } => {
                         set position = bit.and(parse.int(v), 0xFFFF)
                     }
-                    ("frames") => {
+                    \{ is.deep(it, "frames") } => {
                         set frames = bit.and(parse.int(v), 0xFFFF)
                     }
-                    ("duration") => {
+                    \{ is.deep(it, "duration") } => {
                         set duration = bit.and(parse.duration(v), 0xFFFF)
                     }
-                    ("type") => {
+                    \{ is.deep(it, "type") } => {
                         set kind = v
                     }
-                    ("active_frame") => {
+                    \{ is.deep(it, "active_frame") } => {
                         val l = parse.list(v)
-                        if l@0 ?? ("all") {
+                        if is.deep(l@0, "all") {
                             set active = [-1]
                         } else {
                             ;; the frames, sorted, with no repetitions
                             set active = []
                             loop _, x in l {
-                                if x ?? ("") {
+                                if is.deep(x, "") {
                                     break
                                 }
                                 val n = parse.int(x)
@@ -280,13 +280,13 @@ func anim.load (path) {
                             vector.sort(active)
                         }
                     }
-                    ("active_sub_frame") => {
+                    \{ is.deep(it, "active_sub_frame") } => {
                         set active_sub = v
                     }
-                    ("image") => {
+                    \{ is.deep(it, "image") } => {
                         set image_id = v
                     }
-                    ("frame") => {
+                    \{ is.deep(it, "frame") } => {
                         if !compressed {
                             set aset.order@+ = anim.new(s.name, kind, st, frames, duration)
                             set a = aset.order@(#aset.order - 1)
@@ -310,7 +310,7 @@ func anim.load (path) {
                     }
                 }
             }
-            if name ?? ("") {
+            if is.deep(name, "") {
                 set aset.first = s.name
             }
             set name = s.name
@@ -343,7 +343,7 @@ task anim.Loop (a) {
                 set pub.sub = i
             }
             await :frame
-            if a.type ?? ("back_forth") {
+            if is.deep(a.type, "back_forth") {
                 loop i in (1, last + 1) {
                     await :frame
                     set pub.sub = last - i
@@ -380,7 +380,7 @@ func anim.advance (c) {
     }
     val last = #a.sub - 1
     match a.type {
-        ("play_once") => {
+        \{ is.deep(it, "play_once") } => {
             if c.sub < last {
                 set c.f = fl.f32(c.f + c.speed)
                 set c.sub = math.floor(c.f)
@@ -388,7 +388,7 @@ func anim.advance (c) {
                 set c.times = 1
             }
         }
-        ("looped") => {
+        \{ is.deep(it, "looped") } => {
             if c.sub < last {
                 set c.f = fl.f32(c.f + c.speed)
                 set c.sub = math.floor(c.f)
@@ -398,7 +398,7 @@ func anim.advance (c) {
                 set c.times = c.times + 1
             }
         }
-        ("back_forth") => {
+        \{ is.deep(it, "back_forth") } => {
             if !c.rev {
                 if c.sub < last {
                     set c.f = fl.f32(c.f + c.speed)
@@ -447,24 +447,24 @@ func anim.is_active (c) {
     val a = c.a
     ifs {
         #a.active == 0 => false
-        (a.type ?? ("back_forth")) && (c.rev || (c.times > 0)) => false
+        is.deep(a.type, "back_forth") && (c.rev || (c.times > 0)) => false
         is.in(anim.cur(c), a.active) => {
             val cur = anim.cur(c)
             ifs {
-                (a.active_sub ?? ("end")) && (c.sub == a.last@cur) && (c.f == c.sub) => {
-                    if a.type ?? ("play_once") {
+                is.deep(a.active_sub, "end") && (c.sub == a.last@cur) && (c.f == c.sub) => {
+                    if is.deep(a.type, "play_once") {
                         set c.triggered = true
                     }
                     true
                 }
-                (a.active_sub ?? ("start")) && (c.sub == a.first@cur) && (c.f == c.sub) => {
-                    if a.type ?? ("play_once") {
+                is.deep(a.active_sub, "start") && (c.sub == a.first@cur) && (c.f == c.sub) => {
+                    if is.deep(a.type, "play_once") {
                         set c.triggered = true
                     }
                     true
                 }
-                a.active_sub ?? ("all") => {
-                    if a.type ?? ("play_once") {
+                is.deep(a.active_sub, "all") => {
+                    if is.deep(a.type, "play_once") {
                         set c.triggered = true
                     }
                     true
@@ -472,7 +472,7 @@ func anim.is_active (c) {
                 else => false
             }
         }
-        (a.type ?? ("play_once")) && anim.is_last(c) && !c.triggered => true
+        is.deep(a.type, "play_once") && anim.is_last(c) && !c.triggered => true
         else => false
     }
 }

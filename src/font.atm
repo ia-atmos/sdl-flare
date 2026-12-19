@@ -10,7 +10,7 @@
 ;;
 ;; Justify: font.LEFT, font.RIGHT, font.CENTER, as FontEngine::JUSTIFY_*.
 
-import to, bit
+import to, bit, is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -33,14 +33,14 @@ func font.init () {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             ifs {
-                k ?? ("id") => {
+                is.deep(k, "id") => {
                     set id = v
                 }
-                k ?? ("style") => {
+                is.deep(k, "style") => {
                     val l = parse.list(v)
                     val lang = l@0
-                    if ((lang ?? ("default")) && use_default) || (lang ?? ("en")) {
-                        if lang !? ("default") {
+                    if (is.deep(lang, "default") && use_default) || is.deep(lang, "en") {
+                        if !is.deep(lang, "default") {
                             set use_default = false
                         }
                         set st.path = l@1
@@ -101,7 +101,7 @@ func font.shadowed (id, s, x, y, justify, color) {
 ;; WidgetLabel: a text with its shadow, at x,y by its justify (font.LEFT,
 ;; RIGHT, CENTER) and its valign (font.TOP, BOTTOM, CENTER)
 func font.label (id, s, x, y, justify, valign, color, alpha) {
-    if s ?? ("") {
+    if is.deep(s, "") {
         return nil
     }
     val st = font.style(id)

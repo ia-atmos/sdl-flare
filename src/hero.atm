@@ -19,7 +19,7 @@
 ;; direction, stats. Its state is its label (`h.task ?? ::x::`), which
 ;; hero.state maps to the number of the original for the trace.
 
-import math, data
+import math, data, is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -52,15 +52,15 @@ func hero.load_sfx (avatar) {
         loop _, kv in s.keys {
             val l = parse.list(kv@1)
             match kv@0 {
-                ("sfx_attack") => {
+                \{ is.deep(it, "sfx_attack") } => {
                     val key = parse.key(l@0)
                     set hero.sfx.attack@key = hero.sfx.attack@key || []
                     set hero.sfx.attack@key@+ = l@1
                 }
-                ("sfx_hit") => { set hero.sfx.hit@+ = kv@1 }
-                ("sfx_die") => { set hero.sfx.die@+ = kv@1 }
-                ("sfx_critdie") => { set hero.sfx.critdie@+ = kv@1 }
-                ("sfx_block") => { set hero.sfx.block@+ = kv@1 }
+                \{ is.deep(it, "sfx_hit") } => { set hero.sfx.hit@+ = kv@1 }
+                \{ is.deep(it, "sfx_die") } => { set hero.sfx.die@+ = kv@1 }
+                \{ is.deep(it, "sfx_critdie") } => { set hero.sfx.critdie@+ = kv@1 }
+                \{ is.deep(it, "sfx_block") } => { set hero.sfx.block@+ = kv@1 }
             }
         }
     }
@@ -76,22 +76,22 @@ func hero.stats (class) {
         loop _, kv in s.keys {
             set keys@(parse.name(kv@0)) = kv@1
         }
-        if keys.name ?? class {
+        if is.deep(keys.name, class) {
             loop _, kv in s.keys {
-                if kv@0 ?? ("primary") {
+                if is.deep(kv@0, "primary") {
                     val l = parse.list(kv@1)
                     set primary@(parse.name(l@0)) = primary@(parse.name(l@0)) + parse.int(l@1)
                 }
-                if kv@0 ?? ("currency") {
+                if is.deep(kv@0, "currency") {
                     set hero.currency = parse.int(kv@1)
                 }
-                if kv@0 ?? ("equipment") {
+                if is.deep(kv@0, "equipment") {
                     set hero.equipment = []
                     loop _, x in parse.list(kv@1) {
                         set hero.equipment@+ = parse.int(x)
                     }
                 }
-                if kv@0 ?? ("actionbar") {
+                if is.deep(kv@0, "actionbar") {
                     set hero.actionbar = []
                     loop _, x in parse.list(kv@1) {
                         set hero.actionbar@+ = parse.int(x)
@@ -107,18 +107,18 @@ func hero.stats (class) {
             val k, v = kv@0, kv@1
             val l = parse.list(v)
             match k {
-                ("stat") => {
+                \{ is.deep(it, "stat") } => {
                     set stats@(parse.name(l@0)) = parse.float(l@1)
                 }
-                ("stat_per_primary") => {
+                \{ is.deep(it, "stat_per_primary") } => {
                     val p = math.max((primary@(parse.name(l@0)) || 1) - 1, 0)
                     set stats@(parse.name(l@1)) = (stats@(parse.name(l@1)) || 0) + (p * parse.float(l@2))
                 }
-                ("speed") => {
+                \{ is.deep(it, "speed") } => {
                     ;; per logic frame, as a float
                     set st.speed = fl.f32(parse.float(v) / 60)
                 }
-                ("sfx_step") => {
+                \{ is.deep(it, "sfx_step") } => {
                     set st.sfx_step = v
                 }
             }
@@ -128,7 +128,7 @@ func hero.stats (class) {
     set hero.slots = []
     loop _, sec in ini.load("menus/inventory.txt") || [] {
         loop _, kv in sec.keys {
-            if kv@0 ?? ("equipment_slot") {
+            if is.deep(kv@0, "equipment_slot") {
                 set hero.slots@+ = parse.list(kv@1)@2
             }
         }
@@ -151,15 +151,15 @@ func hero.load_layers () {
     }
     loop _, sec in ini.load("engine/hero_layers.txt") || [] {
         loop _, kv in sec.keys {
-            if kv@0 ?? ("layer") {
+            if is.deep(kv@0, "layer") {
                 val l = parse.list(kv@1)
                 val d = parse.direction(l@0)
                 var i = 1
                 loop {
-                    while (l@i != nil) && (l@i !? (""))
+                    while (l@i != nil) && !is.deep(l@i, "")
                     var pos = nil
                     loop j, t in hero.layers {
-                        if (pos == nil) && (t ?? l@i) {
+                        if (pos == nil) && is.deep(t, l@i) {
                             set pos = j
                         }
                     }
@@ -185,11 +185,11 @@ func hero_load_layers (h) {
         loop s, st in hero.slots {
             val e = h.equip@s
             val it = e && item.get(e.id)
-            if it && (st ?? t) && it.gfx {
+            if it && is.deep(st, t) && it.gfx {
                 set gfx = it.gfx
             }
         }
-        if (gfx == nil) && (t ?? ("head")) {
+        if (gfx == nil) && is.deep(t, "head") {
             set gfx = "head_short"
         }
         if (gfx == nil) && ini.locate("animations/avatar/male/default_" ++ t ++ ".txt") {
@@ -220,7 +220,7 @@ func hero.equip_slot (h, id) {
     var slot = -1
     if it && hero.meets(h, it) {
         loop i, t in hero.slots {
-            if (slot == -1) && (t ?? it.type) && (h.equip@i == nil) {
+            if (slot == -1) && is.deep(t, it.type) && (h.equip@i == nil) {
                 set slot = i
             }
         }
@@ -281,10 +281,10 @@ func hero.load_steps (id) {
     loop _, s in ini.load("items/step_sounds.txt") || [] {
         loop _, kv in s.keys {
             ifs {
-                kv@0 ?? ("id") => {
+                is.deep(kv@0, "id") => {
                     set cur = kv@1
                 }
-                (kv@0 ?? ("step")) && (cur ?? id) => {
+                is.deep(kv@0, "step") && is.deep(cur, id) => {
                     set hero.steps@+ = fl.snd(ini.locate(kv@1) || "")
                 }
             }
@@ -330,7 +330,7 @@ func hero.move (h) {
 
 ;; Entity::setAnimation: a new cursor if the name changes
 func hero.anim (h, name) {
-    if h.cur.a.name !? name {
+    if !is.deep(h.cur.a.name, name) {
         set h.cur = anim.cursor(anim.get(h.anims, name))
     }
 }
@@ -397,7 +397,7 @@ func hero.move_step (h, turning) {
         }
     }
     hero.turn(h, turning)
-    !hero.pressing_move(h) || !hero.move(h) || (h.cur.a.name !? ("run"))
+    !hero.pressing_move(h) || !hero.move(h) || !is.deep(h.cur.a.name, "run")
 }
 
 ;; ENTITY_POWER, a step: the animation of the power, the power at its
@@ -406,8 +406,8 @@ func hero.move_step (h, turning) {
 func hero.power_step (h, id, pw, tg) {
     hero.anim(h, pw.attack_anim)
     ;; Avatar::logic: the cursor of attack while the hero attacks
-    if !pw.buff && !pw.buff_teleport && (pw.type !? ("transform")) && (pw.type !? ("block")) &&
-       !((pw.starting_pos ?? ("source")) && (pw.speed == 0)) {
+    if !pw.buff && !pw.buff_teleport && !is.deep(pw.type, "transform") && !is.deep(pw.type, "block") &&
+       !(is.deep(pw.starting_pos, "source") && (pw.speed == 0)) {
         cursor.set("attack")
     }
     if anim.is_first(h.cur) {
@@ -432,7 +432,7 @@ func hero.power_step (h, id, pw, tg) {
         fl.col_block(h.x, h.y, false)
         combat.power_activate(id, h, h.x, h.y, tg@0, tg@1)
     }
-    if anim.is_last(h.cur) || (h.cur.a.name !? pw.attack_anim) {
+    if anim.is_last(h.cur) || !is.deep(h.cur.a.name, pw.attack_anim) {
         base.timer_begin(h.cooldown)
         true
     } else {
@@ -462,7 +462,7 @@ func hero.dying_step (h) {
             fl.rand()
         }
     }
-    (anim.played(h.cur) >= 1) || (h.cur.a.name !? ("die"))
+    (anim.played(h.cur) >= 1) || !is.deep(h.cur.a.name, "die")
 }
 
 ;; the state of the original (power.STATE), from the label of the hero:
@@ -599,7 +599,7 @@ task Hero (st, pos) {
                             await :hero.step            ;; the step of the order
                             loop {
                                 hero.anim(h, "hit")
-                                until (anim.played(h.cur) >= 1) || (h.cur.a.name !? ("hit"))
+                                until (anim.played(h.cur) >= 1) || !is.deep(h.cur.a.name, "hit")
                                 await :hero.step
                             }
                         }
@@ -670,7 +670,7 @@ func hero.load_xp () {
     val t = []
     loop _, s in ini.load("engine/xp_table.txt") || [] {
         loop _, kv in s.keys {
-            if kv@0 ?? ("level") {
+            if is.deep(kv@0, "level") {
                 val l = parse.list(kv@1)
                 set t@(parse.int(l@0) - 1) = parse.int(l@1)
             }

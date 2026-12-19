@@ -5,7 +5,7 @@
 ;; An entry: [table = true] for the name of a table (its entries follow
 ;; it), or [id, chance, qmin, qmax, max_drops]; a chance of 0 is fixed.
 
-import math, string, vector, data, to
+import math, string, vector, data, to, is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -118,19 +118,19 @@ func loot.add (id, q, x, y) {
 
 func loot.entry (id, chance, l, k) {
     val qmin = math.max(parse.int(l@k), 1)
-    [id = id, chance = if chance ?? ("fixed") => 0.0 => parse.float(chance),
+    [id = id, chance = if is.deep(chance, "fixed") => 0.0 => parse.float(chance),
      qmin = qmin, qmax = math.max(parse.int(l@(k+1)), qmin), max_drops = -1]
 }
 
 func loot.id (s) {
-    if s ?? ("currency") => loot.currency => parse.int(s, -1)
+    if is.deep(s, "currency") => loot.currency => parse.int(s, -1)
 }
 
 ;; LootManager::parseLoot: the entries of `loot=` into a list
 func loot.parse (l, list) {
     var k = 0
     loop {
-        while (l@k != nil) && (l@k !? (""))
+        while (l@k != nil) && !is.deep(l@k, "")
         val id = loot.id(l@k)
         if id == -1 {
             set list@+ = [table = true]
@@ -149,19 +149,19 @@ func loot.init () {
     loop _, s in ini.load("engine/loot.txt") || [] {
         loop _, kv in s.keys {
             match kv@0 {
-                ("drop_max") => { set loot.drop_max = parse.int(kv@1) }
-                ("drop_radius") => { set loot.drop_radius = parse.int(kv@1) }
-                ("autopickup_currency") => { set loot.autopickup_currency = parse.bool(kv@1) }
-                ("autopickup_range") => { set loot.autopickup_range = parse.float(kv@1) }
-                ("currency_name") => { set loot.currency_name = kv@1 }
-                ("tooltip_margin") => { set loot.tooltip_margin = parse.int(kv@1) }
-                ("hide_radius") => { set loot.hide_radius = parse.float(kv@1) }
+                \{ is.deep(it, "drop_max") } => { set loot.drop_max = parse.int(kv@1) }
+                \{ is.deep(it, "drop_radius") } => { set loot.drop_radius = parse.int(kv@1) }
+                \{ is.deep(it, "autopickup_currency") } => { set loot.autopickup_currency = parse.bool(kv@1) }
+                \{ is.deep(it, "autopickup_range") } => { set loot.autopickup_range = parse.float(kv@1) }
+                \{ is.deep(it, "currency_name") } => { set loot.currency_name = kv@1 }
+                \{ is.deep(it, "tooltip_margin") } => { set loot.tooltip_margin = parse.int(kv@1) }
+                \{ is.deep(it, "hide_radius") } => { set loot.hide_radius = parse.float(kv@1) }
             }
         }
     }
     loop _, s in ini.load("engine/misc.txt") || [] {
         loop _, kv in s.keys {
-            if kv@0 ?? ("currency_id") {
+            if is.deep(kv@0, "currency_id") {
                 set loot.currency = parse.int(kv@1)
             }
         }
@@ -171,21 +171,21 @@ func loot.init () {
         set loot.tables@(parse.key(path)) = []
         val list = loot.tables@(parse.key(path))
         loop _, s in ini.load(path) || [] {
-            if s.name ?? ("loot") {
+            if is.deep(s.name, "loot") {
                 var id = nil
                 var chance = ""
                 pin var q = []
                 loop _, kv in s.keys {
                     match kv@0 {
-                        ("id") => { set id = loot.id(kv@1) }
-                        ("chance") => { set chance = kv@1 }
-                        ("quantity") => { set q = parse.list(kv@1) }
+                        \{ is.deep(it, "id") } => { set id = loot.id(kv@1) }
+                        \{ is.deep(it, "chance") } => { set chance = kv@1 }
+                        \{ is.deep(it, "quantity") } => { set q = parse.list(kv@1) }
                     }
                 }
                 set list@+ = loot.entry(id, chance, q, 0)
             } else {
                 loop _, kv in s.keys {
-                    if kv@0 ?? ("loot") {
+                    if is.deep(kv@0, "loot") {
                         loot.parse(parse.list(kv@1), list)
                     }
                 }

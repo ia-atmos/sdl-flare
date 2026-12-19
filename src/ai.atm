@@ -20,7 +20,7 @@
 ;; a timer of the stats of an enemy: full if its file set it (setDuration),
 ;; empty otherwise (the constructor of Timer)
 
-import math, vector, data
+import math, vector, data, is
 val fl = import "../engine/engine.atm"
 val base = import "base.atm"
 val anim = import "anim.atm"
@@ -66,7 +66,7 @@ func ai_move (e) {
 
 ;; Entity::setAnimation
 func ai_anim (e, name) {
-    if e.cur.a.name !? name {
+    if !is.deep(e.cur.a.name, name) {
         set e.cur = anim.cursor(anim.get(e.anims, name))
     }
 }
@@ -90,7 +90,7 @@ func ai_find_target (e, hero_st, c0, provoked) {
         set e.target_dist = 0
     }
     set e.hero_dist = e.target_dist
-    if (e.speed == 0) && (e.combat_style ?? ("disabled")) {
+    if (e.speed == 0) && is.deep(e.combat_style, "disabled") {
         set e.target_dist = 0
         set e.hero_dist = 0
         set c = false
@@ -101,12 +101,12 @@ func ai_find_target (e, hero_st, c0, provoked) {
     if los {
         base.timer_begin(e.cooldown_los)
     }
-    if !c && (e.combat_style ?? ("aggressive")) {
+    if !c && is.deep(e.combat_style, "aggressive") {
         set join = true
     }
     ;; the stealth of the hero is 0 here
     val close = e.target_dist < e.threat_range
-    if (e.hp > 0) && !c && los && close && (e.combat_style !? ("passive")) && (e.combat_style !? ("disabled")) {
+    if (e.hp > 0) && !c && los && close && !is.deep(e.combat_style, "passive") && !is.deep(e.combat_style, "disabled") {
         set join = true
     }
     if join {
@@ -121,7 +121,7 @@ func ai_find_target (e, hero_st, c0, provoked) {
             set e.next = [act = "power", power = j]
         }
     } else {
-        if e.combat_style !? ("aggressive") {
+        if !is.deep(e.combat_style, "aggressive") {
             if e.target_dist > e.threat_range_far {
                 set c = false
             }
@@ -194,7 +194,7 @@ func ai_check_power (e, c, fleeing, los) {
             if pw && !(!los && (pw.requires_los || pw.requires_los_default)) {
                 set e.next = [act = "power", power = p]
                 set e.state = power.STATE.POWER
-                if pw.new_state !? ("instant") {
+                if !is.deep(pw.new_state, "instant") {
                     set e.cur = anim.cursor(e.cur.a)      ;; resetActiveAnimation
                 }
             }
@@ -419,19 +419,19 @@ task EPower (e, p) {
     set e.state = power.STATE.POWER
     val pw = power.get(p.id)
     loop {
-        if pw.new_state ?? ("attack") {
+        if is.deep(pw.new_state, "attack") {
             ai_anim(e, pw.attack_anim)
         }
         if anim.is_first(e.cur) {
             ;; the sound of the attack (Entity::playAttackSound)
             loop _, sa in e.sfx_attack {
-                if sa@0 ?? pw.attack_anim {
+                if is.deep(sa@0, pw.attack_anim) {
                     fl.rand()
                     break
                 }
             }
         }
-        if (anim.is_active(e.cur) || (pw.new_state ?? ("instant"))) {
+        if (anim.is_active(e.cur) || is.deep(pw.new_state, "instant")) {
             combat.power_activate(p.id, e, e.x, e.y, e.pursue@0, e.pursue@1)
             loop _, q in e.powers {
                 if q.id == p.id {
@@ -440,8 +440,8 @@ task EPower (e, p) {
             }
         }
         if anim.is_last(e.cur) ||
-                ((pw.new_state ?? ("attack")) && (e.cur.a.name !? pw.attack_anim)) || (pw.new_state ?? ("instant")) {
-            if pw.new_state !? ("instant") {
+                (is.deep(pw.new_state, "attack") && !is.deep(e.cur.a.name, pw.attack_anim)) || is.deep(pw.new_state, "instant") {
+            if !is.deep(pw.new_state, "instant") {
                 base.timer_begin(e.cooldown)
             }
             if e.hp > 0 {
@@ -463,7 +463,7 @@ task ESpawn (e) {
             break e.next
         }
         ai_anim(e, "spawn")
-        if anim.is_last(e.cur) || (e.cur.a.name !? ("spawn")) {
+        if anim.is_last(e.cur) || !is.deep(e.cur.a.name, "spawn") {
             set e.state = power.STATE.STANCE
             break [act = "stance"]
         }
@@ -475,7 +475,7 @@ task EHit (e) {
     set e.state = power.STATE.HIT
     loop {
         ai_anim(e, "hit")
-        if anim.is_last(e.cur) || (e.cur.a.name !? ("hit")) {
+        if anim.is_last(e.cur) || !is.deep(e.cur.a.name, "hit") {
             set e.state = power.STATE.STANCE
             break [act = "stance"]
         }
@@ -495,7 +495,7 @@ task EDead (e, crit) {
         if anim.is_first(e.cur) && (#sfx > 0) {
             fl.rand()           ;; the sound of death
         }
-        if anim.is_last(e.cur) || (e.cur.a.name !? name) {
+        if anim.is_last(e.cur) || !is.deep(e.cur.a.name, name) {
             set e.corpse = true
             fl.col_unblock(e.x, e.y)
             ;; a corpse lasts corpse_timeout (60s by default), or nothing
@@ -512,11 +512,11 @@ task EDead (e, crit) {
 ;; the action of a decision: [act = "stance" | "power", power]
 func ai_act (e, step) {
     match step.act {
-        ("power") => EPower
-        ("hit") => EHit
-        ("dead") => EDead
-        ("critdead") => EDead
-        ("spawn") => ESpawn
+        \{ is.deep(it, "power") } => EPower
+        \{ is.deep(it, "hit") } => EHit
+        \{ is.deep(it, "dead") } => EDead
+        \{ is.deep(it, "critdead") } => EDead
+        \{ is.deep(it, "spawn") } => ESpawn
         else => EStance
     }
 }
@@ -527,7 +527,7 @@ task Enemy (st, me) {
         hp = st.hp, hp_max = st.hp, mp = st.mp, base = st.base, speed = st.speed, xp = st.xp,
         level = st.level, suppress_hp = st.suppress_hp, lifeform = st.lifeform,
         hero_ally = false, corpse_has_collision = st.corpse_has_collision,
-        state = if me.state ?? ("spawn") => power.STATE.SPAWN => power.STATE.STANCE, movement = st.movement,
+        state = if is.deep(me.state, "spawn") => power.STATE.SPAWN => power.STATE.STANCE, movement = st.movement,
         melee_range = st.melee_range, threat_range = st.threat_range,
         threat_range_far = st.threat_range_far, flee_range = st.flee_range,
         chance_pursue = st.chance_pursue, chance_flee = st.chance_flee,
@@ -565,7 +565,7 @@ task Enemy (st, me) {
     ;; EntityManager::loadEntity: with no cooldown_hit in its file, the
     ;; cooldown of a hit is the duration of the hit animation, from full;
     ;; not for a spawned enemy (EntityManager::handleSpawn does not do it)
-    if !st.set_by_file.cooldown_hit && (me.state !? ("spawn")) {
+    if !st.set_by_file.cooldown_hit && !is.deep(me.state, "spawn") {
         val hd = #anim.get(e.anims, "hit").sub
         set e.cooldown_hit = [cur = hd, dur = hd]
     }
@@ -578,9 +578,9 @@ task Enemy (st, me) {
             set e.next = nil
             val act = ai_act(e, step)
             set step = ifs {
-                step.act ?? ("power") => (await act(e, step.power))
-                step.act ?? ("critdead") => (await act(e, true))
-                step.act ?? ("dead") => (await act(e, false))
+                is.deep(step.act, "power") => (await act(e, step.power))
+                is.deep(step.act, "critdead") => (await act(e, true))
+                is.deep(step.act, "dead") => (await act(e, false))
                 else => (await act(e))
             }
             set corpse = step.corpse

@@ -10,7 +10,7 @@
 ;; `fx_remove`), clears its status, and emits `:fx.logic` to its effects:
 ;; each live one sets the status (`stun`), and ends after its duration.
 
-import math
+import math, is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -29,17 +29,17 @@ func effect.init () {
         var d = nil
         loop _, kv in s.keys {
             match kv@0 {
-                ("id") => {
+                \{ is.deep(it, "id") } => {
                     val key = parse.key(kv@1)
                     set effect.defs@key = effect.defs@key || [id = kv@1, type = kv@1, can_stack = true]
                     set d = effect.defs@key
                 }
-                ("type") => { if d { set d.type = kv@1 } }
-                ("can_stack") => { if d { set d.can_stack = parse.bool(kv@1) } }
-                ("animation") => { if d { set d.animation = kv@1 } }
-                ("render_above") => { if d { set d.render_above = parse.bool(kv@1) } }
-                ("icon") => { if d { set d.icon = parse.int(kv@1) } }
-                ("name") => { if d { set d.name = kv@1 } }
+                \{ is.deep(it, "type") } => { if d { set d.type = kv@1 } }
+                \{ is.deep(it, "can_stack") } => { if d { set d.can_stack = parse.bool(kv@1) } }
+                \{ is.deep(it, "animation") } => { if d { set d.animation = kv@1 } }
+                \{ is.deep(it, "render_above") } => { if d { set d.render_above = parse.bool(kv@1) } }
+                \{ is.deep(it, "icon") } => { if d { set d.icon = parse.int(kv@1) } }
+                \{ is.deep(it, "name") } => { if d { set d.name = kv@1 } }
             }
         }
     }
@@ -48,11 +48,11 @@ func effect.init () {
 ;; the stat that resists an effect type, if any
 func effect.resist (kind, m) {
     match kind {
-        ("damage") => :resist_damage_over_time
-        ("damage_percent") => :resist_damage_over_time
-        ("speed") => if m < 100 => :resist_slow => nil
-        ("stun") => :resist_stun
-        ("knockback") => :resist_knockback
+        \{ is.deep(it, "damage") } => :resist_damage_over_time
+        \{ is.deep(it, "damage_percent") } => :resist_damage_over_time
+        \{ is.deep(it, "speed") } => if m < 100 => :resist_slow => nil
+        \{ is.deep(it, "stun") } => :resist_stun
+        \{ is.deep(it, "knockback") } => :resist_knockback
         else => nil
     }
 }
@@ -88,7 +88,7 @@ task Effect (e, fx) {
                cur = fx.dur, dur = fx.dur, above = fx.above,
                anim = if fx.animation => anim.cursor(anim.get(anim.load(fx.animation), "")) => nil,
                m = fx.m, max = fx.m]
-    val shield = (fx.type ?? ("shield"))
+    val shield = is.deep(fx.type, "shield")
     spawn {
         loop on :fx.logic {
             if pub.effect.anim && !anim_completed(pub.effect.anim) {
@@ -102,12 +102,12 @@ task Effect (e, fx) {
         set pub.effect.cur = cur - 1       ;; the timer ticks after the status
         val timed = ((cur % 60) == 0) || ((fx.dur < 60) && (cur == fx.dur))
         match fx.type {
-            ("stun") => { set e.stun = true }
-            ("damage") => { if timed { set e.dot = e.dot + fx.m } }
-            ("damage_percent") => { if timed { set e.dot_percent = e.dot_percent + fx.m } }
+            \{ is.deep(it, "stun") } => { set e.stun = true }
+            \{ is.deep(it, "damage") } => { if timed { set e.dot = e.dot + fx.m } }
+            \{ is.deep(it, "damage_percent") } => { if timed { set e.dot_percent = e.dot_percent + fx.m } }
         }
     }
-    watching :fx.remove -> filter \{ (it@0 == true) || (it@0 ?? fx.type) || (it@0 ?? fx.id) } {
+    watching :fx.remove -> filter \{ (it@0 == true) || is.deep(it@0, fx.type) || is.deep(it@0, fx.id) } {
         if fx.dur == 0 {
             loop on :fx.logic {
                 status(0)
@@ -130,7 +130,7 @@ func effect.shields (e, dmg) {
     var over = dmg
     loop t in e.fx || [] {
         val s = t.effect
-        if (s.type ?? ("shield")) && (s.max > 0) {
+        if is.deep(s.type, "shield") && (s.max > 0) {
             set s.m = fl.f32(s.m - over)
             if s.m < 0 {
                 set over = math.abs(s.m)
@@ -145,7 +145,7 @@ func effect.shields (e, dmg) {
 
 ;; Animation::isCompleted
 func anim_completed (c) {
-    (c.a.type ?? ("play_once")) && (c.times > 0)
+    is.deep(c.a.type, "play_once") && (c.times > 0)
 }
 
 ;; EffectManager::clearEffects: every effect ends now, and the status

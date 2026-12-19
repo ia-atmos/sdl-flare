@@ -10,6 +10,7 @@
 ;; item read again (in a later mod) clears its lists of loot animations,
 ;; requirements, and bonuses at their first key, as the original.
 
+import is
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
@@ -28,7 +29,7 @@ func item.init () {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             ifs {
-                k ?? ("id") => {
+                is.deep(k, "id") => {
                     val id = parse.int(v)
                     if item.all@id {
                         set clear_anim = true
@@ -41,21 +42,21 @@ func item.init () {
                     set it = item.all@id
                 }
                 it == nil => nil
-                k ?? ("item_type") => { set it.type = v }
-                k ?? ("name") => { set it.name = v }
-                k ?? ("quality") => { set it.quality = v }
-                k ?? ("gfx") => { set it.gfx = v }
-                k ?? ("dmg") => {
+                is.deep(k, "item_type") => { set it.type = v }
+                is.deep(k, "name") => { set it.name = v }
+                is.deep(k, "quality") => { set it.quality = v }
+                is.deep(k, "gfx") => { set it.gfx = v }
+                is.deep(k, "dmg") => {
                     val l = parse.list(v)
                     val lo = parse.float(l@1)
-                    set it.dmg@+ = [type = l@0, min = lo, max = if (l@2 != nil) && (l@2 !? ("")) => parse.float(l@2) => lo]
+                    set it.dmg@+ = [type = l@0, min = lo, max = if (l@2 != nil) && !is.deep(l@2, "") => parse.float(l@2) => lo]
                 }
-                k ?? ("abs") => {
+                is.deep(k, "abs") => {
                     val l = parse.list(v)
                     val lo = parse.float(l@0)
-                    set it.abs = [lo, if (l@1 != nil) && (l@1 !? ("")) => parse.float(l@1) => lo]
+                    set it.abs = [lo, if (l@1 != nil) && !is.deep(l@1, "") => parse.float(l@1) => lo]
                 }
-                k ?? ("requires_stat") => {
+                is.deep(k, "requires_stat") => {
                     if clear_req {
                         set it.requires = []
                         set clear_req = false
@@ -63,7 +64,7 @@ func item.init () {
                     val l = parse.list(v)
                     set it.requires@(parse.name(l@0)) = parse.int(l@1)
                 }
-                k ?? ("bonus") => {
+                is.deep(k, "bonus") => {
                     if clear_bonus {
                         set it.bonus = []
                         set clear_bonus = false
@@ -71,7 +72,7 @@ func item.init () {
                     val l = parse.list(v)
                     set it.bonus@+ = [stat = parse.name(l@0), value = parse.float(l@1)]
                 }
-                k ?? ("loot_animation") => {
+                is.deep(k, "loot_animation") => {
                     if clear_anim {
                         set it.loot_animation = []
                         set clear_anim = false
@@ -87,8 +88,8 @@ func item.init () {
         var id = nil
         loop _, kv in sec.keys {
             match kv@0 {
-                ("id") => { set id = kv@1 }
-                ("color") => { if id { set item.colors@(parse.key(id)) = parse.rgb(kv@1) } }
+                \{ is.deep(it, "id") } => { set id = kv@1 }
+                \{ is.deep(it, "color") } => { if id { set item.colors@(parse.key(id)) = parse.rgb(kv@1) } }
             }
         }
     }

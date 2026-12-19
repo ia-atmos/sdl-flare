@@ -12,7 +12,7 @@
 ;; An absent piece of a list is nil, which is 0 as a number (or the
 ;; default), as when `popFirstInt` pops from an empty string.
 
-import math, string, vector, to, data, bit
+import math, string, vector, to, data, bit, is
 val ini = import "ini.atm"
 
 ```:prelude.c
@@ -84,7 +84,7 @@ func parse.float (s, def) {
 
 func parse.bool (s) {
     val v = string.lower(ini.trim(s))
-    (v ?? ("true")) || (v ?? ("yes")) || (v ?? ("1"))
+    is.deep(v, "true") || is.deep(v, "yes") || is.deep(v, "1")
 }
 
 ;; at 60 frames per second (`max_fps` of the settings)
@@ -102,7 +102,7 @@ func parse.duration (s) {
     val suf = ini.trim(data.copy(t@(k, #)))
     ifs {
         v == 0 => 0
-        suf ?? ("s") => v * 60
+        is.deep(suf, "s") => v * 60
         else => {
             ;; floorf((float(val * max_fps) / 1000.f) + 0.5f), at least 1
             val f = `:number.integer floorf(((float)((int)a_dbl($v) * 60) / 1000.f) + 0.5f)`
@@ -113,14 +113,14 @@ func parse.duration (s) {
 
 func parse.direction (s) {
     match s {
-        ("N")  => 3
-        ("NE") => 4
-        ("E")  => 5
-        ("SE") => 6
-        ("S")  => 7
-        ("SW") => 0
-        ("W")  => 1
-        ("NW") => 2
+        \{ is.deep(it, "N") }  => 3
+        \{ is.deep(it, "NE") } => 4
+        \{ is.deep(it, "E") }  => 5
+        \{ is.deep(it, "SE") } => 6
+        \{ is.deep(it, "S") }  => 7
+        \{ is.deep(it, "SW") } => 0
+        \{ is.deep(it, "W") }  => 1
+        \{ is.deep(it, "NW") } => 2
         else => {
             val d = parse.int(s)
             if (d < 0) || (d > 7) => 0 => d
