@@ -633,7 +633,7 @@ task Hero (st, pos) {
         base.timer_tick(h.cooldown)
         if (h.hp <= h.hp_max) && (h.hp > 0) {
             val regen = fl.f32(fl.f32((h.base.hp_regen || 0) / fl.f32(60.0)) / 60)
-            set h.hp = math.max(0.0, math.min(fl.f32(h.hp + regen), h.hp_max))
+            set h.hp = math.clamp(fl.f32(h.hp + regen), 0.0, h.hp_max)
         }
         effect.damage(h)
         if !h.stun {

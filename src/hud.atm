@@ -911,7 +911,7 @@ task hud.EnemyMenu () {
         loop {
             var again = false
             par :any {
-                loop _ in math.max(hud.emenu.timeout, 1) {
+                loop in math.max(hud.emenu.timeout, 1) {
                     await :hud.logic
                 }
             } with {

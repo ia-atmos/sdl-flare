@@ -19,7 +19,7 @@ loop path in io.lines(list) {
         print("file " ++ path)
         pin secs = ini.load(path)
         if secs == nil {
-            print("none")
+            print "none"
         } else {
             loop i,s in secs {
                 ;; the first section of a file starts with no header if

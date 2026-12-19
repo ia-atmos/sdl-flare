@@ -35,7 +35,7 @@ task map.TileAnim (i, frames) {
         }
         loop {
             loop _, f in frames {
-                loop _ in math.max(f@2, 1) {
+                loop in math.max(f@2, 1) {
                     await :tset.logic
                 }
                 fl.tset_clip(i, f@0, f@1)

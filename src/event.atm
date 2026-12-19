@@ -340,7 +340,7 @@ task event.Event (ev, ds) {
             }
             until !ev.keep
             ::wait::
-            loop _ in (ev.delay + ev.cooldown) {
+            loop in (ev.delay + ev.cooldown) {
                 await :event.logic
             }
         }
@@ -349,7 +349,7 @@ task event.Event (ev, ds) {
 
 ;; the delayed copy of an event: it runs after its delay, in logic frames
 task event.Delayed (ev) {
-    loop _ in (ev.delay - 1) {
+    loop in (ev.delay - 1) {
         await :event.due
     }
     val p = await :event.due

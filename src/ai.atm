@@ -385,7 +385,7 @@ func ai_stats_logic (e, hero_st, c) {
         } else {
             set regen = fl.f32(fl.f32((e.base.hp_regen || 0) / fl.f32(60.0)) / 60)
         }
-        set e.hp = math.max(0.0, math.min(fl.f32(e.hp + regen), e.hp_max))
+        set e.hp = math.clamp(fl.f32(e.hp + regen), 0.0, e.hp_max)
     }
     effect.damage(e)
     ;; StatBlock::removeSummons: the summons die with their summoner
@@ -691,7 +691,7 @@ task Enemy (st, me) {
     }
     ;; the corpse lasts its frames, then it is gone (not drawn, not focused)
     ::corpse::
-    loop _ in corpse {
+    loop in corpse {
         await :enemy.logic
     }
     ::gone::

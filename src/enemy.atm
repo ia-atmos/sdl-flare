@@ -87,7 +87,7 @@ func enemy.groups (m) {
                         set g.nmin = math.max(0, parse.int(l@0))
                         set g.nmax = math.max(math.max(0, parse.int(l@1)), g.nmin)
                     }
-                    \{ is.deep(it, "chance") } => { set g.chance = math.min(100.0, math.max(0.0, parse.float(l@0))) }
+                    \{ is.deep(it, "chance") } => { set g.chance = math.clamp(parse.float(l@0), 0.0, 100.0) }
                     \{ is.deep(it, "direction") } => { set g.dir = parse.direction(v) }
                     \{ is.deep(it, "wander_radius") } => {
                         set g.wander = math.max(0, parse.int(l@0))

@@ -590,7 +590,7 @@ task Hazard (hz) {
         }
         ;; the lifespan
         if !cut {
-            loop _ in (if l > 0 => l => (if d == 0 => 1 => 0)) {
+            loop in (if l > 0 => l => (if d == 0 => 1 => 0)) {
                 val p = await :hz.logic
                 val wall = hazard_move(hz)
                 val hit = danger(p)
