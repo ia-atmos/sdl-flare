@@ -57,3 +57,13 @@ the options, the choice, and why.
 11. **`visible` of the region title** was a phase kept in a field.
     Choice: the labels `::shown::` and `::faded::` of `hud.Title`; the
     draw reads `hud.title ?? ::shown::`.
+12. **SHOULD `set-is-in`** (`is.in(x, [...])` for a literal set). The
+    sets of the port are texts (`is.deep(k, "slot") || is.deep(k,
+    "slot_M1") || ...`), and `is.in` compares texts by identity. Choice:
+    keep the `||` chains of `is.deep`.
+13. **SHOULD `spawner-draws-random`, `draw-spawn-first`,
+    `exclusive-ifs`, `constant-inline`.** Each one would move a draw of
+    the random generator, or the order of the code of a frame, which the
+    trace checks against the original (`rng` lines). Choice: not applied.
+    Applied: `loop-no-var` (6 sites), `library-clamp-random`
+    (`math.clamp`, 3 sites), and `print-literal` (1 site).
