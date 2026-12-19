@@ -70,15 +70,15 @@ func map.tileset (path) {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             match k {
-                \{ is.deep(it, "img") } => {
+                :img => {
                     set img = fl.img(ini.locate(v) || v)
                 }
-                \{ is.deep(it, "tile") } => {
+                :tile => {
                     val l = parse.list(v)
                     fl.tset_tile(parse.int(l@0), img, parse.int(l@1), parse.int(l@2),
                         parse.int(l@3), parse.int(l@4), parse.int(l@5), parse.int(l@6))
                 }
-                \{ is.deep(it, "animation") } => {
+                :animation => {
                     ;; index, then x, y, duration for each frame
                     val l = parse.list(v)
                     val idx = parse.int(l@0)
@@ -111,16 +111,16 @@ func map.load (path) {
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
                 match k {
-                    \{ is.deep(it, "width") }    => { set m.w = parse.int(v) }
-                    \{ is.deep(it, "height") }   => { set m.h = parse.int(v) }
-                    \{ is.deep(it, "title") }    => { set m.title = v }
-                    \{ is.deep(it, "music") }    => { set m.music = v }
-                    \{ is.deep(it, "tileset") }  => { set m.tileset = v }
-                    \{ is.deep(it, "hero_pos") } => {
+                    :width    => { set m.w = parse.int(v) }
+                    :height   => { set m.h = parse.int(v) }
+                    :title    => { set m.title = v }
+                    :music    => { set m.music = v }
+                    :tileset  => { set m.tileset = v }
+                    :hero_pos => {
                         val l = parse.list(v)
                         set m.hero = [parse.int(l@0) + 0.5, parse.int(l@1) + 0.5]
                     }
-                    \{ is.deep(it, "background_color") } => {
+                    :background_color => {
                         val l = parse.list(v)
                         set m.bg = bit.or(bit.or(bit.or(bit.shl(bit.and(parse.int(l@0), 0xFF), 24), bit.shl(bit.and(parse.int(l@1), 0xFF), 16)),
                                    bit.shl(bit.and(parse.int(l@2), 0xFF), 8)), bit.and(parse.int(l@3), 0xFF))
@@ -137,13 +137,13 @@ func map.load (path) {
             loop _, kv in s.keys {
                 val k, v = kv@0, kv@1
                 ifs {
-                    is.deep(k, "type") => {
+                    (k == :type) => {
                         set l = fl.map_layer(v)
                     }
-                    is.deep(k, "data") => {
+                    (k == :data) => {
                         set y = 0
                     }
-                    is.deep(k, "") && (y != nil) && (y < m.h) => {
+                    (k == nil) && (y != nil) && (y < m.h) => {
                         fl.map_row(l, y, v)
                         set y += 1
                     }

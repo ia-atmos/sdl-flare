@@ -28,9 +28,9 @@ func enemy.init () {
         loop _, s in ini.load(path) || [] {
             loop _, kv in s.keys {
                 match kv@0 {
-                    \{ is.deep(it, "level") } => { set e.level = parse.int(kv@1) }
-                    \{ is.deep(it, "rarity") } => { set e.rarity = kv@1 }
-                    \{ is.deep(it, "categories") } => { set cats = kv@1 }
+                    :level => { set e.level = parse.int(kv@1) }
+                    :rarity => { set e.rarity = kv@1 }
+                    :categories => { set cats = kv@1 }
                 }
             }
         }
@@ -74,26 +74,26 @@ func enemy.groups (m) {
                 val k, v = kv@0, kv@1
                 val l = parse.list(v)
                 match k {
-                    \{ is.deep(it, "category") } => { set g.category = v }
-                    \{ is.deep(it, "level") } => {
+                    :category => { set g.category = v }
+                    :level => {
                         set g.lmin = math.max(0, parse.int(l@0))
                         set g.lmax = math.max(math.max(0, parse.int(l@1)), g.lmin)
                     }
-                    \{ is.deep(it, "location") } => {
+                    :location => {
                         set g.pos = [parse.int(l@0), parse.int(l@1)]
                         set g.area = [parse.int(l@2), parse.int(l@3)]
                     }
-                    \{ is.deep(it, "number") } => {
+                    :number => {
                         set g.nmin = math.max(0, parse.int(l@0))
                         set g.nmax = math.max(math.max(0, parse.int(l@1)), g.nmin)
                     }
-                    \{ is.deep(it, "chance") } => { set g.chance = math.clamp(parse.float(l@0), 0.0, 100.0) }
-                    \{ is.deep(it, "direction") } => { set g.dir = parse.direction(v) }
-                    \{ is.deep(it, "wander_radius") } => {
+                    :chance => { set g.chance = math.clamp(parse.float(l@0), 0.0, 100.0) }
+                    :direction => { set g.dir = parse.direction(v) }
+                    :wander_radius => {
                         set g.wander = math.max(0, parse.int(l@0))
                         set g.waypoints = []
                     }
-                    \{ is.deep(it, "waypoints") } => {
+                    :waypoints => {
                         set g.waypoints = []
                         var i = 0
                         loop {
@@ -184,71 +184,71 @@ func enemy.stats (path) {
             val k, v = kv@0, kv@1
             val l = parse.list(v)
             match k {
-                \{ is.deep(it, "name") } => { set st.name = v }
-                \{ is.deep(it, "level") } => { set st.level = parse.int(v) }
-                \{ is.deep(it, "xp") } => { set st.xp = parse.int(v) }
-                \{ is.deep(it, "stat") } => { set st.base@(parse.name(l@0)) = parse.float(l@1) }
-                \{ is.deep(it, "vulnerable") } => {
+                :name => { set st.name = v }
+                :level => { set st.level = parse.int(v) }
+                :xp => { set st.xp = parse.int(v) }
+                :stat => { set st.base@(parse.name(l@0)) = parse.float(l@1) }
+                :vulnerable => {
                     ;; deprecated: a resistance of 100 - the value
                     set st.base@(parse.name(l@0 ++ "_resist")) = fl.f32(fl.f32(parse.float(l@1) * -1) + 100)
                 }
-                \{ is.deep(it, "speed") } => { set st.speed = fl.f32(parse.float(v, 0) / 60) }
-                \{ is.deep(it, "turn_delay") } => { set st.turn_delay = parse.duration(v) }
-                \{ is.deep(it, "chance_pursue") } => { set st.chance_pursue = parse.float(v) }
-                \{ is.deep(it, "chance_flee") } => { set st.chance_flee = parse.float(v) }
-                \{ is.deep(it, "melee_range") } => { set st.melee_range = parse.float(v) }
-                \{ is.deep(it, "threat_range") } => {
+                :speed => { set st.speed = fl.f32(parse.float(v, 0) / 60) }
+                :turn_delay => { set st.turn_delay = parse.duration(v) }
+                :chance_pursue => { set st.chance_pursue = parse.float(v) }
+                :chance_flee => { set st.chance_flee = parse.float(v) }
+                :melee_range => { set st.melee_range = parse.float(v) }
+                :threat_range => {
                     set st.threat_range = parse.float(l@0)
                     set st.threat_range_far = if (l@1 != nil) && !is.deep(l@1, "") => parse.float(l@1) => (st.threat_range * 2)
                 }
-                \{ is.deep(it, "flee_range") } => { set st.flee_range = parse.float(v) }
-                \{ is.deep(it, "cooldown") } => {
+                :flee_range => { set st.flee_range = parse.float(v) }
+                :cooldown => {
                     set st.cooldown = parse.duration(v)
                     set st.set_by_file.cooldown = true
                 }
-                \{ is.deep(it, "cooldown_hit") } => {
+                :cooldown_hit => {
                     set st.cooldown_hit = parse.duration(v)
                     set st.set_by_file.cooldown_hit = true
                 }
-                \{ is.deep(it, "cooldown_los") } => {
+                :cooldown_los => {
                     set st.cooldown_los = parse.duration(v)
                     set st.set_by_file.cooldown_los = true
                 }
-                \{ is.deep(it, "combat_style") } => { set st.combat_style = v }
-                \{ is.deep(it, "facing") } => { set st.facing = parse.bool(v) }
-                \{ is.deep(it, "flying") } => { set st.movement = if parse.bool(v) => fl.MOVE.FLYING => fl.MOVE.NORMAL }
-                \{ is.deep(it, "intangible") } => { set st.movement = if parse.bool(v) => fl.MOVE.INTANGIBLE => fl.MOVE.NORMAL }
-                \{ is.deep(it, "waypoint_pause") } => {
+                :combat_style => { set st.combat_style = v }
+                :facing => { set st.facing = parse.bool(v) }
+                :flying => { set st.movement = if parse.bool(v) => fl.MOVE.FLYING => fl.MOVE.NORMAL }
+                :intangible => { set st.movement = if parse.bool(v) => fl.MOVE.INTANGIBLE => fl.MOVE.NORMAL }
+                :waypoint_pause => {
                     set st.waypoint_pause = parse.duration(v)
                     set st.set_by_file.waypoint_pause = true
                 }
-                \{ is.deep(it, "flee_duration") } => {
+                :flee_duration => {
                     set st.flee_duration = parse.duration(v)
                     set st.set_by_file.flee_duration = true
                 }
-                \{ is.deep(it, "flee_cooldown") } => {
+                :flee_cooldown => {
                     set st.flee_cooldown = parse.duration(v)
                     set st.set_by_file.flee_cooldown = true
                 }
-                \{ is.deep(it, "animations") } => { set st.animations = v }
-                \{ is.deep(it, "gfx") } => { set st.animations = v }
-                \{ is.deep(it, "humanoid") } => { set st.humanoid = parse.bool(v) }
-                \{ is.deep(it, "suppress_hp") } => { set st.suppress_hp = parse.bool(v) }
-                \{ is.deep(it, "lifeform") } => { set st.lifeform = parse.bool(v) }
-                \{ is.deep(it, "corpse_has_collision") } => { set st.corpse_has_collision = parse.bool(v) }
-                \{ is.deep(it, "power") } => {
+                :animations => { set st.animations = v }
+                :gfx => { set st.animations = v }
+                :humanoid => { set st.humanoid = parse.bool(v) }
+                :suppress_hp => { set st.suppress_hp = parse.bool(v) }
+                :lifeform => { set st.lifeform = parse.bool(v) }
+                :corpse_has_collision => { set st.corpse_has_collision = parse.bool(v) }
+                :power => {
                     val id = parse.int(l@1)
                     if id > 0 {
                         set st.powers@+ = [type = l@0, id = id, chance = parse.float(l@2)]
                     }
                 }
-                \{ is.deep(it, "loot") } => { set st.loot@+ = parse.list(v) }
-                \{ is.deep(it, "loot_count") } => { set st.loot_count = [parse.int(l@0), parse.int(l@1)] }
-                \{ is.deep(it, "sfx_attack") } => { set st.sfx_attack@+ = [l@0, l@1] }
-                \{ is.deep(it, "sfx_hit") } => { set st.sfx_hit@+ = v }
-                \{ is.deep(it, "sfx_die") } => { set st.sfx_die@+ = v }
-                \{ is.deep(it, "sfx_critdie") } => { set st.sfx_critdie@+ = v }
-                \{ is.deep(it, "sfx_block") } => { set st.sfx_block@+ = v }
+                :loot => { set st.loot@+ = parse.list(v) }
+                :loot_count => { set st.loot_count = [parse.int(l@0), parse.int(l@1)] }
+                :sfx_attack => { set st.sfx_attack@+ = [l@0, l@1] }
+                :sfx_hit => { set st.sfx_hit@+ = v }
+                :sfx_die => { set st.sfx_die@+ = v }
+                :sfx_critdie => { set st.sfx_critdie@+ = v }
+                :sfx_block => { set st.sfx_block@+ = v }
             }
         }
     }

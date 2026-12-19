@@ -32,7 +32,7 @@
 ;;    started: the section has `cont=true`, as a continuation of the
 ;;    section before it.
 
-import vector, io, is, data
+import vector, io, is, data, to
 pin ini = [
     dir  = nil,         ;; the directory with the folder `mods`
     mods = [],          ;; the names of the active mods, in order
@@ -202,13 +202,31 @@ func ini_read (st, path) {
                     }
                     val e = vector.find(t, "=")
                     set st.cur.keys@+ = if e {
-                        [ini.trim(t@(0, e)), ini.trim(t@(e + 1, #))]
+                        [ini.key(ini.trim(t@(0, e))), ini.trim(t@(e + 1, #))]
                     } else {
-                        ["", t]
+                        [nil, t]
                     }
                 }
             }
         }
+    }
+}
+
+;; the key of a line, as a tag: a key is a name (letters, digits and
+;; `_`), converted once here; another text, which no code tests (a
+;; comment line in a data file, for example), stays the text; an empty
+;; key is nil
+func ini.key (s) {
+    var name = (#s > 0) && !((s@0 >= '0') && (s@0 <= '9'))
+    loop _, c in s {
+        until !name
+        set name = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) ||
+                   ((c >= '0') && (c <= '9')) || (c == '_')
+    }
+    ifs {
+        #s == 0 => nil
+        name => to.tag(s, :name)
+        else => s
     }
 }
 

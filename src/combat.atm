@@ -42,7 +42,7 @@ func combat.init () {
     loop _, s in ini.load("engine/elements.txt") || [] {
         if is.deep(s.name, "element") {
             loop _, kv in s.keys {
-                if is.deep(kv@0, "id") {
+                if kv@0 == :id {
                     val id = kv@1
                     set DAMAGE@+ = [id = id, min = parse.name("dmg_" ++ id ++ "_min"),
                                     max = parse.name("dmg_" ++ id ++ "_max"),
@@ -429,7 +429,7 @@ func take_hit (t, hz, src) {
         emit @(t.task) :enemy.encounter       ;; a hit: encountered
     }
     loop _, c in pw.chain {
-        if is.deep(c.type, "post_power") {
+        if c.type == :post_power {
             if base.percent_f(c.chance) {
                 power_activate(c.id, src, hz.x, hz.y, t.x, t.y)
             }
@@ -513,7 +513,7 @@ func hazard_move (hz) {
         set hz.y = fl.f32(hz.y + hz.sy)
         if !fl.col_valid(hz.x, hz.y, fl.MOVE.FLYING, fl.COLLIDE.HAZARD) {
             loop _, c in hz.power.chain {
-                if is.deep(c.type, "wall_power") && base.percent_f(c.chance) {
+                if (c.type == :wall_power) && base.percent_f(c.chance) {
                     val n = #combat.new
                     power_activate(c.id, base.ref_get(hz.src), hz.x, hz.y, hz.x, hz.y)
                     if power.get(c.id).directional && (#combat.new > n) {

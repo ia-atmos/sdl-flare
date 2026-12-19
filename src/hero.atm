@@ -52,15 +52,15 @@ func hero.load_sfx (avatar) {
         loop _, kv in s.keys {
             val l = parse.list(kv@1)
             match kv@0 {
-                \{ is.deep(it, "sfx_attack") } => {
+                :sfx_attack => {
                     val key = parse.key(l@0)
                     set hero.sfx.attack@key = hero.sfx.attack@key || []
                     set hero.sfx.attack@key@+ = l@1
                 }
-                \{ is.deep(it, "sfx_hit") } => { set hero.sfx.hit@+ = kv@1 }
-                \{ is.deep(it, "sfx_die") } => { set hero.sfx.die@+ = kv@1 }
-                \{ is.deep(it, "sfx_critdie") } => { set hero.sfx.critdie@+ = kv@1 }
-                \{ is.deep(it, "sfx_block") } => { set hero.sfx.block@+ = kv@1 }
+                :sfx_hit => { set hero.sfx.hit@+ = kv@1 }
+                :sfx_die => { set hero.sfx.die@+ = kv@1 }
+                :sfx_critdie => { set hero.sfx.critdie@+ = kv@1 }
+                :sfx_block => { set hero.sfx.block@+ = kv@1 }
             }
         }
     }
@@ -74,24 +74,24 @@ func hero.stats (class) {
     loop _, s in ini.load("engine/classes.txt") || [] {
         val keys = []
         loop _, kv in s.keys {
-            set keys@(parse.name(kv@0)) = kv@1
+            set keys@(kv@0) = kv@1
         }
         if is.deep(keys.name, class) {
             loop _, kv in s.keys {
-                if is.deep(kv@0, "primary") {
+                if kv@0 == :primary {
                     val l = parse.list(kv@1)
                     set primary@(parse.name(l@0)) = primary@(parse.name(l@0)) + parse.int(l@1)
                 }
-                if is.deep(kv@0, "currency") {
+                if kv@0 == :currency {
                     set hero.currency = parse.int(kv@1)
                 }
-                if is.deep(kv@0, "equipment") {
+                if kv@0 == :equipment {
                     set hero.equipment = []
                     loop _, x in parse.list(kv@1) {
                         set hero.equipment@+ = parse.int(x)
                     }
                 }
-                if is.deep(kv@0, "actionbar") {
+                if kv@0 == :actionbar {
                     set hero.actionbar = []
                     loop _, x in parse.list(kv@1) {
                         set hero.actionbar@+ = parse.int(x)
@@ -107,18 +107,18 @@ func hero.stats (class) {
             val k, v = kv@0, kv@1
             val l = parse.list(v)
             match k {
-                \{ is.deep(it, "stat") } => {
+                :stat => {
                     set stats@(parse.name(l@0)) = parse.float(l@1)
                 }
-                \{ is.deep(it, "stat_per_primary") } => {
+                :stat_per_primary => {
                     val p = math.max((primary@(parse.name(l@0)) || 1) - 1, 0)
                     set stats@(parse.name(l@1)) = (stats@(parse.name(l@1)) || 0) + (p * parse.float(l@2))
                 }
-                \{ is.deep(it, "speed") } => {
+                :speed => {
                     ;; per logic frame, as a float
                     set st.speed = fl.f32(parse.float(v) / 60)
                 }
-                \{ is.deep(it, "sfx_step") } => {
+                :sfx_step => {
                     set st.sfx_step = v
                 }
             }
@@ -128,7 +128,7 @@ func hero.stats (class) {
     set hero.slots = []
     loop _, sec in ini.load("menus/inventory.txt") || [] {
         loop _, kv in sec.keys {
-            if is.deep(kv@0, "equipment_slot") {
+            if kv@0 == :equipment_slot {
                 set hero.slots@+ = parse.list(kv@1)@2
             }
         }
@@ -151,7 +151,7 @@ func hero.load_layers () {
     }
     loop _, sec in ini.load("engine/hero_layers.txt") || [] {
         loop _, kv in sec.keys {
-            if is.deep(kv@0, "layer") {
+            if kv@0 == :layer {
                 val l = parse.list(kv@1)
                 val d = parse.direction(l@0)
                 var i = 1
@@ -281,10 +281,10 @@ func hero.load_steps (id) {
     loop _, s in ini.load("items/step_sounds.txt") || [] {
         loop _, kv in s.keys {
             ifs {
-                is.deep(kv@0, "id") => {
+                (kv@0 == :id) => {
                     set cur = kv@1
                 }
-                is.deep(kv@0, "step") && is.deep(cur, id) => {
+                (kv@0 == :step) && is.deep(cur, id) => {
                     set hero.steps@+ = fl.snd(ini.locate(kv@1) || "")
                 }
             }
@@ -670,7 +670,7 @@ func hero.load_xp () {
     val t = []
     loop _, s in ini.load("engine/xp_table.txt") || [] {
         loop _, kv in s.keys {
-            if is.deep(kv@0, "level") {
+            if kv@0 == :level {
                 val l = parse.list(kv@1)
                 set t@(parse.int(l@0) - 1) = parse.int(l@1)
             }

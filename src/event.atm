@@ -42,38 +42,38 @@ pin campaign = [
 func event.components (ev, k, v) {
     val l = parse.list(v)
     match k {
-        \{ is.deep(it, "mapmod") } => {
+        :mapmod => {
             var i = 0
             loop {
                 while (l@i != nil) && !is.deep(l@i, "")
-                set ev.comps@+ = [type = "mapmod", s = l@i, x = parse.int(l@(i+1)),
+                set ev.comps@+ = [type = :mapmod, s = l@i, x = parse.int(l@(i+1)),
                                   y = parse.int(l@(i+2)), tile = parse.int(l@(i+3))]
                 set i += 4
             }
         }
-        \{ is.deep(it, "spawn") } => {
+        :spawn => {
             var i = 0
             loop {
                 while (l@i != nil) && !is.deep(l@i, "")
-                set ev.comps@+ = [type = "spawn", s = l@i, x = parse.int(l@(i+1)), y = parse.int(l@(i+2))]
+                set ev.comps@+ = [type = :spawn, s = l@i, x = parse.int(l@(i+1)), y = parse.int(l@(i+2))]
                 set i += 3
             }
         }
-        \{ is.deep(it, "set_status") } => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        \{ is.deep(it, "unset_status") } => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        \{ is.deep(it, "requires_status") } => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        \{ is.deep(it, "requires_not_status") } => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        \{ is.deep(it, "requires_item") } => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        \{ is.deep(it, "remove_item") } => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
-        \{ is.deep(it, "loot") } => {
+        :set_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :unset_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :requires_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :requires_not_status => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :requires_item => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :remove_item => { loop _, s in l { until is.deep(s, "") ; set ev.comps@+ = [type = k, s = s] } }
+        :loot => {
             ;; parsed in place, into the components
             val n = #ev.comps
             loot.parse(l, ev.comps)
             loop i in (n, #ev.comps) {
-                set ev.comps@i.type = "loot"
+                set ev.comps@i.type = :loot
             }
         }
-        \{ is.deep(it, "loot_count") } => {
+        :loot_count => {
             var lo, hi = parse.int(l@0), parse.int(l@1)
             if (lo != 0) || (hi != 0) {
                 set lo = math.max(lo, 1)
@@ -81,22 +81,22 @@ func event.components (ev, k, v) {
             }
             set ev.comps@+ = [type = k, min = lo, max = hi]
         }
-        \{ is.deep(it, "intermap") } => {
+        :intermap => {
             set ev.comps@+ = [type = k, s = l@0,
                 x = if (l@1 != nil) && !is.deep(l@1, "") => parse.int(l@1) => -1,
                 y = if (l@1 != nil) && !is.deep(l@1, "") => parse.int(l@2) => -1]
         }
-        \{ is.deep(it, "intramap") } => { set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1)] }
-        \{ is.deep(it, "soundfx") } => { set ev.comps@+ = [type = k, s = l@0] }
-        \{ is.deep(it, "msg") } => { set ev.comps@+ = [type = k, s = v] }
-        \{ is.deep(it, "power") } => { set ev.comps@+ = [type = k, id = parse.int(v)] }
-        \{ is.deep(it, "power_damage") } => { set ev.comps@+ = [type = k, min = parse.float(l@0), max = parse.float(l@1)] }
-        \{ is.deep(it, "power_path") } => {
+        :intramap => { set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1)] }
+        :soundfx => { set ev.comps@+ = [type = k, s = l@0] }
+        :msg => { set ev.comps@+ = [type = k, s = v] }
+        :power => { set ev.comps@+ = [type = k, id = parse.int(v)] }
+        :power_damage => { set ev.comps@+ = [type = k, min = parse.float(l@0), max = parse.float(l@1)] }
+        :power_path => {
             set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1),
                 hero = is.deep(l@2, "hero"), tx = parse.int(l@2), ty = parse.int(l@3)]
         }
-        \{ is.deep(it, "shakycam") } => { set ev.comps@+ = [type = k, d = parse.duration(v)] }
-        \{ is.deep(it, "repeat") } => { set ev.comps@+ = [type = k, b = parse.bool(v)] }
+        :shakycam => { set ev.comps@+ = [type = k, d = parse.duration(v)] }
+        :repeat => { set ev.comps@+ = [type = k, b = parse.bool(v)] }
         else => { set ev.comps@+ = [type = k, s = v] }
     }
 }
@@ -113,33 +113,33 @@ func event.load (m) {
                 val k, v = kv@0, kv@1
                 val l = parse.list(v)
                 match k {
-                    \{ is.deep(it, "type") } => { set ev.type = v }
-                    \{ is.deep(it, "activate") } => {
+                    :type => { set ev.type = v }
+                    :activate => {
                         set ev.activate = ACTIVATE@(parse.name(v)) || 0
                         if is.deep(v, "on_load") || is.deep(v, "on_clear") {
                             set ev.keep = false
                         }
                     }
-                    \{ is.deep(it, "location") } => {
+                    :location => {
                         set ev.loc = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
                         if (ev.center@0 == -1) && (ev.center@1 == -1) {
                             set ev.center = [ev.loc@0 + (ev.loc@2 / 2), ev.loc@1 + (ev.loc@3 / 2)]
                         }
                     }
-                    \{ is.deep(it, "hotspot") } => {
+                    :hotspot => {
                         set ev.hotspot = if is.deep(v, "location") => data.copy(ev.loc) =>
                             [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
                         set ev.center = [ev.hotspot@0 + (ev.hotspot@2 / 2), ev.hotspot@1 + (ev.hotspot@3 / 2)]
                     }
-                    \{ is.deep(it, "cooldown") } => { set ev.cooldown = parse.duration(v) }
-                    \{ is.deep(it, "delay") } => { set ev.delay = parse.duration(v) }
-                    \{ is.deep(it, "reachable_from") } => { set ev.reachable = parse.list(v) }
+                    :cooldown => { set ev.cooldown = parse.duration(v) }
+                    :delay => { set ev.delay = parse.duration(v) }
+                    :reachable_from => { set ev.reachable = parse.list(v) }
                     else => { event.components(ev, k, v) }
                 }
             }
             ;; repeat=, set by executeEvent in the original, is data of the event
             loop _, c in ev.comps {
-                if is.deep(c.type, "repeat") {
+                if c.type == :repeat {
                     set ev.keep = c.b
                 }
             }
@@ -150,14 +150,14 @@ func event.load (m) {
     ;; the 5 resistances of RESIST_DAMAGE_OVER_TIME to RESIST_STAT_DEBUFF
     loop _, ev in evs {
         loop _, c in ev.comps {
-            if is.deep(c.type, "power") {
+            if c.type == :power {
                 var sx, sy = ev.loc@0 + 0.5, ev.loc@1 + 0.5
                 var dmin, dmax = 0, 0
                 loop _, p in ev.comps {
-                    if is.deep(p.type, "power_path") {
+                    if p.type == :power_path {
                         set sx, sy = p.x + 0.5, p.y + 0.5
                     }
-                    if is.deep(p.type, "power_damage") {
+                    if p.type == :power_damage {
                         set dmin, dmax = p.min, p.max
                     }
                 }
@@ -183,7 +183,7 @@ func event.active (ev, h) {
     loop _, c in ev.comps {
         ;; CampaignManager::checkItem: carried or equipped; the port has no
         ;; inventory yet, only the currency of the hero
-        if is.deep(c.type, "requires_item") {
+        if c.type == :requires_item {
             val l = parse.split(c.s, ":")
             val id = parse.int(l@0)
             val q = if l@1 => parse.int(l@1) => 1
@@ -192,10 +192,10 @@ func event.active (ev, h) {
                 set ok = false
             }
         }
-        if is.deep(c.type, "requires_status") && !campaign.status@(parse.key(c.s)) {
+        if (c.type == :requires_status) && !campaign.status@(parse.key(c.s)) {
             set ok = false
         }
-        if is.deep(c.type, "requires_not_status") && campaign.status@(parse.key(c.s)) {
+        if (c.type == :requires_not_status) && campaign.status@(parse.key(c.s)) {
             set ok = false
         }
     }
@@ -210,35 +210,35 @@ func event.run (ev, w, h) {
         match c.type {
             ;; the loot of the event drops in the next loot step, at its
             ;; hotspot (copies: the event keeps its own list)
-            \{ is.deep(it, "loot") } => {
+            :loot => {
                 if map_loot == nil {
                     set map_loot = vector.insert(loot.map, [entries = [], count = [0, 0],
                         x = ev.hotspot@0, y = ev.hotspot@1])
                     loop _, k in ev.comps {
-                        if is.deep(k.type, "loot_count") {
+                        if k.type == :loot_count {
                             set map_loot.count = [k.min, k.max]
                         }
                     }
                 }
                 set map_loot.entries@+ = data.copy(c)
             }
-            \{ is.deep(it, "msg") } => { set h.log_msg@+ = [c.s, true] }      ;; to the log, unique
-            \{ is.deep(it, "set_status") } => { set campaign.status@(parse.key(c.s)) = true }
-            \{ is.deep(it, "unset_status") } => { set campaign.status@(parse.key(c.s)) = nil }
-            \{ is.deep(it, "intermap") } => {
+            :msg => { set h.log_msg@+ = [c.s, true] }      ;; to the log, unique
+            :set_status => { set campaign.status@(parse.key(c.s)) = true }
+            :unset_status => { set campaign.status@(parse.key(c.s)) = nil }
+            :intermap => {
                 set w.teleport = [map = c.s,
                     pos = if (c.x == -1) && (c.y == -1) => nil => [c.x + 0.5, c.y + 0.5]]
             }
-            \{ is.deep(it, "intramap") } => {
+            :intramap => {
                 set w.teleport = [map = nil, pos = [c.x + 0.5, c.y + 0.5]]
             }
-            \{ is.deep(it, "mapmod") } => {
+            :mapmod => {
                 fl.map_mod(c.s, c.x, c.y, c.tile)
             }
-            \{ is.deep(it, "shakycam") } => {
+            :shakycam => {
                 fl.cam_shake(c.d)
             }
-            \{ is.deep(it, "spawn") } => {
+            :spawn => {
                 ;; EntityManager::spawn: a Map_Enemy, and a random direction
                 fl.rand()
                 val dir = fl.rand() % 8
@@ -248,10 +248,10 @@ func event.run (ev, w, h) {
                     set w.spawns@+ = [type = c.s, x = x, y = y, dir = dir]
                 }
             }
-            \{ is.deep(it, "power") } => {
+            :power => {
                 var tx, ty = ev.loc@0 + 0.5, ev.loc@1 + 0.5
                 loop _, p in ev.comps {
-                    if is.deep(p.type, "power_path") {
+                    if p.type == :power_path {
                         if p.hero {
                             set tx, ty = h.x, h.y
                         } else {

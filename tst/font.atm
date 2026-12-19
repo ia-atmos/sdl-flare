@@ -14,12 +14,12 @@ loop _, id in ids {
     val st = font.style(id)
     print(id, st.blend, to.string(st.shadow), st.height, font.width(id, "Frontier Outpost"))
 }
-print(to.stringf("%06x %06x %06x", font.color("menu_normal"), font.color("menu_bonus"), font.color("none")))
+print(to.stringf("%06x %06x %06x", font.color(:menu_normal), font.color(:menu_bonus), font.color(:none)))
 
 loop on :draw {
     var y = 20
     loop _, id in ids {
-        font.text(id, id, 853, y, font.CENTER, font.color("menu_normal"))
+        font.text(id, id, 853, y, font.CENTER, font.color(:menu_normal))
         set y += font.height(id)
     }
     font.text("font_regular", "left", 100, 700, font.LEFT, 0xFF0000)

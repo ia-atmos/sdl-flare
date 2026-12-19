@@ -7,7 +7,7 @@
 ;;
 ;;      atmos tools/ini-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-import io, is
+import io, is, to
 val ini = import "../src/ini.atm"
 val parse = import "../src/parse.atm"
 
@@ -29,7 +29,7 @@ loop path in io.lines(list) {
                     print("[" ++ s.name ++ "]")
                 }
                 loop _,kv in s.keys {
-                    print(if is.deep(kv@0, "") => "=" => (kv@0 ++ "=" ++ kv@1))
+                    print(if (kv@0 == nil) => "=" => to.stringf("%s=%s", kv@0, kv@1))
                 }
             }
         }

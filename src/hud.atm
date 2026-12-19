@@ -74,12 +74,12 @@ func hud.menu (path) {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             match k {
-                \{ is.deep(it, "pos") } => {
+                :pos => {
                     val l = parse.list(v)
                     set m.x, m.y = parse.int(l@0), parse.int(l@1)
                     set m.w, m.h = parse.int(l@2), parse.int(l@3)
                 }
-                \{ is.deep(it, "align") } => { set m.align = v }
+                :align => { set m.align = v }
                 else => { set m.keys@+ = kv }
             }
         }
@@ -103,7 +103,7 @@ func hud.init () {
     set hud.icon = 64
     loop _, s in ini.load("engine/resolutions.txt") || [] {
         loop _, kv in s.keys {
-            if is.deep(kv@0, "icon_size") {
+            if kv@0 == :icon_size {
                 set hud.icon = parse.int(kv@1)
             }
         }
@@ -114,14 +114,14 @@ func hud.init () {
     val slots = []
     loop _, kv in m.keys {
         val k = kv@0
-        if is.deep(k, "slot") || is.deep(k, "slot_M1") || is.deep(k, "slot_M2") {
+        if (k == :slot) || (k == :slot_M1) || (k == :slot_M2) {
             val l = parse.list(kv@1)
             val i = match k {
-                \{ is.deep(it, "slot") } => parse.int(l@0) - 1
-                \{ is.deep(it, "slot_M1") } => 10
+                :slot => parse.int(l@0) - 1
+                :slot_M1 => 10
                 else => 11
             }
-            val o = if is.deep(k, "slot") => 1 => 0
+            val o = if (k == :slot) => 1 => 0
             set slots@i = [m.x + parse.int(l@o), m.y + parse.int(l@(o + 1))]
         }
     }
@@ -135,13 +135,13 @@ func hud.init () {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
         match k {
-            \{ is.deep(it, "bar_pos") } => { set e.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
-            \{ is.deep(it, "bar_fill_size") } => { set e.fill = [parse.int(l@0), parse.int(l@1)] }
-            \{ is.deep(it, "bar_fill_offset") } => { set e.off = [parse.int(l@0), parse.int(l@1)] }
-            \{ is.deep(it, "text_pos") } => { set e.text = hud.label_info(l) }
-            \{ is.deep(it, "bar_gfx") } => { set e.gfx = v }
-            \{ is.deep(it, "background") } => { set e.bg = v }
-            \{ is.deep(it, "timeout") } => { set e.timeout = parse.duration(v) }
+            :bar_pos => { set e.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
+            :bar_fill_size => { set e.fill = [parse.int(l@0), parse.int(l@1)] }
+            :bar_fill_offset => { set e.off = [parse.int(l@0), parse.int(l@1)] }
+            :text_pos => { set e.text = hud.label_info(l) }
+            :bar_gfx => { set e.gfx = v }
+            :background => { set e.bg = v }
+            :timeout => { set e.timeout = parse.duration(v) }
         }
     }
     set e.fill = e.fill || [e.pos@2, e.pos@3]
@@ -154,10 +154,10 @@ func hud.init () {
     loop _, kv in rm.keys {
         val k, v = kv@0, kv@1
         match k {
-            \{ is.deep(it, "label") } => { set r.label = hud.label_info(parse.list(v)) }
-            \{ is.deep(it, "hold_duration") } => { set r.hold = parse.duration(v) }
-            \{ is.deep(it, "fade_in_duration") } => { set r.fin = parse.duration(v) }
-            \{ is.deep(it, "fade_out_duration") } => { set r.fout = parse.duration(v) }
+            :label => { set r.label = hud.label_info(parse.list(v)) }
+            :hold_duration => { set r.hold = parse.duration(v) }
+            :fade_in_duration => { set r.fin = parse.duration(v) }
+            :fade_out_duration => { set r.fout = parse.duration(v) }
         }
     }
     set hud.region = r
@@ -171,18 +171,18 @@ func hud.init () {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
         match k {
-            \{ is.deep(it, "background") } => { set mi.bg = v }
-            \{ is.deep(it, "map_pos") } => { set mi.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
-            \{ is.deep(it, "text_pos") } => { set mi.label = hud.label_info(l) }
-            \{ is.deep(it, "default_zoom_level") } => { set mi.zoom = parse.int(v) }
-            \{ is.deep(it, "button_config") } => { set mi.button = [mi.x + parse.int(l@0), mi.y + parse.int(l@1)] }
-            \{ is.deep(it, "color_wall") } => { set mi.wall = hud.rgb(l) }
-            \{ is.deep(it, "color_obst") } => { set mi.obst = hud.rgb(l) }
-            \{ is.deep(it, "color_hero") } => { set mi.hero = hud.rgb(l) }
-            \{ is.deep(it, "color_enemy") } => { set mi.enemy = hud.rgb(l) }
-            \{ is.deep(it, "color_ally") } => { set mi.ally = hud.rgb(l) }
-            \{ is.deep(it, "color_npc") } => { set mi.npc = hud.rgb(l) }
-            \{ is.deep(it, "color_teleport") } => { set mi.teleport = hud.rgb(l) }
+            :background => { set mi.bg = v }
+            :map_pos => { set mi.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
+            :text_pos => { set mi.label = hud.label_info(l) }
+            :default_zoom_level => { set mi.zoom = parse.int(v) }
+            :button_config => { set mi.button = [mi.x + parse.int(l@0), mi.y + parse.int(l@1)] }
+            :color_wall => { set mi.wall = hud.rgb(l) }
+            :color_obst => { set mi.obst = hud.rgb(l) }
+            :color_hero => { set mi.hero = hud.rgb(l) }
+            :color_enemy => { set mi.enemy = hud.rgb(l) }
+            :color_ally => { set mi.ally = hud.rgb(l) }
+            :color_npc => { set mi.npc = hud.rgb(l) }
+            :color_teleport => { set mi.teleport = hud.rgb(l) }
         }
     }
     ;; visible_radius
@@ -202,10 +202,10 @@ func hud.init () {
         val k, v = kv@0, kv@1
         val l = parse.list(v)
         match k {
-            \{ is.deep(it, "background") } => { set go.bg = v }
-            \{ is.deep(it, "label_title") } => { set go.label = hud.label_info(l) }
-            \{ is.deep(it, "button_continue") } => { set go.cont.x, go.cont.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
-            \{ is.deep(it, "button_exit") } => { set go.exit.x, go.exit.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+            :background => { set go.bg = v }
+            :label_title => { set go.label = hud.label_info(l) }
+            :button_continue => { set go.cont.x, go.cont.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+            :button_exit => { set go.exit.x, go.exit.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
         }
     }
     set hud.go = go
@@ -216,10 +216,10 @@ func hud.init () {
     loop _, sec in ini.load("engine/tooltips.txt") || [] {
         loop _, kv in sec.keys {
             match kv@0 {
-                \{ is.deep(it, "tooltip_offset") } => { set hud.tips.offset = parse.int(kv@1) }
-                \{ is.deep(it, "tooltip_width") } => { set hud.tips.width = parse.int(kv@1) }
-                \{ is.deep(it, "tooltip_margin") } => { set hud.tips.margin = parse.int(kv@1) }
-                \{ is.deep(it, "tooltip_background_border") } => { set hud.tips.border = parse.int(kv@1) }
+                :tooltip_offset => { set hud.tips.offset = parse.int(kv@1) }
+                :tooltip_width => { set hud.tips.width = parse.int(kv@1) }
+                :tooltip_margin => { set hud.tips.margin = parse.int(kv@1) }
+                :tooltip_background_border => { set hud.tips.border = parse.int(kv@1) }
             }
         }
     }
@@ -292,7 +292,7 @@ func hud.draw_log () {
         until !((m@1 > 0) && (y > a.y))
         val _, mh = fl.wrap_size(f.img, m@0, a.w - (a.ps * 2))
         set y = y - (mh + a.ps)
-        fl.label_wrap(f.img, m@0, x, y, font.color("menu_normal"), f.shadow@0, f.shadow@1, f.blend, a.w - (a.ps * 2))
+        fl.label_wrap(f.img, m@0, x, y, font.color(:menu_normal), f.shadow@0, f.shadow@1, f.blend, a.w - (a.ps * 2))
     }
 }
 
@@ -326,20 +326,20 @@ func hud.statbar (name) {
     loop _, kv in m.keys {
         val k, v = kv@0, kv@1
         match k {
-            \{ is.deep(it, "bar_pos") } => {
+            :bar_pos => {
                 val l = parse.list(v)
                 set b.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
             }
-            \{ is.deep(it, "bar_fill_size") } => {
+            :bar_fill_size => {
                 val l = parse.list(v)
                 set b.fill = [parse.int(l@0), parse.int(l@1)]
             }
-            \{ is.deep(it, "bar_fill_offset") } => {
+            :bar_fill_offset => {
                 val l = parse.list(v)
                 set b.off = [parse.int(l@0), parse.int(l@1)]
             }
-            \{ is.deep(it, "bar_gfx") } => { set b.gfx = v }
-            \{ is.deep(it, "bar_gfx_background") } => { set b.bg = v }
+            :bar_gfx => { set b.gfx = v }
+            :bar_gfx_background => { set b.bg = v }
         }
     }
     set b.fill = b.fill || [b.pos@2, b.pos@3]
@@ -535,7 +535,7 @@ func hud.draw_region () {
     val r = hud.region
     if hud.title ?? ::shown:: {
         val l = r.label
-        font.label(l.style, r.title, r.x + l.x, r.y + l.y, l.justify, l.valign, font.color("menu_normal"), r.alpha)
+        font.label(l.style, r.title, r.x + l.x, r.y + l.y, l.justify, l.valign, font.color(:menu_normal), r.alpha)
     }
 }
 
@@ -607,7 +607,7 @@ func hud.draw_button (b, row) {
     val bi = hud.image("images/menus/buttons/button_default.png")
     fl.part(bi, 0, row * b.h, b.w, b.h, b.x, b.y)
     font.label("font_regular", b.text, b.x + (b.w // 2), b.y + (b.h // 2), font.CENTER, font.CENTER,
-               font.color("widget_normal"))
+               font.color(:widget_normal))
 }
 
 ;; MenuGameOver::render: its background, its title, its buttons
@@ -618,7 +618,7 @@ func hud.draw_game_over (h) {
             fl.part(hud.image(go.bg), 0, 0, go.w, go.h, go.x, go.y)
         }
         val l = go.label
-        font.label(l.style, "Game Over", go.x + l.x, go.y + l.y, l.justify, l.valign, font.color("menu_normal"))
+        font.label(l.style, "Game Over", go.x + l.x, go.y + l.y, l.justify, l.valign, font.color(:menu_normal))
         emit @(go.cont_t) :hud.button
         emit @(go.exit_t) :hud.button
     }
@@ -710,7 +710,7 @@ func hud.draw_loot_tips (h) {
                 }
                 set b.y = dy - t.offset
                 fl.tooltip(hud.image("images/menus/tooltips.png"), st.img, text,
-                           item.color(it, font.color("widget_normal")), b.x, b.y,
+                           item.color(it, font.color(:widget_normal)), b.x, b.y,
                            t.width - (t.margin * 2), t.margin, t.border, st.shadow@0, st.shadow@1, st.blend)
                 set shown@+ = b
             }
@@ -736,7 +736,7 @@ func hud.draw_mini (h) {
         fl.part(hud.image(m.bg), 0, 0, m.w, m.h, m.x, m.y)
     }
     val l = m.label
-    font.label(l.style, hud.map_title, m.x + l.x, m.y + l.y, l.justify, l.valign, font.color("menu_normal"))
+    font.label(l.style, hud.map_title, m.x + l.x, m.y + l.y, l.justify, l.valign, font.color(:menu_normal))
     ;; renderMapSurface: the hero at a whole tile
     val z = m.zoom
     val hx, hy = math.floor(h.x), math.floor(h.y)
@@ -786,7 +786,7 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
         val tele = (ev.activate == event.ACTIVATE.on_trigger) || (ev.activate == event.ACTIVATE.on_interact)
         var inter = false
         loop _, c in ev.comps {
-            if is.deep(c.type, "intermap") {
+            if c.type == :intermap {
                 set inter = true
             }
         }
@@ -862,7 +862,7 @@ func hud.draw_enemy () {
     if m.gfx && (len > 0) {
         fl.part(hud.image(m.gfx), 0, 0, len, m.fill@1, fx, fy)
     }
-    val color = font.color("menu_normal")
+    val color = font.color(:menu_normal)
     val t = m.text
     val name = en.name ++ " level " ++ to.string(en.level)
     if t {
@@ -876,7 +876,7 @@ func hud.draw_enemy () {
         else => "Destroyed"
     }
     ;; label_stats keeps the color of a WidgetLabel: widget_normal
-    val wc = font.color("widget_normal")
+    val wc = font.color(:widget_normal)
     if m.gfx {
         font.label("font_regular", life, fx + (m.fill@0 // 2), fy + (m.fill@1 // 2), font.CENTER, font.CENTER, wc)
     } else {

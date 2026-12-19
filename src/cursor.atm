@@ -25,7 +25,7 @@ func cursor.init () {
             val i = fl.img(ini.locate(path) || path)
             val ox = if l@1 => parse.int(l@1) => 0
             val oy = if l@2 => parse.int(l@2) => 0
-            set cursor.img@(parse.name(kv@0)) = [i, ox, oy]
+            set cursor.img@(kv@0) = [i, ox, oy]
         }
     }
 }

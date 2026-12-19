@@ -34,11 +34,11 @@ func ctext.init () {
         loop _, kv in s.keys {
             val v = kv@1
             match kv@0 {
-                \{ is.deep(it, "duration") } => { set ctext.dur = parse.duration(v) }
-                \{ is.deep(it, "speed") } => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
-                \{ is.deep(it, "offset") } => { set ctext.offset = parse.int(v) }
-                \{ is.deep(it, "fade_duration") } => { set ctext.fade = parse.duration(v) }
-                \{ is.deep(it, "font") } => { set ctext.font = v }
+                :duration => { set ctext.dur = parse.duration(v) }
+                :speed => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
+                :offset => { set ctext.offset = parse.int(v) }
+                :fade_duration => { set ctext.fade = parse.duration(v) }
+                :font => { set ctext.font = v }
             }
         }
     }
@@ -128,7 +128,7 @@ func ctext.draw () {
     loop _, it in ctext.items {
         if it.life > 0 {
             val a = if it.life < ctext.fade => math.floor(fl.f32(fl.f32(it.life / ctext.fade) * 255)) => 255
-            fl.label(st.img, it.text, it.bx, it.by, font.color("combat_" ++ it.kind),
+            fl.label(st.img, it.text, it.bx, it.by, font.color(to.tag("combat_" ++ it.kind, :name)),
                      st.shadow@0, st.shadow@1, st.blend, a)
         }
     }

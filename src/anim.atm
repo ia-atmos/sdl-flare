@@ -221,7 +221,7 @@ func anim.load (path) {
             val k, v = kv@0, kv@1
             if is.deep(s.name, "") {
                 match k {
-                    \{ is.deep(it, "image") } => {
+                    :image => {
                         val l = parse.list(v)
                         val img = fl.img(ini.locate(l@0) || l@0, true)
                         set imgs@(parse.key(l@1 || "")) = img
@@ -229,39 +229,39 @@ func anim.load (path) {
                             set first_img = img
                         }
                     }
-                    \{ is.deep(it, "render_size") } => {
+                    :render_size => {
                         val l = parse.list(v)
                         set size = [parse.int(l@0), parse.int(l@1)]
                     }
-                    \{ is.deep(it, "render_offset") } => {
+                    :render_offset => {
                         val l = parse.list(v)
                         set offset = [parse.int(l@0), parse.int(l@1)]
                     }
-                    \{ is.deep(it, "blend_mode") } => {
+                    :blend_mode => {
                         set st.blend = if is.deep(parse.list(v)@0, "add") => 1 => 0
                     }
-                    \{ is.deep(it, "alpha_mod") } => {
+                    :alpha_mod => {
                         set st.alpha = bit.and(parse.int(parse.list(v)@0), 0xFF)
                     }
-                    \{ is.deep(it, "color_mod") } => {
+                    :color_mod => {
                         set st.color = parse.rgb(v)
                     }
                 }
             } else {
                 match k {
-                    \{ is.deep(it, "position") } => {
+                    :position => {
                         set position = bit.and(parse.int(v), 0xFFFF)
                     }
-                    \{ is.deep(it, "frames") } => {
+                    :frames => {
                         set frames = bit.and(parse.int(v), 0xFFFF)
                     }
-                    \{ is.deep(it, "duration") } => {
+                    :duration => {
                         set duration = bit.and(parse.duration(v), 0xFFFF)
                     }
-                    \{ is.deep(it, "type") } => {
+                    :type => {
                         set kind = v
                     }
-                    \{ is.deep(it, "active_frame") } => {
+                    :active_frame => {
                         val l = parse.list(v)
                         if is.deep(l@0, "all") {
                             set active = [-1]
@@ -280,13 +280,13 @@ func anim.load (path) {
                             vector.sort(active)
                         }
                     }
-                    \{ is.deep(it, "active_sub_frame") } => {
+                    :active_sub_frame => {
                         set active_sub = v
                     }
-                    \{ is.deep(it, "image") } => {
+                    :image => {
                         set image_id = v
                     }
-                    \{ is.deep(it, "frame") } => {
+                    :frame => {
                         if !compressed {
                             set aset.order@+ = anim.new(s.name, kind, st, frames, duration)
                             set a = aset.order@(#aset.order - 1)

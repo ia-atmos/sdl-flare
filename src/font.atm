@@ -6,7 +6,7 @@
 ;;      font.shadowed(id, s, x, y, justify, color)  with a black shadow first
 ;;      font.label(id, s, x, y, justify, valign, color [,alpha])  WidgetLabel
 ;;      font.width(id, s), font.height(id)
-;;      font.color(name)            a color of font_colors.txt, as 0xRRGGBB
+;;      font.color(:name)           a color of font_colors.txt, as 0xRRGGBB
 ;;
 ;; Justify: font.LEFT, font.RIGHT, font.CENTER, as FontEngine::JUSTIFY_*.
 
@@ -33,10 +33,10 @@ func font.init () {
         loop _, kv in s.keys {
             val k, v = kv@0, kv@1
             ifs {
-                is.deep(k, "id") => {
+                (k == :id) => {
                     set id = v
                 }
-                is.deep(k, "style") => {
+                (k == :style) => {
                     val l = parse.list(v)
                     val lang = l@0
                     if (is.deep(lang, "default") && use_default) || is.deep(lang, "en") {
@@ -74,7 +74,7 @@ func font.init () {
     }
     loop _, s in ini.load("engine/font_colors.txt") || [] {
         loop _, kv in s.keys {
-            set font.colors@(parse.key(kv@0)) = parse.rgb(kv@1)
+            set font.colors@(kv@0) = parse.rgb(kv@1)
         }
     }
 }
@@ -84,7 +84,7 @@ func font.style (id) {
 }
 
 func font.color (name) {
-    font.colors@(parse.key(name)) || 0xFFFFFF
+    font.colors@(name) || 0xFFFFFF
 }
 
 func font.text (id, s, x, y, justify, color) {

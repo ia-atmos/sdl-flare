@@ -29,17 +29,17 @@ func effect.init () {
         var d = nil
         loop _, kv in s.keys {
             match kv@0 {
-                \{ is.deep(it, "id") } => {
+                :id => {
                     val key = parse.key(kv@1)
                     set effect.defs@key = effect.defs@key || [id = kv@1, type = kv@1, can_stack = true]
                     set d = effect.defs@key
                 }
-                \{ is.deep(it, "type") } => { if d { set d.type = kv@1 } }
-                \{ is.deep(it, "can_stack") } => { if d { set d.can_stack = parse.bool(kv@1) } }
-                \{ is.deep(it, "animation") } => { if d { set d.animation = kv@1 } }
-                \{ is.deep(it, "render_above") } => { if d { set d.render_above = parse.bool(kv@1) } }
-                \{ is.deep(it, "icon") } => { if d { set d.icon = parse.int(kv@1) } }
-                \{ is.deep(it, "name") } => { if d { set d.name = kv@1 } }
+                :type => { if d { set d.type = kv@1 } }
+                :can_stack => { if d { set d.can_stack = parse.bool(kv@1) } }
+                :animation => { if d { set d.animation = kv@1 } }
+                :render_above => { if d { set d.render_above = parse.bool(kv@1) } }
+                :icon => { if d { set d.icon = parse.int(kv@1) } }
+                :name => { if d { set d.name = kv@1 } }
             }
         }
     }
