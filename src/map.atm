@@ -12,7 +12,7 @@
 ;; The other sections of the file (npcs, enemies, events) are read by
 ;; the tasks that use them, from `secs`.
 
-import bit, math, is
+import bit, math
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -51,7 +51,7 @@ func map.tset_logic () {
 }
 
 func map.tileset (path) {
-    if is.deep(path, map.tileset_path) {
+    if path ?? map.tileset_path {
         return nil
     }
     set map.tileset_path = path

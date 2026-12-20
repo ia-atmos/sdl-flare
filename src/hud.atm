@@ -238,7 +238,7 @@ func hud.init () {
 func hud.log_add (s, unique) {
     val n = #hud.log
     val age = (60 * 5) + (#s * 6)
-    if (n == 0) || !is.deep(hud.log@(n - 1)@0, s) || unique {
+    if (n == 0) || !(hud.log@(n - 1)@0 ?? s) || unique {
         set hud.log@+ = [data.copy(s), age]      ;; its own text: the message may be of a task
     } else {
         set hud.log@(n - 1)@1 = age
@@ -522,7 +522,7 @@ task hud.Title () {
 
 ;; GameStatePlay::render: the title of the map, to the title if new
 func hud.region_title (t) {
-    if !is.deep(t, hud.region.title) {
+    if !(t ?? hud.region.title) {
         emit @:global :hud.title [title = t]
     }
 }

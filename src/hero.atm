@@ -19,7 +19,7 @@
 ;; direction, stats. Its state is its label (`h.task ?? ::x::`), which
 ;; hero.state maps to the number of the original for the trace.
 
-import math, data, is, to
+import math, data, to
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -347,8 +347,8 @@ task LowHp (h) {
         fl.f32(h.hp / one) < 20
     }
     loop {
-        await :hero.prologue -> filter \{ !low() }
-        await :hero.prologue -> filter \{ low() }
+        await :hero.prologue while low()
+        await :hero.prologue until low()
         set h.log_msg@+ = ["Your health is low!", false]
     }
 }

@@ -20,7 +20,7 @@
 ;; a timer of the stats of an enemy: full if its file set it (setDuration),
 ;; empty otherwise (the constructor of Timer)
 
-import math, vector, data, is
+import math, vector, data
 val fl = import "../engine/engine.atm"
 val base = import "base.atm"
 val anim = import "anim.atm"
@@ -613,12 +613,12 @@ task Enemy (st, me) {
         var e2 = nil
         var provoked = false
         par :any {
-            set e2 = await :enemy.logic -> filter \{ fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST }
+            set e2 = await :enemy.logic until fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST
         } with {
             await :enemy.provoke
             set provoked = true
             set e2 = par :any {
-                await :enemy.logic -> filter \{ fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST }
+                await :enemy.logic until fl.dist(e.x, e.y, it.hero.x, it.hero.y) <= ENCOUNTER_DIST
             } with {
                 await :enemy.encounter
                 await :enemy.logic

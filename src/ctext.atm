@@ -14,7 +14,7 @@
 ;; Kinds: :givedmg, :takedmg, :crit, :buff, :miss, each with its color in
 ;; font_colors.txt (COLOR).
 
-import math, string, vector, os, to, is
+import math, string, vector, os, to
 val fl = import "../engine/engine.atm"
 val font = import "font.atm"
 val ini = import "ini.atm"
@@ -52,7 +52,7 @@ func ctext.init () {
 func ctext.add (s, x, y, kind) {
     loop _, it in ctext.items {
         if !it.num && (it.kind == kind) && (it.life <= ctext.dur) && (it.life >= (ctext.dur // 2)) &&
-           (it.x == x) && (it.y == y) && is.deep(it.text, s) {
+           (it.x == x) && (it.y == y) && (it.text ?? s) {
             return nil
         }
     }

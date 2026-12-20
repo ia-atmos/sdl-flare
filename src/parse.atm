@@ -91,7 +91,7 @@ func parse.float (s, def) {
 
 func parse.bool (s) {
     val v = string.lower(ini.trim(s))
-    is.deep(v, "true") || is.deep(v, "yes") || is.deep(v, "1")
+    is.in(v, ["true", "yes", "1"])
 }
 
 ;; at 60 frames per second (`max_fps` of the settings)
@@ -109,7 +109,7 @@ func parse.duration (s) {
     val suf = ini.trim(data.copy(t@(k, #)))
     ifs {
         v == 0 => 0
-        is.deep(suf, "s") => v * 60
+        (suf ?? ("s")) => v * 60
         else => {
             ;; floorf((float(val * max_fps) / 1000.f) + 0.5f), at least 1
             val f = `:number.integer floorf(((float)((int)a_dbl($v) * 60) / 1000.f) + 0.5f)`

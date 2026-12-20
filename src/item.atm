@@ -10,7 +10,6 @@
 ;; item read again (in a later mod) clears its lists of loot animations,
 ;; requirements, and bonuses at their first key, as the original.
 
-import is
 val ini = import "ini.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"

@@ -10,7 +10,7 @@
 
 ;; a Timer of the original: [cur, dur]
 
-import vector, is
+import vector
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 
@@ -84,7 +84,7 @@ func list_dir (dir) {
             ;; as the loop that removes duplicates: the earlier one goes
             var k = nil
             loop i, q in ret {
-                if is.deep(q, p) {
+                if q ?? p {
                     set k = i
                     break
                 }

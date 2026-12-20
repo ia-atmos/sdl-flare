@@ -14,17 +14,20 @@ the options, the choice, and why.
    text is empty or not a name, which no case matches, as the original
    ignores a value it does not know). The code then compares tags with
    `==` and tag cases; the class of the hero and the keys of a mod's
-   `settings.txt` are tags too. `is.deep` stays only for real texts:
+   `settings.txt` are tags too. Only real texts are compared as texts:
    paths, mod names, the region title, messages, and the INI syntax and
    the boolean and duration suffixes, at the point where the text is
-   read (12 sites).
+   read (12 sites). Since lang 7044fc00 (MIGRATE 9, sub) `??` compares
+   texts by content again, so these sites use `??` instead of `is.deep`.
 2. **env-sdl's `sdl.image(path, keep)` became `sdl.image(path, opts)`.**
    The message said there was no API change. Choice:
    `sdl.image(path, [keep = as_file])`, the same meaning. Reported to
    atmos.
 3. **`is.in` over texts (MIGRATE 9.7).** `ini.resolve` looked a mod up by
-   name with `is.in`, which now compares by identity. Choice: a loop with
-   `is.deep` (`ini.has`). The other `is.in` sites compare numbers.
+   name with `is.in`, which compared texts by identity between qqbytes
+   and sub. Choice then: a loop with `is.deep` (`ini.has`). Since sub,
+   `is.in` compares texts by content, so `ini.resolve` uses `is.in`
+   again. The other `is.in` sites compare numbers or distinct tags.
 4. **The spawn of an enemy (the author, 2026-12-18).** Options: a goto
    over the spawn, a subtask for the hit, a flag. Choice: the shape the
    author asked for, with a subtask `EHit` at the start of the loop and a

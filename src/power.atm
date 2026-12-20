@@ -10,7 +10,6 @@
 
 ;; the states of an entity (StatBlock::ENTITY_*), for the trace and drawing
 
-import is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"

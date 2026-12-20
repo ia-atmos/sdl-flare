@@ -7,7 +7,7 @@
 ;;                              MapRenderer::pushEnemyGroup, in order
 ;;      enemy.stats(path)       the stats of an enemy file, loaded once
 
-import math, vector, is
+import math, vector
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"

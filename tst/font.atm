@@ -1,7 +1,7 @@
 ;; Fonts: the styles of font_settings.txt, the colors of font_colors.txt,
 ;; justified and shadowed texts.
 
-import string, vector, os, to, data
+import string, vector, os, to, data, is
 val ini = import "../src/ini.atm"
 val font = import "../src/font.atm"
 
@@ -9,7 +9,7 @@ ini.set_mods(os.getenv("FLARE_DATA"), ini.resolve(os.getenv("FLARE_DATA"), ["alp
 font.init()
 
 pin ids = data.copy(font.ids)
-vector.sort(ids, \(a, b) { string.compare(a, b) == :lt })
+vector.sort(ids, \(a, b) { is.order(a, b) == :lt })
 loop _, id in ids {
     val st = font.style(id)
     print(id, st.blend, to.string(st.shadow), st.height, font.width(id, "Frontier Outpost"))

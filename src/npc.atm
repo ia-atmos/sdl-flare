@@ -8,7 +8,6 @@
 ;; not ported; their requirements of statuses are checked at the load.
 ;; Their behavior draws nothing in the stored runs, and is not ported.
 
-import is
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"

@@ -18,7 +18,7 @@
 ;; spawn, the statuses. An event is data: what it does when its activation
 ;; comes is its list of components, in the order of the file.
 
-import math, vector, to, data, is
+import math, vector, to, data
 val fl = import "../engine/engine.atm"
 val parse = import "parse.atm"
 val base = import "base.atm"
@@ -283,22 +283,18 @@ func event.inside (ev, p) {
 ;; cooldown): on load, at the hero (checkEvents), at its leave (on_leave),
 ;; or at a click on its hotspot (checkHotspots, which chose it)
 func event.fires (ev, p) {
-    if !event.active(ev, p.h) {
-        return false
-    }
-    if p.kind == :load {
-        return ev.activate == p.act
-    }
-    if p.kind == :check {
-        match ev.activate {
-            6 => { return true }
-            5 => { return p.w.cleared }
-            0 => { return event.inside(ev, p) }
+    ifs {
+        !event.active(ev, p.h) => false
+        p.kind == :load => ev.activate == p.act
+        p.kind == :check => match ev.activate {
+            6 => true
+            5 => p.w.cleared
+            0 => event.inside(ev, p)
+            else => false
         }
-        return false
+        ;; :left (on_leave) and :hotspot (chosen by the walk)
+        else => true
     }
-    ;; :left (on_leave) and :hotspot (chosen by the walk)
-    true
 }
 
 ;; An event of the map, in the pool of the map. Ready, it waits for a walk
@@ -321,8 +317,8 @@ task event.Event (ev, ds) {
         ;; on_leave: in the event, then out of it, while active
         if ev.activate == ACTIVATE.on_leave {
             loop {
-                await :event.walk &[kind=:check] -> filter \{ event.active(ev, it.h) && event.inside(ev, it) }
-                val p = await :event.walk &[kind=:check] -> filter \{ event.active(ev, it.h) && !event.inside(ev, it) }
+                await :event.walk &[kind=:check] until event.active(ev, it.h) && event.inside(ev, it)
+                val p = await :event.walk &[kind=:check] until event.active(ev, it.h) && !event.inside(ev, it)
                 emit :event.walk [kind = :left, w = p.w, h = p.h]
             }
         }
@@ -332,7 +328,7 @@ task event.Event (ev, ds) {
         loop {
             ::ready::
             do {
-                val p = await :event.walk -> filter \{ event.fires(ev, it) }
+                val p = await :event.walk until event.fires(ev, it)
                 if ev.delay > 0 {
                     spawn @ds event.Delayed(ev)
                 } else {

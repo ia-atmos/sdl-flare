@@ -10,7 +10,7 @@
 ;; `fx_remove`), clears its status, and emits `:fx.logic` to its effects:
 ;; each live one sets the status (`stun`), and ends after its duration.
 
-import math, is
+import math
 val fl = import "../engine/engine.atm"
 val ini = import "ini.atm"
 val parse = import "parse.atm"
@@ -108,7 +108,7 @@ task Effect (e, fx) {
             :damage_percent => { if timed { set e.dot_percent = e.dot_percent + fx.m } }
         }
     }
-    watching :fx.remove -> filter \{ (it@0 == true) || (it@0 == fx.type) || (it@0 == fx.id) } {
+    watching :fx.remove until (it@0 == true) || (it@0 == fx.type) || (it@0 == fx.id) {
         if fx.dur == 0 {
             loop on :fx.logic {
                 status(0)

@@ -7,7 +7,7 @@
 ;;
 ;;      atmos tools/ini-dump.atm <data dir> <mod,mod,...> <list of paths>
 
-import io, is, to
+import io, to
 val ini = import "../src/ini.atm"
 val parse = import "../src/parse.atm"
 
