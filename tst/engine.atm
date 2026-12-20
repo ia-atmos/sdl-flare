@@ -21,7 +21,7 @@ val font = fl.font(ini.locate("fonts/BonaNovaSC-Regular.ttf"), 18, 0)
 print("font", font, fl.text_width(font, "Flare"), fl.text_height(font))
 
 spawn {
-    loop e on true {
+    loop e on <:key || :mouse> {
         if e ?? :key {
             fl.trace(to.stringf("%s %s %s", tag(e), to.string(e.key), to.string(e.char)))
         }
