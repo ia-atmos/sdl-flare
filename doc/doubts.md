@@ -15,9 +15,8 @@ the options, the choice, and why.
    ignores a value it does not know). The code then compares tags with
    `==` and tag cases; the class of the hero and the keys of a mod's
    `settings.txt` are tags too. Only real texts are compared as texts:
-   paths, mod names, the region title, messages, and the INI syntax and
-   the boolean and duration suffixes, at the point where the text is
-   read (12 sites). Since lang 7044fc00 (MIGRATE 9, sub) `??` compares
+   paths, mod names, the region title, messages, the INI syntax and the
+   texts of a boolean, at the point where the text is read (11 sites). Since lang 7044fc00 (MIGRATE 9, sub) `??` compares
    texts by content again, so these sites use `??` instead of `is.deep`.
 2. **env-sdl's `sdl.image(path, keep)` became `sdl.image(path, opts)`.**
    The message said there was no API change. Choice:

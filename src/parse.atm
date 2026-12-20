@@ -109,7 +109,7 @@ func parse.duration (s) {
     val suf = ini.trim(data.copy(t@(k, #)))
     ifs {
         v == 0 => 0
-        (suf ?? ("s")) => v * 60
+        parse.tag(suf) == :s => v * 60
         else => {
             ;; floorf((float(val * max_fps) / 1000.f) + 0.5f), at least 1
             val f = `:number.integer floorf(((float)((int)a_dbl($v) * 60) / 1000.f) + 0.5f)`
