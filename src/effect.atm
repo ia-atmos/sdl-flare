@@ -28,20 +28,20 @@ func effect.init () {
     loop _, s in ini.load("powers/effects.txt") || [] {
         var d = nil
         loop _, kv in s.keys {
-            match kv@0 {
+            match kv[0] {
                 :id => {
-                    val id = parse.tag(kv@1)
-                    set d = id && (effect.defs@id || [id = id, type = id, can_stack = true])
+                    val id = parse.tag(kv[1])
+                    set d = id && (effect.defs[id] || [id = id, type = id, can_stack = true])
                     if id {
-                        set effect.defs@id = d
+                        set effect.defs[id] = d
                     }
                 }
-                :type => { if d { set d.type = parse.tag(kv@1) } }
-                :can_stack => { if d { set d.can_stack = parse.bool(kv@1) } }
-                :animation => { if d { set d.animation = kv@1 } }
-                :render_above => { if d { set d.render_above = parse.bool(kv@1) } }
-                :icon => { if d { set d.icon = parse.int(kv@1) } }
-                :name => { if d { set d.name = kv@1 } }
+                :type => { if d { set d.type = parse.tag(kv[1]) } }
+                :can_stack => { if d { set d.can_stack = parse.bool(kv[1]) } }
+                :animation => { if d { set d.animation = kv[1] } }
+                :render_above => { if d { set d.render_above = parse.bool(kv[1]) } }
+                :icon => { if d { set d.icon = parse.int(kv[1]) } }
+                :name => { if d { set d.name = kv[1] } }
             }
         }
     }
@@ -62,13 +62,13 @@ func effect.resist (kind, m) {
 ;; EffectManager::addEffect, up to the request: false if resisted
 func effect.add (t, id, d, m) {
     ;; an effect with no definition: the defaults, kept by the module
-    set effect.defs@id = effect.defs@id || [id = id, type = id, can_stack = true]
-    val def = effect.defs@id
+    set effect.defs[id] = effect.defs[id] || [id = id, type = id, can_stack = true]
+    val def = effect.defs[id]
     val r = effect.resist(def.type, m)
     if r && base.percent_f(base.stat(t, r)) {
         return false
     }
-    set t.fx_add@+ = [id = id, type = def.type, dur = d, m = m, can_stack = def.can_stack,
+    set t.fx_add[+] = [id = id, type = def.type, dur = d, m = m, can_stack = def.can_stack,
                       animation = def.animation, above = def.render_above || false,
                       icon = if def.icon == nil => -1 => def.icon, name = def.name || ""]
     true
@@ -76,7 +76,7 @@ func effect.add (t, id, d, m) {
 
 ;; EffectManager::removeEffectType
 func effect.remove (t, kind) {
-    set t.fx_remove@+ = kind
+    set t.fx_remove[+] = kind
 }
 
 ;; An effect: alive while its timer runs (forever with no duration).
@@ -108,7 +108,7 @@ task Effect (e, fx) {
             :damage_percent => { if timed { set e.dot_percent = e.dot_percent + fx.m } }
         }
     }
-    watching :fx.remove until (it@0 == true) || (it@0 == fx.type) || (it@0 == fx.id) {
+    watching :fx.remove until (it[0] == true) || (it[0] == fx.type) || (it[0] == fx.id) {
         if fx.dur == 0 {
             loop on :fx.logic {
                 status(0)

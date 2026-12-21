@@ -27,18 +27,18 @@ loop path in io.lines(list) {
         val aset = anim.load(path)
         print(to.stringf("file %s %s", path, aset.first || "default"))
         loop _, a in aset.order {
-            val kind = a.type && TYPES@(a.type)
+            val kind = a.type && TYPES[a.type]
             print(to.stringf("anim %s %d %d", a.name || "", kind || 0, a.frames))
             print("sub" ++ ints(a.sub))
             print(to.stringf("total %d", a.total))
             print("active" ++ ints(a.active))
-            print(to.stringf("active_sub %s %d", SUBS@(a.active_sub), if a.default_active => 1 => 0))
+            print(to.stringf("active_sub %s %d", SUBS[a.active_sub], if a.default_active => 1 => 0))
             print(to.stringf("blend %d %d %d,%d,%d", a.blend, a.alpha,
                 bit.and(bit.shr(a.color, 16), 0xFF), bit.and(bit.shr(a.color, 8), 0xFF), bit.and(a.color, 0xFF)))
             loop i in anim.DIRECTIONS * a.frames {
-                val g = a.gfx@i
+                val g = a.gfx[i]
                 if g {
-                    print(to.stringf("gfx %d %d %d %d %d %d %d %s", i, g@1, g@2, g@3, g@4, g@5, g@6, g@7))
+                    print(to.stringf("gfx %d %d %d %d %d %d %d %s", i, g[1], g[2], g[3], g[4], g[5], g[6], g[7]))
                 } else {
                     print(to.stringf("gfx %d 0 0 0 0 0 0 ", i))
                 }

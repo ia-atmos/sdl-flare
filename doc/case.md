@@ -39,7 +39,7 @@ task LowHp (h) {
     loop {
         await :hero.prologue -> filter \{ !low() }
         await :hero.prologue -> filter \{ low() }
-        set h.log_msg@+ = ["Your health is low!", false]
+        set h.log_msg[+] = ["Your health is low!", false]
     }
 }
 ```
@@ -109,7 +109,7 @@ task hud.Button (b) {
 }
 
 func hud.click (t, b) {
-    (tag(data.path(t)@0) == :down) && !fl.locked(fl.Input.MAIN1) && hud.button_inside(b)
+    (tag(data.path(t)[0]) == :down) && !fl.locked(fl.Input.MAIN1) && hud.button_inside(b)
 }
 ```
 
@@ -243,8 +243,8 @@ Port (`event.run`): a `match` over the same list, in the same order.
 ```
 loop _, c in ev.comps {
     match c.type {
-        ("msg") => { set h.log_msg@+ = [c.s, true] }
-        ("set_status") => { set campaign.status@(parse.key(c.s)) = true }
+        ("msg") => { set h.log_msg[+] = [c.s, true] }
+        ("set_status") => { set campaign.status[parse.key(c.s)] = true }
         ("intermap") => { set w.teleport = [map = c.s, pos = ...] }
         ...
     }

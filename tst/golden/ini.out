@@ -4,7 +4,7 @@ nil
 == x.txt
 :Section [cont=false, keys=[[:key0, "before any section"]]]
 :Section [cont=false, keys=[[:a, "1"], [:b, "x=y"]], name=:one]
-:Section [cont=false, keys=[[1="row,with,no,equals"], [:c, ""], [:i, "in the include"], [:d, "4"]], name=:two]
+:Section [cont=false, keys=[[.[1]="row,with,no,equals"], [:c, ""], [:i, "in the include"], [:d, "4"]], name=:two]
 :Section [cont=true, keys=[[:i, "in the include"]], name=:three]
 :Section [cont=false, keys=[[:e, "5"]], name=:four]
 == y.txt

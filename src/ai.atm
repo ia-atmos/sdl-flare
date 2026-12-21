@@ -31,7 +31,7 @@ val combat = import "combat.atm"
 
 func timer_of (st, k, d) {
     val t = base.timer(d)
-    if st.set_by_file@k {
+    if st.set_by_file[k] {
         set t.cur = d
     }
     t
@@ -43,8 +43,8 @@ val ENCOUNTER_DIST = `:number.float (double)(sqrtf(powf((float)((int)a_dbl($ENCO
 
 ;; EntityBehavior::getWanderPoint
 func ai_wander_point (e) {
-    val x = e.wander_area@0 + (fl.rand() % e.wander_area@2) + 0.5
-    val y = e.wander_area@1 + (fl.rand() % e.wander_area@2) + 0.5
+    val x = e.wander_area[0] + (fl.rand() % e.wander_area[2]) + 0.5
+    val y = e.wander_area[1] + (fl.rand() % e.wander_area[2]) + 0.5
     if fl.col_valid(x, y, e.movement, fl.COLLIDE.ALL) && fl.line_move(e.x, e.y, x, y, e.movement) {
         [x, y]
     } else {
@@ -133,11 +133,11 @@ func ai_find_target (e, hero_st, c0, provoked) {
     }
     set e.pursue = [hero_st.x, hero_st.y]
     if e.wander && (#e.waypoints == 0) {
-        set e.waypoints@+ = ai_wander_point(e)
+        set e.waypoints[+] = ai_wander_point(e)
         base.timer_begin(e.waypoint_timer)
     }
     if !(c || (#e.waypoints == 0)) {
-        set e.pursue = e.waypoints@0
+        set e.pursue = e.waypoints[0]
     }
     if c && (e.task ?? ::stance::) && !e.move_to_safe_dist && (e.target_dist < e.flee_range) &&
             (e.target_dist >= e.melee_range) && base.percent_f(e.chance_flee) && base.timer_end(e.flee_cooldown) {
@@ -147,21 +147,21 @@ func ai_find_target (e, hero_st, c0, provoked) {
         set fleeing = true
     }
     if fleeing {
-        val middle = fl.direction(e.pursue@0, e.pursue@1, e.x, e.y)
+        val middle = fl.direction(e.pursue[0], e.pursue[1], e.x, e.y)
         val dirs = []
         loop k in (-2, 3) {
             val d = fl.rotate(middle, k)
             val tx, ty = fl.vector(e.x, e.y, d, 1)
             if fl.col_valid(tx, ty, e.movement, fl.COLLIDE.ALL) {
                 if d == e.dir {
-                    set dirs@0 = d
+                    set dirs[0] = d
                     loop {
                         while #dirs > 1
                         vector.remove(dirs)
                     }
                     break
                 } else {
-                    set dirs@+ = d
+                    set dirs[+] = d
                 }
             }
         }
@@ -170,7 +170,7 @@ func ai_find_target (e, hero_st, c0, provoked) {
             set fleeing = false
         } else {
             val i = base.rand_between(0, #dirs - 1)
-            val px, py = fl.vector(e.x, e.y, dirs@i, 1)
+            val px, py = fl.vector(e.x, e.y, dirs[i], 1)
             set e.pursue = [px, py]
             if base.timer_end(e.flee_timer) {
                 base.timer_begin(e.flee_timer)
@@ -215,7 +215,7 @@ func ai_move_stance (e, c, fleeing, los) {
         } else {
             set e.collided = true
             val prev = e.dir
-            set e.dir = fl.face_next(e.dir, e.x, e.y, e.pursue@0, e.pursue@1)
+            set e.dir = fl.face_next(e.dir, e.x, e.y, e.pursue[0], e.pursue[1])
             if ai_move(e) {
                 emit @(e.task) :enemy.move
             } else {
@@ -251,7 +251,7 @@ func ai_move_move (e, hero_st, c, fleeing, los) {
         if !ai_move(e) {
             set e.collided = true
             val prev = e.dir
-            set e.dir = fl.face_next(e.dir, e.x, e.y, e.pursue@0, e.pursue@1)
+            set e.dir = fl.face_next(e.dir, e.x, e.y, e.pursue[0], e.pursue[1])
             if !ai_move(e) {
                 emit @(e.task) :enemy.stance
                 set e.dir = prev
@@ -284,7 +284,7 @@ func ai_check_move (e, hero_st, c, fleeing, los) {
     if e.facing {
         base.timer_tick(e.turn_timer)
         if base.timer_end(e.turn_timer) {
-            if !fl.line_move(e.x, e.y, e.pursue@0, e.pursue@1, e.movement) {
+            if !fl.line_move(e.x, e.y, e.pursue[0], e.pursue[1], e.movement) {
                 var recalc = false
                 set e.chance_path = e.chance_path + 5
                 val success = (fl.rand() % 100) < e.chance_path
@@ -297,8 +297,8 @@ func ai_check_move (e, hero_st, c, fleeing, los) {
                 if !recalc && (#e.path == 0) {
                     set recalc = true
                 }
-                if !recalc && (fl.dist(math.floor(e.prev_target@0), math.floor(e.prev_target@1),
-                                       math.floor(e.pursue@0), math.floor(e.pursue@1)) > 1) {
+                if !recalc && (fl.dist(math.floor(e.prev_target[0]), math.floor(e.prev_target[1]),
+                                       math.floor(e.pursue[0]), math.floor(e.pursue[1])) > 1) {
                     set recalc = true
                 }
                 if !e.path_found && e.collided && !success {
@@ -313,7 +313,7 @@ func ai_check_move (e, hero_st, c, fleeing, los) {
                 set e.prev_target = e.pursue
                 if recalc {
                     set e.chance_path = -100
-                    set e.path = fl.path(e.x, e.y, e.pursue@0, e.pursue@1, e.movement)
+                    set e.path = fl.path(e.x, e.y, e.pursue[0], e.pursue[1], e.movement)
                     set e.path_found = #e.path > 0
                     if !e.path_found {
                         base.timer_begin(e.path_fail_timer)   ;; PATH_FOUND_FAIL_THRESHOLD is 1
@@ -322,15 +322,15 @@ func ai_check_move (e, hero_st, c, fleeing, los) {
                     }
                 }
                 if #e.path > 0 {
-                    set e.pursue = e.path@#
-                    if fl.dist(e.x, e.y, e.pursue@0, e.pursue@1) <= 1 {
+                    set e.pursue = e.path[#]
+                    if fl.dist(e.x, e.y, e.pursue[0], e.pursue[1]) <= 1 {
                         vector.remove(e.path)
                     }
                 }
             } else {
                 set e.path = []
             }
-            set e.dir = fl.direction(e.x, e.y, e.pursue@0, e.pursue@1)
+            set e.dir = fl.direction(e.x, e.y, e.pursue[0], e.pursue[1])
             base.timer_begin(e.turn_timer)
         }
     }
@@ -341,18 +341,18 @@ func ai_check_move (e, hero_st, c, fleeing, los) {
         e.task ?? ::move:: => ai_move_move(e, hero_st, c, fleeing, los)
     }
     if #e.waypoints > 0 {
-        val w = e.waypoints@0
-        val wd = fl.dist(w@0, w@1, e.x, e.y)
+        val w = e.waypoints[0]
+        val wd = fl.dist(w[0], w[1], e.x, e.y)
         val sx, sy = e.x, e.y
         ai_move(e)
-        val nd = fl.dist(w@0, w@1, e.x, e.y)
+        val nd = fl.dist(w[0], w[1], e.x, e.y)
         set e.x, e.y = sx, sy
         if (wd <= real_speed) || ((wd <= 0.5) && (nd > wd)) {
-            set e.x, e.y = fl.f32(w@0), fl.f32(w@1)
+            set e.x, e.y = fl.f32(w[0]), fl.f32(w[1])
             set e.turn_timer.cur = 0
             vector.remove(e.waypoints, 0)
             ;; a new point, or the same one again (as a copy: always fresh)
-            set e.waypoints@+ = if e.wander => ai_wander_point(e) => [w@0, w@1]
+            set e.waypoints[+] = if e.wander => ai_wander_point(e) => [w[0], w[1]]
             base.timer_begin(e.waypoint_timer)
         }
     }
@@ -422,14 +422,14 @@ task EPower (e, p) {
         if anim.is_first(e.cur) {
             ;; the sound of the attack (Entity::playAttackSound)
             loop _, sa in e.sfx_attack {
-                if sa@0 == pw.attack_anim {
+                if sa[0] == pw.attack_anim {
                     fl.rand()
                     break
                 }
             }
         }
         if (anim.is_active(e.cur) || (pw.new_state == :instant)) {
-            combat.power_activate(p.id, e, e.x, e.y, e.pursue@0, e.pursue@1)
+            combat.power_activate(p.id, e, e.x, e.y, e.pursue[0], e.pursue[1])
             loop _, q in e.powers {
                 if q.id == p.id {
                     base.timer_set(q.cd, pw.cooldown)
@@ -522,7 +522,7 @@ task Enemy (st, me) {
     pin fx = tasks()
     set :out e.fx = fx            ;; its effects, in order (EffectManager)
     loop _, p in st.powers {
-        set e.powers@+ = [type = p.type, id = p.id, chance = p.chance, cd = base.timer(0)]
+        set e.powers[+] = [type = p.type, id = p.id, chance = p.chance, cd = base.timer(0)]
     }
     set e.cur = anim.cursor(anim.get(e.anims, nil))
     ;; EntityManager::loadEntity: with no cooldown_hit in its file, the
@@ -633,7 +633,7 @@ task Enemy (st, me) {
             ;; doUpkeep: a teleport of a power
             if e.teleport {
                 fl.col_unblock(e.x, e.y)
-                set e.x, e.y = e.teleport@0, e.teleport@1
+                set e.x, e.y = e.teleport[0], e.teleport[1]
                 fl.col_block(e.x, e.y, false)
                 set e.teleport = nil
             }

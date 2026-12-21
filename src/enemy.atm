@@ -27,18 +27,18 @@ func enemy.init () {
         var cats = ""
         loop _, s in ini.load(path) || [] {
             loop _, kv in s.keys {
-                match kv@0 {
-                    :level => { set e.level = parse.int(kv@1) }
-                    :rarity => { set e.rarity = parse.tag(kv@1) }
-                    :categories => { set cats = kv@1 }
+                match kv[0] {
+                    :level => { set e.level = parse.int(kv[1]) }
+                    :rarity => { set e.rarity = parse.tag(kv[1]) }
+                    :categories => { set cats = kv[1] }
                 }
             }
         }
         loop _, c in parse.list(cats) {
             until #c == 0
             val key = parse.key(c)
-            set enemy.cats@key = enemy.cats@key || []
-            set enemy.cats@key@+ = e
+            set enemy.cats[key] = enemy.cats[key] || []
+            set enemy.cats[key][+] = e
         }
     }
 }
@@ -46,7 +46,7 @@ func enemy.init () {
 ;; EnemyGroupManager::getRandomEnemy
 func enemy.random (cat, lo, hi) {
     val cs = []
-    loop _, e in enemy.cats@(parse.key(cat)) || [] {
+    loop _, e in enemy.cats[parse.key(cat)] || [] {
         if ((e.level >= lo) && (e.level <= hi)) || ((lo == 0) && (hi == 0)) {
             val n = match e.rarity {
                 :common => 6
@@ -55,11 +55,11 @@ func enemy.random (cat, lo, hi) {
                 else => 0
             }
             loop in n {
-                set cs@+ = e
+                set cs[+] = e
             }
         }
     }
-    if #cs == 0 => nil => cs@(fl.rand() % #cs)
+    if #cs == 0 => nil => cs[fl.rand() % #cs]
 }
 
 ;; the groups of a map, in the order of the file
@@ -71,34 +71,34 @@ func enemy.groups (m) {
             val g = vector.insert(gs, [category = "", pos = [0, 0], area = [1, 1], lmin = 0, lmax = 0,
                         nmin = 1, nmax = 1, chance = 100.0, dir = -1, wander = 4, waypoints = []])
             loop _, kv in s.keys {
-                val k, v = kv@0, kv@1
+                val k, v = kv[0], kv[1]
                 val l = parse.list(v)
                 match k {
                     :category => { set g.category = v }
                     :level => {
-                        set g.lmin = math.max(0, parse.int(l@0))
-                        set g.lmax = math.max(math.max(0, parse.int(l@1)), g.lmin)
+                        set g.lmin = math.max(0, parse.int(l[0]))
+                        set g.lmax = math.max(math.max(0, parse.int(l[1])), g.lmin)
                     }
                     :location => {
-                        set g.pos = [parse.int(l@0), parse.int(l@1)]
-                        set g.area = [parse.int(l@2), parse.int(l@3)]
+                        set g.pos = [parse.int(l[0]), parse.int(l[1])]
+                        set g.area = [parse.int(l[2]), parse.int(l[3])]
                     }
                     :number => {
-                        set g.nmin = math.max(0, parse.int(l@0))
-                        set g.nmax = math.max(math.max(0, parse.int(l@1)), g.nmin)
+                        set g.nmin = math.max(0, parse.int(l[0]))
+                        set g.nmax = math.max(math.max(0, parse.int(l[1])), g.nmin)
                     }
-                    :chance => { set g.chance = math.clamp(parse.float(l@0), 0.0, 100.0) }
+                    :chance => { set g.chance = math.clamp(parse.float(l[0]), 0.0, 100.0) }
                     :direction => { set g.dir = parse.direction(v) }
                     :wander_radius => {
-                        set g.wander = math.max(0, parse.int(l@0))
+                        set g.wander = math.max(0, parse.int(l[0]))
                         set g.waypoints = []
                     }
                     :waypoints => {
                         set g.waypoints = []
                         var i = 0
                         loop {
-                            while (l@i != nil) && (#(l@i) > 0)
-                            set g.waypoints@+ = [parse.int(l@i) + 0.5, parse.int(l@(i+1)) + 0.5]
+                            while (l[i] != nil) && (#(l[i]) > 0)
+                            set g.waypoints[+] = [parse.int(l[i]) + 0.5, parse.int(l[i+1]) + 0.5]
                             set i += 2
                         }
                         set g.wander = 0
@@ -117,8 +117,8 @@ func enemy.place_one (ret, x, y, g) {
         if e {
             fl.rand()           ;; the constructor of Map_Enemy
             val dir = if g.dir == -1 => (fl.rand() % 8) => g.dir
-            set ret@+ = [type = e.type, x = x, y = y, dir = dir, wander = g.wander,
-                         waypoints = if (g.area@0 == 1) && (g.area@1 == 1) => g.waypoints => []]
+            set ret[+] = [type = e.type, x = x, y = y, dir = dir, wander = g.wander,
+                         waypoints = if (g.area[0] == 1) && (g.area[1] == 1) => g.waypoints => []]
         }
         true
     } else {
@@ -135,8 +135,8 @@ func enemy.place (groups) {
             var misses = 5 * g.nmax
             loop {
                 while (n > 0) && (misses > 0)
-                val x = if g.area@0 == 0 => (g.pos@0 + 0.5) => (g.pos@0 + (fl.rand() % g.area@0) + 0.5)
-                val y = if g.area@1 == 0 => (g.pos@1 + 0.5) => (g.pos@1 + (fl.rand() % g.area@1) + 0.5)
+                val x = if g.area[0] == 0 => (g.pos[0] + 0.5) => (g.pos[0] + (fl.rand() % g.area[0]) + 0.5)
+                val y = if g.area[1] == 0 => (g.pos[1] + 0.5) => (g.pos[1] + (fl.rand() % g.area[1]) + 0.5)
                 if enemy.place_one(ret, x, y, g) {
                     set n -= 1
                 } else {
@@ -144,8 +144,8 @@ func enemy.place (groups) {
                 }
             }
             ;; then the first free places of the area
-            loop x in (g.pos@0, g.pos@0 + g.area@0) {
-                loop y in (g.pos@1, g.pos@1 + g.area@1) {
+            loop x in (g.pos[0], g.pos[0] + g.area[0]) {
+                loop y in (g.pos[1], g.pos[1] + g.area[1]) {
                     if (n > 0) && enemy.place_one(ret, x + 0.5, y + 0.5, g) {
                         set n -= 1
                     }
@@ -162,11 +162,11 @@ func enemy.place (groups) {
 ;; [type, id, chance].
 func enemy.stats (path) {
     val key = parse.key(path)
-    if enemy.protos@key {
-        return enemy.protos@key
+    if enemy.protos[key] {
+        return enemy.protos[key]
     }
     ;; built in place, owned by the prototypes of the module
-    set enemy.protos@key = [
+    set enemy.protos[key] = [
         path = path, name = "", level = 0, xp = 0, hp = 0, mp = 0, base = [],
         speed = fl.f32(0.1), turn_delay = 0, chance_pursue = 0.0, chance_flee = 0.0,
         melee_range = 1.0, threat_range = 0.0, threat_range_far = 0.0, flee_range = nil,
@@ -178,19 +178,19 @@ func enemy.stats (path) {
         sfx_attack = [], sfx_hit = [], sfx_die = [], sfx_critdie = [], sfx_block = [],
         corpse_has_collision = false, suppress_hp = false, humanoid = false, lifeform = true,
     ]
-    val st = enemy.protos@key
+    val st = enemy.protos[key]
     loop _, s in ini.load(path) || [] {
         loop _, kv in s.keys {
-            val k, v = kv@0, kv@1
+            val k, v = kv[0], kv[1]
             val l = parse.list(v)
             match k {
                 :name => { set st.name = v }
                 :level => { set st.level = parse.int(v) }
                 :xp => { set st.xp = parse.int(v) }
-                :stat => { set st.base@(parse.name(l@0)) = parse.float(l@1) }
+                :stat => { set st.base[parse.name(l[0])] = parse.float(l[1]) }
                 :vulnerable => {
                     ;; deprecated: a resistance of 100 - the value
-                    set st.base@(parse.name(l@0 ++ "_resist")) = fl.f32(fl.f32(parse.float(l@1) * -1) + 100)
+                    set st.base[parse.name(l[0] ++ "_resist")] = fl.f32(fl.f32(parse.float(l[1]) * -1) + 100)
                 }
                 :speed => { set st.speed = fl.f32(parse.float(v, 0) / 60) }
                 :turn_delay => { set st.turn_delay = parse.duration(v) }
@@ -198,8 +198,8 @@ func enemy.stats (path) {
                 :chance_flee => { set st.chance_flee = parse.float(v) }
                 :melee_range => { set st.melee_range = parse.float(v) }
                 :threat_range => {
-                    set st.threat_range = parse.float(l@0)
-                    set st.threat_range_far = if (l@1 != nil) && (#(l@1) > 0) => parse.float(l@1) => (st.threat_range * 2)
+                    set st.threat_range = parse.float(l[0])
+                    set st.threat_range_far = if (l[1] != nil) && (#(l[1]) > 0) => parse.float(l[1]) => (st.threat_range * 2)
                 }
                 :flee_range => { set st.flee_range = parse.float(v) }
                 :cooldown => {
@@ -237,18 +237,18 @@ func enemy.stats (path) {
                 :lifeform => { set st.lifeform = parse.bool(v) }
                 :corpse_has_collision => { set st.corpse_has_collision = parse.bool(v) }
                 :power => {
-                    val id = parse.int(l@1)
+                    val id = parse.int(l[1])
                     if id > 0 {
-                        set st.powers@+ = [type = parse.tag(l@0), id = id, chance = parse.float(l@2)]
+                        set st.powers[+] = [type = parse.tag(l[0]), id = id, chance = parse.float(l[2])]
                     }
                 }
-                :loot => { set st.loot@+ = parse.list(v) }
-                :loot_count => { set st.loot_count = [parse.int(l@0), parse.int(l@1)] }
-                :sfx_attack => { set st.sfx_attack@+ = [parse.tag(l@0), l@1] }
-                :sfx_hit => { set st.sfx_hit@+ = v }
-                :sfx_die => { set st.sfx_die@+ = v }
-                :sfx_critdie => { set st.sfx_critdie@+ = v }
-                :sfx_block => { set st.sfx_block@+ = v }
+                :loot => { set st.loot[+] = parse.list(v) }
+                :loot_count => { set st.loot_count = [parse.int(l[0]), parse.int(l[1])] }
+                :sfx_attack => { set st.sfx_attack[+] = [parse.tag(l[0]), l[1]] }
+                :sfx_hit => { set st.sfx_hit[+] = v }
+                :sfx_die => { set st.sfx_die[+] = v }
+                :sfx_critdie => { set st.sfx_critdie[+] = v }
+                :sfx_block => { set st.sfx_block[+] = v }
             }
         }
     }

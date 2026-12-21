@@ -44,7 +44,7 @@ func parse.key (s) {
 func parse.split (s, sep) {
     val ret = []
     loop _, x in vector.slices(s, sep) {
-        set ret@+ = data.copy(x)
+        set ret[+] = data.copy(x)
     }
     ret
 }
@@ -68,14 +68,14 @@ func parse.list (s) {
     var j = 0
     loop {
         while j < #s
-        val b = s@j
+        val b = s[j]
         if (b == ',') || (b == ';') {
-            set ret@+ = data.copy(s@(i, j))
+            set ret[+] = data.copy(s[i, j])
             set i = j + 1
         }
         set j += 1
     }
-    set ret@+ = data.copy(s@(i, j))
+    set ret[+] = data.copy(s[i, j])
     ret
 }
 
@@ -102,11 +102,11 @@ func parse.duration (s) {
     var k = 0
     loop {
         while k < #t
-        val b = t@k
+        val b = t[k]
         while ((b >= '0') && (b <= '9')) || (b == '-') || (b == '+')
         set k += 1
     }
-    val suf = ini.trim(data.copy(t@(k, #)))
+    val suf = ini.trim(data.copy(t[k, #]))
     ifs {
         v == 0 => 0
         parse.tag(suf) == :s => v * 60
@@ -137,7 +137,7 @@ func parse.direction (s) {
 
 func parse.rgb (s) {
     val l = parse.list(s)
-    bit.or(bit.or(bit.shl(bit.and(parse.int(l@0), 0xFF), 16), bit.shl(bit.and(parse.int(l@1), 0xFF), 8)), bit.and(parse.int(l@2), 0xFF))
+    bit.or(bit.or(bit.shl(bit.and(parse.int(l[0]), 0xFF), 16), bit.shl(bit.and(parse.int(l[1]), 0xFF), 8)), bit.and(parse.int(l[2]), 0xFF))
 }
 
 ;; the module is its table

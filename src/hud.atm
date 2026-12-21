@@ -72,29 +72,29 @@ func hud.menu (path) {
     val m = [x = 0, y = 0, w = 0, h = 0, align = :topleft, keys = []]
     loop _, s in ini.load(path) || [] {
         loop _, kv in s.keys {
-            val k, v = kv@0, kv@1
+            val k, v = kv[0], kv[1]
             match k {
                 :pos => {
                     val l = parse.list(v)
-                    set m.x, m.y = parse.int(l@0), parse.int(l@1)
-                    set m.w, m.h = parse.int(l@2), parse.int(l@3)
+                    set m.x, m.y = parse.int(l[0]), parse.int(l[1])
+                    set m.w, m.h = parse.int(l[2]), parse.int(l[3])
                 }
                 :align => { set m.align = parse.tag(v) }
-                else => { set m.keys@+ = kv }
+                else => { set m.keys[+] = kv }
             }
         }
     }
     val p = hud.align(m.align, m.x, m.y, m.w, m.h)
-    set m.x, m.y = p@0, p@1
+    set m.x, m.y = p[0], p[1]
     m
 }
 
 func hud.image (name) {
     val key = parse.key(name)
-    if hud.img@key == nil {
-        set hud.img@key = fl.img(ini.locate(name) || name)
+    if hud.img[key] == nil {
+        set hud.img[key] = fl.img(ini.locate(name) || name)
     }
-    hud.img@key
+    hud.img[key]
 }
 
 pin buttons = tasks()           ;; the buttons of the menus (hud.Button)
@@ -103,8 +103,8 @@ func hud.init () {
     set hud.icon = 64
     loop _, s in ini.load("engine/resolutions.txt") || [] {
         loop _, kv in s.keys {
-            if kv@0 == :icon_size {
-                set hud.icon = parse.int(kv@1)
+            if kv[0] == :icon_size {
+                set hud.icon = parse.int(kv[1])
             }
         }
     }
@@ -113,16 +113,16 @@ func hud.init () {
     val m = hud.menu("menus/actionbar.txt")
     val slots = []
     loop _, kv in m.keys {
-        val k = kv@0
+        val k = kv[0]
         if is.in(k, [:slot, :slot_M1, :slot_M2]) {
-            val l = parse.list(kv@1)
+            val l = parse.list(kv[1])
             val i = match k {
-                :slot => parse.int(l@0) - 1
+                :slot => parse.int(l[0]) - 1
                 :slot_M1 => 10
                 else => 11
             }
             val o = if (k == :slot) => 1 => 0
-            set slots@i = [m.x + parse.int(l@o), m.y + parse.int(l@(o + 1))]
+            set slots[i] = [m.x + parse.int(l[o]), m.y + parse.int(l[o + 1])]
         }
     }
     set hud.bar = [x = m.x, y = m.y, w = m.w, h = m.h, slots = slots]
@@ -132,19 +132,19 @@ func hud.init () {
     val e = [x = em.x, y = em.y, pos = [0, 0, em.w, em.h], fill = nil, off = [0, 0],
              text = nil, gfx = nil, bg = nil, timeout = 60 * 10]       ;; in frames
     loop _, kv in em.keys {
-        val k, v = kv@0, kv@1
+        val k, v = kv[0], kv[1]
         val l = parse.list(v)
         match k {
-            :bar_pos => { set e.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
-            :bar_fill_size => { set e.fill = [parse.int(l@0), parse.int(l@1)] }
-            :bar_fill_offset => { set e.off = [parse.int(l@0), parse.int(l@1)] }
+            :bar_pos => { set e.pos = [parse.int(l[0]), parse.int(l[1]), parse.int(l[2]), parse.int(l[3])] }
+            :bar_fill_size => { set e.fill = [parse.int(l[0]), parse.int(l[1])] }
+            :bar_fill_offset => { set e.off = [parse.int(l[0]), parse.int(l[1])] }
             :text_pos => { set e.text = hud.label_info(l) }
             :bar_gfx => { set e.gfx = v }
             :background => { set e.bg = v }
             :timeout => { set e.timeout = parse.duration(v) }
         }
     }
-    set e.fill = e.fill || [e.pos@2, e.pos@3]
+    set e.fill = e.fill || [e.pos[2], e.pos[3]]
     set hud.emenu = e
     ;; MenuRegionTitle: menus/region_title.txt
     val rm = hud.menu("menus/region_title.txt")
@@ -152,7 +152,7 @@ func hud.init () {
              title = "", alpha = 0,
              hold = 60 * 3, fin = 60, fout = 60]
     loop _, kv in rm.keys {
-        val k, v = kv@0, kv@1
+        val k, v = kv[0], kv[1]
         match k {
             :label => { set r.label = hud.label_info(parse.list(v)) }
             :hold_duration => { set r.hold = parse.duration(v) }
@@ -168,14 +168,14 @@ func hud.init () {
               wall = 0x808080, obst = 0x404040, hero = 0xFFFFFF, enemy = 0xFF0000,
               ally = 0xFFFF00, npc = 0x00FF00, teleport = 0x00BFFF]
     loop _, kv in mm.keys {
-        val k, v = kv@0, kv@1
+        val k, v = kv[0], kv[1]
         val l = parse.list(v)
         match k {
             :background => { set mi.bg = v }
-            :map_pos => { set mi.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)] }
+            :map_pos => { set mi.pos = [parse.int(l[0]), parse.int(l[1]), parse.int(l[2]), parse.int(l[3])] }
             :text_pos => { set mi.label = hud.label_info(l) }
             :default_zoom_level => { set mi.zoom = parse.int(v) }
-            :button_config => { set mi.button = [mi.x + parse.int(l@0), mi.y + parse.int(l@1)] }
+            :button_config => { set mi.button = [mi.x + parse.int(l[0]), mi.y + parse.int(l[1])] }
             :color_wall => { set mi.wall = hud.rgb(l) }
             :color_obst => { set mi.obst = hud.rgb(l) }
             :color_hero => { set mi.hero = hud.rgb(l) }
@@ -186,7 +186,7 @@ func hud.init () {
         }
     }
     ;; visible_radius
-    set mi.radius = fl.f32(fl.f32(math.max(mi.pos@2, mi.pos@3)) * fl.f32(0.7071))
+    set mi.radius = fl.f32(fl.f32(math.max(mi.pos[2], mi.pos[3])) * fl.f32(0.7071))
     set hud.mini = mi
     ;; MenuGameOver: menus/game_over.txt, its buttons of button_default.png
     val gm = hud.menu("menus/game_over.txt")
@@ -199,13 +199,13 @@ func hud.init () {
               label = hud.label_info &["96", "8", "center", "top"],
               cont = button("Continue"), exit = button("Save & Exit")]
     loop _, kv in gm.keys {
-        val k, v = kv@0, kv@1
+        val k, v = kv[0], kv[1]
         val l = parse.list(v)
         match k {
             :background => { set go.bg = v }
             :label_title => { set go.label = hud.label_info(l) }
-            :button_continue => { set go.cont.x, go.cont.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
-            :button_exit => { set go.exit.x, go.exit.y = gm.x + parse.int(l@0), gm.y + parse.int(l@1) }
+            :button_continue => { set go.cont.x, go.cont.y = gm.x + parse.int(l[0]), gm.y + parse.int(l[1]) }
+            :button_exit => { set go.exit.x, go.exit.y = gm.x + parse.int(l[0]), gm.y + parse.int(l[1]) }
         }
     }
     set hud.go = go
@@ -215,11 +215,11 @@ func hud.init () {
     set hud.tips = [offset = 0, width = 1, margin = 0, border = 0]
     loop _, sec in ini.load("engine/tooltips.txt") || [] {
         loop _, kv in sec.keys {
-            match kv@0 {
-                :tooltip_offset => { set hud.tips.offset = parse.int(kv@1) }
-                :tooltip_width => { set hud.tips.width = parse.int(kv@1) }
-                :tooltip_margin => { set hud.tips.margin = parse.int(kv@1) }
-                :tooltip_background_border => { set hud.tips.border = parse.int(kv@1) }
+            match kv[0] {
+                :tooltip_offset => { set hud.tips.offset = parse.int(kv[1]) }
+                :tooltip_width => { set hud.tips.width = parse.int(kv[1]) }
+                :tooltip_margin => { set hud.tips.margin = parse.int(kv[1]) }
+                :tooltip_background_border => { set hud.tips.border = parse.int(kv[1]) }
             }
         }
     }
@@ -238,14 +238,14 @@ func hud.init () {
 func hud.log_add (s, unique) {
     val n = #hud.log
     val age = (60 * 5) + (#s * 6)
-    if (n == 0) || !(hud.log@(n - 1)@0 ?? s) || unique {
-        set hud.log@+ = [data.copy(s), age]      ;; its own text: the message may be of a task
+    if (n == 0) || !(hud.log[n - 1][0] ?? s) || unique {
+        set hud.log[+] = [data.copy(s), age]      ;; its own text: the message may be of a task
     } else {
-        set hud.log@(n - 1)@1 = age
+        set hud.log[n - 1][1] = age
     }
     val m = #hud.log
-    if (m > 1) && (hud.log@(m - 1)@1 < hud.log@(m - 2)@1) {
-        set hud.log@(m - 1)@1 = hud.log@(m - 2)@1
+    if (m > 1) && (hud.log[m - 1][1] < hud.log[m - 2][1]) {
+        set hud.log[m - 1][1] = hud.log[m - 2][1]
     }
 }
 
@@ -256,7 +256,7 @@ func hud.log_check (h, respawn) {
         set hud.log = []
     }
     loop _, m in h.log_msg {
-        hud.log_add(m@0, m@1)
+        hud.log_add(m[0], m[1])
     }
     set h.log_msg = []
 }
@@ -267,9 +267,9 @@ func hud.log_logic () {
     var i = 0
     loop {
         while i < #hud.log
-        val m = hud.log@i
-        if m@1 > 0 {
-            set m@1 = m@1 - 1
+        val m = hud.log[i]
+        if m[1] > 0 {
+            set m[1] = m[1] - 1
         } else {
             vector.remove(hud.log, i)
         }
@@ -288,26 +288,26 @@ func hud.draw_log () {
     loop {
         while i > 0
         set i = i - 1
-        val m = hud.log@i
-        until !((m@1 > 0) && (y > a.y))
-        val _, mh = fl.wrap_size(f.img, m@0, a.w - (a.ps * 2))
+        val m = hud.log[i]
+        until !((m[1] > 0) && (y > a.y))
+        val _, mh = fl.wrap_size(f.img, m[0], a.w - (a.ps * 2))
         set y = y - (mh + a.ps)
-        fl.label_wrap(f.img, m@0, x, y, font.color(:menu_normal), f.shadow@0, f.shadow@1, f.blend, a.w - (a.ps * 2))
+        fl.label_wrap(f.img, m[0], x, y, font.color(:menu_normal), f.shadow[0], f.shadow[1], f.blend, a.w - (a.ps * 2))
     }
 }
 
 func hud.rgb (l) {
-    bit.or(bit.or(bit.shl(parse.int(l@0), 16), bit.shl(parse.int(l@1), 8)), parse.int(l@2))
+    bit.or(bit.or(bit.shl(parse.int(l[0]), 16), bit.shl(parse.int(l[1]), 8)), parse.int(l[2]))
 }
 
 ;; Parse::popLabelInfo: x, y, justify, valign, style
 func hud.label_info (l) {
-    val j = parse.tag(l@2)
-    val v = parse.tag(l@3)
-    [x = parse.int(l@0), y = parse.int(l@1),
+    val j = parse.tag(l[2])
+    val v = parse.tag(l[3])
+    [x = parse.int(l[0]), y = parse.int(l[1]),
      justify = if j == :center => font.CENTER => (if j == :right => font.RIGHT => font.LEFT),
      valign = if v == :center => font.CENTER => (if v == :bottom => font.BOTTOM => font.TOP),
-     style = if (#(l@4 || "") > 0) => l@4 => "font_regular"]
+     style = if (#(l[4] || "") > 0) => l[4] => "font_regular"]
 }
 
 ;; GameStatePlay::checkEnemyFocus: the enemy shown, and its time again
@@ -324,25 +324,25 @@ func hud.statbar (name) {
     val b = [kind = parse.name(name), x = m.x, y = m.y, pos = [0, 0, m.w, m.h], fill = nil,
              off = [0, 0], gfx = nil, bg = nil, cur = 0, max = 0]
     loop _, kv in m.keys {
-        val k, v = kv@0, kv@1
+        val k, v = kv[0], kv[1]
         match k {
             :bar_pos => {
                 val l = parse.list(v)
-                set b.pos = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
+                set b.pos = [parse.int(l[0]), parse.int(l[1]), parse.int(l[2]), parse.int(l[3])]
             }
             :bar_fill_size => {
                 val l = parse.list(v)
-                set b.fill = [parse.int(l@0), parse.int(l@1)]
+                set b.fill = [parse.int(l[0]), parse.int(l[1])]
             }
             :bar_fill_offset => {
                 val l = parse.list(v)
-                set b.off = [parse.int(l@0), parse.int(l@1)]
+                set b.off = [parse.int(l[0]), parse.int(l[1])]
             }
             :bar_gfx => { set b.gfx = v }
             :bar_gfx_background => { set b.bg = v }
         }
     }
-    set b.fill = b.fill || [b.pos@2, b.pos@3]
+    set b.fill = b.fill || [b.pos[2], b.pos[3]]
     b
 }
 
@@ -358,15 +358,15 @@ func hud.draw_icon (n, x, y) {
 func hud.bar_logic (h) {
     val st = []
     loop i in 12 {
-        val id = hero.actionbar@i || 0
+        val id = hero.actionbar[i] || 0
         val pw = if id == 0 => nil => power.get(id)
         if pw {
             ;; StatBlock::canUsePower, as far as the slice needs it
             val can = (h.hp > 0) && (pw.requires_mp <= h.mp) && !h.stun
-            val cast = h.casting@id
+            val cast = h.casting[id]
             val casting = cast && !base.timer_end(cast) && (cast.dur > 0)
             val cd = if can && casting => (cast.cur / cast.dur) => 1.0
-            set st@i = [pw.icon, !casting && can, cd]
+            set st[i] = [pw.icon, !casting && can, cd]
         }
     }
     set hud.state = st
@@ -390,7 +390,7 @@ func hud.logic (h) {
     hud.log_logic()
     ;; MenuActiveEffects::logic: an icon per effect that has one, in rows
     val vw, _ = fl.view()
-    val per = math.max(1, (vw - hud.fx_pos@0) // hud.icon)
+    val per = math.max(1, (vw - hud.fx_pos[0]) // hud.icon)
     val ics = []
     ;; the effects of the list of the original: those alive but the ones a
     ;; request removes, then the requests (EffectManager::addEffect adds at
@@ -398,40 +398,40 @@ func hud.logic (h) {
     ;; by type or by id (tags)
     val gone = []
     loop _, t in h.fx_remove || [] {
-        set gone@t = true
+        set gone[t] = true
     }
     loop _, r in h.fx_add || [] {
         if !r.can_stack {
-            set gone@(r.id) = true
+            set gone[r.id] = true
         }
     }
     val list = []
     loop t in h.fx || [] {
         val f = t.effect
-        if !gone@(f.type) && !gone@(f.id) {
-            set list@+ = f
+        if !gone[f.type] && !gone[f.id] {
+            set list[+] = f
         }
     }
     loop _, r in h.fx_add || [] {
-        set list@+ = [icon = r.icon, type = r.type, cur = r.dur, dur = r.dur, m = r.m, max = r.m]
+        set list[+] = [icon = r.icon, type = r.type, cur = r.dur, dur = r.dur, m = r.m, max = r.m]
     }
     loop _, f in list {
         if f.icon != -1 {
             val n = #ics
-            val x = hud.fx_pos@0 + ((n % per) * hud.icon)
-            val y = hud.fx_pos@1 + ((n // per) * hud.icon)
+            val x = hud.fx_pos[0] + ((n % per) * hud.icon)
+            val y = hud.fx_pos[1] + ((n // per) * hud.icon)
             val oy = ifs {
                 (f.type == :shield) => math.floor(fl.f32(fl.f32(hud.icon * f.m) / f.max))
                 (f.type == :heal) => hud.icon
                 f.dur > 0 => (hud.icon * f.cur) // f.dur
                 else => hud.icon
             }
-            set ics@+ = [icon = f.icon, x = x, y = y, oy = oy]
+            set ics[+] = [icon = f.icon, x = x, y = y, oy = oy]
         }
     }
     set hud.effects = ics
     ;; MenuStatBar::update
-    val hb, mb, xb = hud.stats@0, hud.stats@1, hud.stats@2
+    val hb, mb, xb = hud.stats[0], hud.stats[1], hud.stats[2]
     set hb.cur, hb.max = h.hp, h.hp_max
     set mb.cur, mb.max = h.mp, h.mp_max
     val l0 = hero.level_xp(h.level)
@@ -440,19 +440,19 @@ func hud.logic (h) {
 
 ;; MenuStatBar::render, horizontal: the background, then the fill
 func hud.draw_stat (b) {
-    val bx, by = b.pos@0 + b.x, b.pos@1 + b.y
+    val bx, by = b.pos[0] + b.x, b.pos[1] + b.y
     if b.bg {
-        fl.part(hud.image(b.bg), 0, 0, b.pos@2, b.pos@3, bx, by)
+        fl.part(hud.image(b.bg), 0, 0, b.pos[2], b.pos[3], bx, by)
     }
     val cur = math.min(b.cur, b.max)
     val len = if b.kind == :xp {
-        if b.max == 0 => 0 => ((cur * b.fill@0) // b.max)
+        if b.max == 0 => 0 => ((cur * b.fill[0]) // b.max)
     } else {
-        if b.max == 0 => 0 => math.floor(fl.f32(fl.f32(cur * b.fill@0) / b.max))
+        if b.max == 0 => 0 => math.floor(fl.f32(fl.f32(cur * b.fill[0]) / b.max))
     }
     val n = if (len == 0) && (cur > 0) => 1 => len
     if b.gfx && (n > 0) {
-        fl.part(hud.image(b.gfx), 0, 0, n, b.fill@1, bx + b.off@0, by + b.off@1)
+        fl.part(hud.image(b.gfx), 0, 0, n, b.fill[1], bx + b.off[0], by + b.off[1])
     }
 }
 
@@ -462,17 +462,17 @@ func hud.draw_bar () {
     val b = hud.bar
     fl.part(hud.image("images/menus/actionbar_trim.png"), 0, 0, b.w, b.h, b.x, b.y)
     loop i in 12 {
-        val p = b.slots@i
-        val s = hud.state@i
+        val p = b.slots[i]
+        val s = hud.state[i]
         if p {
             if !s {
-                fl.part(hud.image("images/menus/slot_empty.png"), 0, 0, hud.icon, hud.icon, p@0, p@1)
+                fl.part(hud.image("images/menus/slot_empty.png"), 0, 0, hud.icon, hud.icon, p[0], p[1])
             } else {
-                hud.draw_icon(s@0, p@0, p@1)
-                if !s@1 || (s@2 < 1) {
-                    val ch = if s@2 > 0 => math.floor(hud.icon * s@2) => hud.icon
+                hud.draw_icon(s[0], p[0], p[1])
+                if !s[1] || (s[2] < 1) {
+                    val ch = if s[2] > 0 => math.floor(hud.icon * s[2]) => hud.icon
                     if ch > 0 {
-                        fl.part(hud.image("images/menus/disabled.png"), 0, 0, hud.icon, ch, p@0, p@1)
+                        fl.part(hud.image("images/menus/disabled.png"), 0, 0, hud.icon, ch, p[0], p[1])
                     }
                 }
             }
@@ -708,8 +708,8 @@ func hud.draw_loot_tips (h) {
                 set b.y = dy - t.offset
                 fl.tooltip(hud.image("images/menus/tooltips.png"), st.img, text,
                            item.color(it, font.color(:widget_normal)), b.x, b.y,
-                           t.width - (t.margin * 2), t.margin, t.border, st.shadow@0, st.shadow@1, st.blend)
-                set shown@+ = b
+                           t.width - (t.margin * 2), t.margin, t.border, st.shadow[0], st.shadow[1], st.blend)
+                set shown[+] = b
             }
         }
         if on_screen || !on_ground {
@@ -722,7 +722,7 @@ func hud.draw_loot_tips (h) {
 ;; first render after the load (before the minimap is drawn)
 func hud.prerender_mini () {
     val m = hud.mini
-    fl.mm_prerender(m.zoom, m.pos@2, m.pos@3, m.wall, m.obst)
+    fl.mm_prerender(m.zoom, m.pos[2], m.pos[3], m.wall, m.obst)
 }
 
 ;; MenuMiniMap::render(hero_pos): the background, the title of the map,
@@ -739,27 +739,27 @@ func hud.draw_mini (h) {
     val hx, hy = math.floor(h.x), math.floor(h.y)
     val mw, mh = fl.map_size()
     val mx = math.max(mw, mh)
-    val ox = (z * (hx - hy + mx)) - (m.pos@2 // 2)
-    val oy = (z * (hx + hy)) - (m.pos@3 // 2)
+    val ox = (z * (hx - hy + mx)) - (m.pos[2] // 2)
+    val oy = (z * (hx + hy)) - (m.pos[3] // 2)
     fl.mm_clear()
     hud.mini_entities(h, m, ox, oy, mw, mh)
-    fl.mm_draw(ox, oy, m.pos@2, m.pos@3, m.x + m.pos@0, m.y + m.pos@1)
+    fl.mm_draw(ox, oy, m.pos[2], m.pos[3], m.x + m.pos[0], m.y + m.pos[1])
     val c = hud.image("images/menus/compass_iso.png")
     val cw, _ = fl.size(c)
-    fl.draw(c, m.x + m.pos@0 + m.pos@2 - cw, m.pos@1 + m.y)
+    fl.draw(c, m.x + m.pos[0] + m.pos[2] - cw, m.pos[1] + m.y)
     ;; WidgetButton: its row by its state (normal, pressed, hover, disabled)
     if m.button {
         val b = hud.image("images/menus/buttons/button_config.png")
         val bw, bh4 = fl.size(b)
         val bh = bh4 // 4
         val mxs, mys = fl.mouse()
-        val hover = (mxs >= m.button@0) && (mys >= m.button@1) && (mxs < (m.button@0 + bw)) && (mys < (m.button@1 + bh))
+        val hover = (mxs >= m.button[0]) && (mys >= m.button[1]) && (mxs < (m.button[0] + bw)) && (mys < (m.button[1] + bh))
         val row = ifs {
             hero.corpse(h) => 3
             hover => 2
             else => 0
         }
-        fl.part(b, 0, row * bh, bw, bh, m.button@0, m.button@1)
+        fl.part(b, 0, row * bh, bw, bh, m.button[0], m.button[1])
     }
 }
 
@@ -773,13 +773,13 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
     ;; the events in their order (the pool has them in reverse)
     val evl = []
     loop t in hud.events || [] {
-        set evl@+ = t.ev
+        set evl[+] = t.ev
     }
     var i = #evl
     loop {
         while i > 0
         set i -= 1
-        val ev = evl@i
+        val ev = evl[i]
         val tele = (ev.activate == event.ACTIVATE.on_trigger) || (ev.activate == event.ACTIVATE.on_interact)
         var inter = false
         loop _, c in ev.comps {
@@ -788,8 +788,8 @@ func hud.mini_entities (h, m, ox, oy, mw, mh) {
             }
         }
         if tele && inter && event.active(ev, h) {
-            loop j in (ev.loc@0, ev.loc@0 + ev.loc@2) {
-                loop k in (ev.loc@1, ev.loc@1 + ev.loc@3) {
+            loop j in (ev.loc[0], ev.loc[0] + ev.loc[2]) {
+                loop k in (ev.loc[1], ev.loc[1] + ev.loc[3]) {
                     if fl.dist(h.x, h.y, j, k) <= m.radius {
                         fl.mm_entity(j, k, ox, oy, m.teleport)
                     }
@@ -845,19 +845,19 @@ func hud.draw_enemy () {
     if !en {
         return nil
     }
-    val dx, dy = m.x + m.pos@0, m.y + m.pos@1
+    val dx, dy = m.x + m.pos[0], m.y + m.pos[1]
     val len = if en.hp_max == 0 {
         0
     } else {
-        val n = math.floor(fl.f32(fl.f32(en.hp * m.fill@0) / en.hp_max))
+        val n = math.floor(fl.f32(fl.f32(en.hp * m.fill[0]) / en.hp_max))
         if (n == 0) && (en.hp > 0) => 1 => n
     }
     if m.bg {
-        fl.part(hud.image(m.bg), 0, 0, m.pos@2, m.pos@3, dx, dy)
+        fl.part(hud.image(m.bg), 0, 0, m.pos[2], m.pos[3], dx, dy)
     }
-    val fx, fy = dx + m.off@0, dy + m.off@1
+    val fx, fy = dx + m.off[0], dy + m.off[1]
     if m.gfx && (len > 0) {
-        fl.part(hud.image(m.gfx), 0, 0, len, m.fill@1, fx, fy)
+        fl.part(hud.image(m.gfx), 0, 0, len, m.fill[1], fx, fy)
     }
     val color = font.color(:menu_normal)
     val t = m.text
@@ -865,7 +865,7 @@ func hud.draw_enemy () {
     if t {
         font.label(t.style, name, m.x + t.x, m.y + t.y, t.justify, t.valign, color)
     } else {
-        font.label("font_regular", name, dx + (m.pos@2 // 2), dy, font.CENTER, font.BOTTOM, color)
+        font.label("font_regular", name, dx + (m.pos[2] // 2), dy, font.CENTER, font.BOTTOM, color)
     }
     val life = ifs {
         en.hp > 0 => to.stringf("%.0f", en.hp) ++ "/" ++ to.stringf("%.0f", en.hp_max)
@@ -875,9 +875,9 @@ func hud.draw_enemy () {
     ;; label_stats keeps the color of a WidgetLabel: widget_normal
     val wc = font.color(:widget_normal)
     if m.gfx {
-        font.label("font_regular", life, fx + (m.fill@0 // 2), fy + (m.fill@1 // 2), font.CENTER, font.CENTER, wc)
+        font.label("font_regular", life, fx + (m.fill[0] // 2), fy + (m.fill[1] // 2), font.CENTER, font.CENTER, wc)
     } else {
-        font.label("font_regular", life, dx + (m.pos@2 // 2), dy + (m.pos@3 // 2), font.CENTER, font.CENTER, wc)
+        font.label("font_regular", life, dx + (m.pos[2] // 2), dy + (m.pos[3] // 2), font.CENTER, font.CENTER, wc)
     }
 }
 

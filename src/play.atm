@@ -60,7 +60,7 @@ func play.trace (h, es) {
         loop e in es {
             val p = e.stats
             val id = world.id(p)
-            val s2 = play.seen_es@id
+            val s2 = play.seen_es[id]
             if s2 == nil {
                 fl.trace("spawn " ++ to.string(id) ++ " " ++ p.name ++ " " ++ to.string(ai.ai_state(p)) ++ " " ++ play.f(p.x) ++ " " ++ play.f(p.y) ++ " " ++ play.f(p.hp))
             } else {
@@ -71,7 +71,7 @@ func play.trace (h, es) {
                     fl.trace("hit " ++ to.string(id) ++ " " ++ play.f(p.hp))
                 }
             }
-            set play.seen_es@id = [state = ai.ai_state(p), hp = p.hp]
+            set play.seen_es[id] = [state = ai.ai_state(p), hp = p.hp]
             if os.getenv("FLARE_DUMPE") && (id == parse.int(os.getenv("FLARE_DUMPE"))) {
                 fl.trace(to.stringf("ent %d %.9g %.9g %d %.9g %d", id, p.x, p.y, ai.ai_state(p), p.hp, p.dir))
             }
@@ -93,7 +93,7 @@ func play.bounds (e) {
     val cx, cy = fl.cam()
     val sx, sy = fl.map2scr(e.x, e.y, cx, cy)
     val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
-    if g => [sx - g@5, sy - g@6, g@3, g@4] => [0, 0, 0, 0]
+    if g => [sx - g[5], sy - g[6], g[3], g[4]] => [0, 0, 0, 0]
 }
 
 ;; GameStatePlay::checkEnemyFocus, with the mouse: the enemy of the last
@@ -110,8 +110,8 @@ func play.focus (h, ens) {
             val e = t.stats
             if e.task ?? ::alive:: {
                 val r = play.bounds(e)
-                if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
-                    val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
+                if (mx >= r[0]) && (my >= r[1]) && (mx < (r[0] + r[2])) && (my < (r[1] + r[3])) {
+                    val d = fl.dist(mx, my, fl.f32(r[0] + (r[2] / 2)), fl.f32(r[1] + (r[3] / 2)))
                     if (best == nil) || (d < best) {
                         set best = d
                         set found = e
@@ -137,8 +137,8 @@ func play.focus_dead (ens) {
         val gone = e.task ?? ::gone::
         if !gone {
             val r = play.bounds(e)
-            if (mx >= r@0) && (my >= r@1) && (mx < (r@0 + r@2)) && (my < (r@1 + r@3)) {
-                val d = fl.dist(mx, my, fl.f32(r@0 + (r@2 / 2)), fl.f32(r@1 + (r@3 / 2)))
+            if (mx >= r[0]) && (my >= r[1]) && (mx < (r[0] + r[2])) && (my < (r[1] + r[3])) {
+                val d = fl.dist(mx, my, fl.f32(r[0] + (r[2] / 2)), fl.f32(r[1] + (r[3] / 2)))
                 if (best == nil) || (d < best) {
                     set best = d
                     set found = e
@@ -155,15 +155,15 @@ func play.actions (h) {
     loop _, i in [10, 11] {
         val k = if i == 10 => fl.Input.MAIN1 => fl.Input.MAIN2
         if fl.pressed(k) {
-            val id = hero.actionbar@i || 0
+            val id = hero.actionbar[i] || 0
             val pw = power.get(id)
             ;; the slot is disabled while the power is cast
-            val enabled = (h.casting@id == nil) || base.timer_end(h.casting@id)
+            val enabled = (h.casting[id] == nil) || base.timer_end(h.casting[id])
             if pw && enabled && (pw.requires_mp <= h.mp) {
                 val mx, my = fl.mouse()
                 val tx, ty = fl.scr2map(mx, if pw.aim_assist => (my + 96) => my)
                 if base.timer_end(h.cooldown) {
-                    set h.actions@+ = [power = id, target = [tx, ty]]
+                    set h.actions[+] = [power = id, target = [tx, ty]]
                 }
             }
         }
@@ -199,7 +199,7 @@ func play.draw_fx (e, above) {
         if v.anim && !effect.anim_completed(v.anim) {
             val g = anim.gfx(v.anim.a, v.anim.sub, 0)
             if g {
-                fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, if v.above => above => 0, false)
+                fl.ren(false, g[0], g[1], g[2], g[3], g[4], g[5], g[6], e.x, e.y, if v.above => above => 0, false)
             }
         }
     }
@@ -219,7 +219,7 @@ func play.spawns (w, es) {
             val summoner = base.ref_get(sp.summoner)
             if summoner {
                 set summoner.summons = summoner.summons || []
-                set summoner.summons@+ = t.stats
+                set summoner.summons[+] = t.stats
             }
             fl.col_block(sp.x, sp.y, false)
         }
@@ -248,7 +248,7 @@ task MapRun (path, pos, h, how) {
     hud.log_check(hp, how == :respawn)
     set world.next_id = 1
     val p = pos || m.hero
-    set hp.x, hp.y = fl.f32(p@0), fl.f32(p@1)
+    set hp.x, hp.y = fl.f32(p[0]), fl.f32(p[1])
     ;; GameStatePlay::checkTeleport: the map and place of respawn
     set hp.respawn_map = path
     set hp.respawn_pos = [hp.x, hp.y]
@@ -276,7 +276,7 @@ task MapRun (path, pos, h, how) {
         spawn @es ai.Enemy(enemy.stats(me.type), me)
         fl.col_block(me.x, me.y, false)
     }
-    play.new_map_draws(p@0, p@1, true)
+    play.new_map_draws(p[0], p[1], true)
     ;; NPCManager::handleNewMap, after the enemies
     val npcs = npc.load(m)
     set hud.npcs = npcs
@@ -312,7 +312,7 @@ task MapRun (path, pos, h, how) {
                 val gone = e.task ?? ::gone::
                 val g = anim.gfx(e.cur.a, e.cur.sub, e.dir)
                 if g && !gone && !fl.col_outside(e.x, e.y) {
-                    fl.ren(e.task ?? ::corpse::, g@0, g@1, g@2, g@3, g@4, g@5, g@6, e.x, e.y, 1, false)
+                    fl.ren(e.task ?? ::corpse::, g[0], g[1], g[2], g[3], g[4], g[5], g[6], e.x, e.y, 1, false)
                     play.draw_fx(e, 2)
                 }
             }
@@ -320,7 +320,7 @@ task MapRun (path, pos, h, how) {
             loop _, n in npcs {
                 val g = anim.gfx(n.cur.a, n.cur.sub, n.dir)
                 if g && !fl.col_outside(n.x, n.y) {
-                    fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, n.x, n.y, 1, false)
+                    fl.ren(false, g[0], g[1], g[2], g[3], g[4], g[5], g[6], n.x, n.y, 1, false)
                 }
             }
             ;; LootManager::addRenders: below the objects when landed
@@ -329,7 +329,7 @@ task MapRun (path, pos, h, how) {
                 if lg.cur && !fl.col_outside(lg.x, lg.y) {
                     val g = anim.gfx(lg.cur.a, lg.cur.sub, 0)
                     if g {
-                        fl.ren(anim.is_last(lg.cur), g@0, g@1, g@2, g@3, g@4, g@5, g@6, lg.x, lg.y, 0, false)
+                        fl.ren(anim.is_last(lg.cur), g[0], g[1], g[2], g[3], g[4], g[5], g[6], lg.x, lg.y, 0, false)
                     }
                 }
             }
@@ -345,7 +345,7 @@ task MapRun (path, pos, h, how) {
         ;; MenuGameOver::logic: its buttons; Continue goes to the place of
         ;; respawn (requested by the hero in the original, in this frame)
         if hud.game_over_logic(hp) {
-            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos@0, hp.respawn_pos@1],
+            set w.teleport = [map = data.copy(hp.respawn_map), pos = [hp.respawn_pos[0], hp.respawn_pos[1]],
                               how = :respawn]
         }
         emit @h :hero.menus             ;; MenuManager::logic
@@ -396,7 +396,7 @@ task MapRun (path, pos, h, how) {
             if tp.map {
                 break tp
             }
-            set hp.x, hp.y = fl.f32(tp.pos@0), fl.f32(tp.pos@1)
+            set hp.x, hp.y = fl.f32(tp.pos[0]), fl.f32(tp.pos[1])
         }
         hud.log_check(hp, false)
         set w.cleared = true
@@ -440,17 +440,17 @@ task Play (path, pos, class) {
         ;; Entity::addRenders of the hero: its layers in the order of its
         ;; direction, each at the frame of the animation of the hero
         if !os.getenv("FLARE_NOHERO") {
-            loop k, li in hero.layer_def@(hp.dir) {
-                val ls = hp.layer_sets@li
+            loop k, li in hero.layer_def[hp.dir] {
+                val ls = hp.layer_sets[li]
                 if ls {
                     val a = anim.get(ls, hp.cur.a.name)
                     val g = anim.gfx(a, hp.cur.sub, hp.dir)
                     if g {
-                        fl.ren(false, g@0, g@1, g@2, g@3, g@4, g@5, g@6, hp.x, hp.y, k + 1, hp.hp > 0)
+                        fl.ren(false, g[0], g[1], g[2], g[3], g[4], g[5], g[6], hp.x, hp.y, k + 1, hp.hp > 0)
                     }
                 }
             }
-            play.draw_fx(hp, #hero.layer_def@(hp.dir) + 1)
+            play.draw_fx(hp, #hero.layer_def[hp.dir] + 1)
         }
         fl.map_render()
         fl.ren_clear()          ;; the maps add theirs before the next draw

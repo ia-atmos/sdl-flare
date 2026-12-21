@@ -29,7 +29,7 @@ loop path in io.lines(list) {
                     print(to.stringf("[%s]", s.name || ""))
                 }
                 loop _,kv in s.keys {
-                    print(if (kv@0 == nil) => "=" => to.stringf("%s=%s", kv@0, kv@1))
+                    print(if (kv[0] == nil) => "=" => to.stringf("%s=%s", kv[0], kv[1]))
                 }
             }
         }

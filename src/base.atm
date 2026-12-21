@@ -65,7 +65,7 @@ func rand_between_f (lo, hi) {
 
 ;; a stat of a source (StatBlock::get), with no effects nor items yet
 func stat (s, k) {
-    s.base@k || 0
+    s.base[k] || 0
 }
 
 ;; EngineSettings::Combat::resourceRound, by rounding
@@ -92,7 +92,7 @@ func list_dir (dir) {
             if k != nil {
                 vector.remove(ret, k)
             }
-            set ret@+ = p
+            set ret[+] = p
         }
     }
     ret
@@ -103,9 +103,9 @@ func list_dir (dir) {
 ;; itself when it is no entity (the StatBlock of an event, unpinned).
 func ref_set (t, k, e) {
     if e && e.task {
-        set :out t@k = e.task
+        set :out t[k] = e.task
     } else {
-        set t@k = e
+        set t[k] = e
     }
 }
 
@@ -122,11 +122,11 @@ func ai_power (e, kind) {
     loop _, p in e.powers {
         if p.type == kind {
             if percent_f(p.chance) && timer_end(p.cd) {
-                set ok@+ = p
+                set ok[+] = p
             }
         }
     }
-    if #ok == 0 => nil => ok@(fl.rand() % #ok)
+    if #ok == 0 => nil => ok[fl.rand() % #ok]
 }
 
 ;; the module is the table of its names

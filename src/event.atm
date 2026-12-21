@@ -45,59 +45,59 @@ func event.components (ev, k, v) {
         :mapmod => {
             var i = 0
             loop {
-                while (l@i != nil) && (#(l@i) > 0)
-                set ev.comps@+ = [type = :mapmod, s = l@i, x = parse.int(l@(i+1)),
-                                  y = parse.int(l@(i+2)), tile = parse.int(l@(i+3))]
+                while (l[i] != nil) && (#(l[i]) > 0)
+                set ev.comps[+] = [type = :mapmod, s = l[i], x = parse.int(l[i+1]),
+                                  y = parse.int(l[i+2]), tile = parse.int(l[i+3])]
                 set i += 4
             }
         }
         :spawn => {
             var i = 0
             loop {
-                while (l@i != nil) && (#(l@i) > 0)
-                set ev.comps@+ = [type = :spawn, s = l@i, x = parse.int(l@(i+1)), y = parse.int(l@(i+2))]
+                while (l[i] != nil) && (#(l[i]) > 0)
+                set ev.comps[+] = [type = :spawn, s = l[i], x = parse.int(l[i+1]), y = parse.int(l[i+2])]
                 set i += 3
             }
         }
-        :set_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
-        :unset_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
-        :requires_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
-        :requires_not_status => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
-        :requires_item => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
-        :remove_item => { loop _, s in l { until #s == 0 ; set ev.comps@+ = [type = k, s = s] } }
+        :set_status => { loop _, s in l { until #s == 0 ; set ev.comps[+] = [type = k, s = s] } }
+        :unset_status => { loop _, s in l { until #s == 0 ; set ev.comps[+] = [type = k, s = s] } }
+        :requires_status => { loop _, s in l { until #s == 0 ; set ev.comps[+] = [type = k, s = s] } }
+        :requires_not_status => { loop _, s in l { until #s == 0 ; set ev.comps[+] = [type = k, s = s] } }
+        :requires_item => { loop _, s in l { until #s == 0 ; set ev.comps[+] = [type = k, s = s] } }
+        :remove_item => { loop _, s in l { until #s == 0 ; set ev.comps[+] = [type = k, s = s] } }
         :loot => {
             ;; parsed in place, into the components
             val n = #ev.comps
             loot.parse(l, ev.comps)
             loop i in (n, #ev.comps) {
-                set ev.comps@i.type = :loot
+                set ev.comps[i].type = :loot
             }
         }
         :loot_count => {
-            var lo, hi = parse.int(l@0), parse.int(l@1)
+            var lo, hi = parse.int(l[0]), parse.int(l[1])
             if (lo != 0) || (hi != 0) {
                 set lo = math.max(lo, 1)
                 set hi = math.max(hi, lo)
             }
-            set ev.comps@+ = [type = k, min = lo, max = hi]
+            set ev.comps[+] = [type = k, min = lo, max = hi]
         }
         :intermap => {
-            set ev.comps@+ = [type = k, s = l@0,
-                x = if (l@1 != nil) && (#(l@1) > 0) => parse.int(l@1) => -1,
-                y = if (l@1 != nil) && (#(l@1) > 0) => parse.int(l@2) => -1]
+            set ev.comps[+] = [type = k, s = l[0],
+                x = if (l[1] != nil) && (#(l[1]) > 0) => parse.int(l[1]) => -1,
+                y = if (l[1] != nil) && (#(l[1]) > 0) => parse.int(l[2]) => -1]
         }
-        :intramap => { set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1)] }
-        :soundfx => { set ev.comps@+ = [type = k, s = l@0] }
-        :msg => { set ev.comps@+ = [type = k, s = v] }
-        :power => { set ev.comps@+ = [type = k, id = parse.int(v)] }
-        :power_damage => { set ev.comps@+ = [type = k, min = parse.float(l@0), max = parse.float(l@1)] }
+        :intramap => { set ev.comps[+] = [type = k, x = parse.int(l[0]), y = parse.int(l[1])] }
+        :soundfx => { set ev.comps[+] = [type = k, s = l[0]] }
+        :msg => { set ev.comps[+] = [type = k, s = v] }
+        :power => { set ev.comps[+] = [type = k, id = parse.int(v)] }
+        :power_damage => { set ev.comps[+] = [type = k, min = parse.float(l[0]), max = parse.float(l[1])] }
         :power_path => {
-            set ev.comps@+ = [type = k, x = parse.int(l@0), y = parse.int(l@1),
-                hero = parse.tag(l@2) == :hero, tx = parse.int(l@2), ty = parse.int(l@3)]
+            set ev.comps[+] = [type = k, x = parse.int(l[0]), y = parse.int(l[1]),
+                hero = parse.tag(l[2]) == :hero, tx = parse.int(l[2]), ty = parse.int(l[3])]
         }
-        :shakycam => { set ev.comps@+ = [type = k, d = parse.duration(v)] }
-        :repeat => { set ev.comps@+ = [type = k, b = parse.bool(v)] }
-        else => { set ev.comps@+ = [type = k, s = v] }
+        :shakycam => { set ev.comps[+] = [type = k, d = parse.duration(v)] }
+        :repeat => { set ev.comps[+] = [type = k, b = parse.bool(v)] }
+        else => { set ev.comps[+] = [type = k, s = v] }
     }
 }
 
@@ -110,27 +110,27 @@ func event.load (m) {
             val ev = vector.insert(evs, [type = "", activate = 0, loc = [0, 0, 0, 0], hotspot = [0, 0, 0, 0],
                          center = [-1, -1], comps = [], keep = true, cooldown = 0, delay = 0])
             loop _, kv in s.keys {
-                val k, v = kv@0, kv@1
+                val k, v = kv[0], kv[1]
                 val l = parse.list(v)
                 match k {
                     :type => { set ev.type = v }
                     :activate => {
                         val a = parse.tag(v)
-                        set ev.activate = (a && ACTIVATE@a) || 0
+                        set ev.activate = (a && ACTIVATE[a]) || 0
                         if (a == :on_load) || (a == :on_clear) {
                             set ev.keep = false
                         }
                     }
                     :location => {
-                        set ev.loc = [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
-                        if (ev.center@0 == -1) && (ev.center@1 == -1) {
-                            set ev.center = [ev.loc@0 + (ev.loc@2 / 2), ev.loc@1 + (ev.loc@3 / 2)]
+                        set ev.loc = [parse.int(l[0]), parse.int(l[1]), parse.int(l[2]), parse.int(l[3])]
+                        if (ev.center[0] == -1) && (ev.center[1] == -1) {
+                            set ev.center = [ev.loc[0] + (ev.loc[2] / 2), ev.loc[1] + (ev.loc[3] / 2)]
                         }
                     }
                     :hotspot => {
                         set ev.hotspot = if parse.tag(v) == :location => data.copy(ev.loc) =>
-                            [parse.int(l@0), parse.int(l@1), parse.int(l@2), parse.int(l@3)]
-                        set ev.center = [ev.hotspot@0 + (ev.hotspot@2 / 2), ev.hotspot@1 + (ev.hotspot@3 / 2)]
+                            [parse.int(l[0]), parse.int(l[1]), parse.int(l[2]), parse.int(l[3])]
+                        set ev.center = [ev.hotspot[0] + (ev.hotspot[2] / 2), ev.hotspot[1] + (ev.hotspot[3] / 2)]
                     }
                     :cooldown => { set ev.cooldown = parse.duration(v) }
                     :delay => { set ev.delay = parse.duration(v) }
@@ -152,7 +152,7 @@ func event.load (m) {
     loop _, ev in evs {
         loop _, c in ev.comps {
             if c.type == :power {
-                var sx, sy = ev.loc@0 + 0.5, ev.loc@1 + 0.5
+                var sx, sy = ev.loc[0] + 0.5, ev.loc[1] + 0.5
                 var dmin, dmax = 0, 0
                 loop _, p in ev.comps {
                     if p.type == :power_path {
@@ -186,17 +186,17 @@ func event.active (ev, h) {
         ;; inventory yet, only the currency of the hero
         if c.type == :requires_item {
             val l = parse.split(c.s, ":")
-            val id = parse.int(l@0)
-            val q = if l@1 => parse.int(l@1) => 1
+            val id = parse.int(l[0])
+            val q = if l[1] => parse.int(l[1]) => 1
             val have = if id == loot.currency => (h.currency || 0) => 0
             if have < q {
                 set ok = false
             }
         }
-        if (c.type == :requires_status) && !campaign.status@(parse.key(c.s)) {
+        if (c.type == :requires_status) && !campaign.status[parse.key(c.s)] {
             set ok = false
         }
-        if (c.type == :requires_not_status) && campaign.status@(parse.key(c.s)) {
+        if (c.type == :requires_not_status) && campaign.status[parse.key(c.s)] {
             set ok = false
         }
     }
@@ -205,7 +205,7 @@ func event.active (ev, h) {
 
 ;; EventManager::executeEventInternal, past its delay: its components
 func event.run (ev, w, h) {
-    fl.trace("event " ++ to.string(ev.activate) ++ " " ++ to.string(ev.loc@0) ++ " " ++ to.string(ev.loc@1) ++ " " ++ to.string(ev.loc@2) ++ " " ++ to.string(ev.loc@3) ++ " " ++ to.string(#ev.comps))
+    fl.trace("event " ++ to.string(ev.activate) ++ " " ++ to.string(ev.loc[0]) ++ " " ++ to.string(ev.loc[1]) ++ " " ++ to.string(ev.loc[2]) ++ " " ++ to.string(ev.loc[3]) ++ " " ++ to.string(#ev.comps))
     var map_loot = nil
     loop _, c in ev.comps {
         match c.type {
@@ -214,18 +214,18 @@ func event.run (ev, w, h) {
             :loot => {
                 if map_loot == nil {
                     set map_loot = vector.insert(loot.map, [entries = [], count = [0, 0],
-                        x = ev.hotspot@0, y = ev.hotspot@1])
+                        x = ev.hotspot[0], y = ev.hotspot[1]])
                     loop _, k in ev.comps {
                         if k.type == :loot_count {
                             set map_loot.count = [k.min, k.max]
                         }
                     }
                 }
-                set map_loot.entries@+ = data.copy(c)
+                set map_loot.entries[+] = data.copy(c)
             }
-            :msg => { set h.log_msg@+ = [c.s, true] }      ;; to the log, unique
-            :set_status => { set campaign.status@(parse.key(c.s)) = true }
-            :unset_status => { set campaign.status@(parse.key(c.s)) = nil }
+            :msg => { set h.log_msg[+] = [c.s, true] }      ;; to the log, unique
+            :set_status => { set campaign.status[parse.key(c.s)] = true }
+            :unset_status => { set campaign.status[parse.key(c.s)] = nil }
             :intermap => {
                 set w.teleport = [map = c.s,
                     pos = if (c.x == -1) && (c.y == -1) => nil => [c.x + 0.5, c.y + 0.5]]
@@ -246,11 +246,11 @@ func event.run (ev, w, h) {
                 val x, y = c.x + 0.5, c.y + 0.5
                 if fl.col_valid(x, y, fl.MOVE.NORMAL, fl.COLLIDE.NONE) {
                     fl.col_block(x, y, false)
-                    set w.spawns@+ = [type = c.s, x = x, y = y, dir = dir]
+                    set w.spawns[+] = [type = c.s, x = x, y = y, dir = dir]
                 }
             }
             :power => {
-                var tx, ty = ev.loc@0 + 0.5, ev.loc@1 + 0.5
+                var tx, ty = ev.loc[0] + 0.5, ev.loc[1] + 0.5
                 loop _, p in ev.comps {
                     if p.type == :power_path {
                         if p.hero {
@@ -275,8 +275,8 @@ func event.run (ev, w, h) {
 ;; MapRenderer::checkEvents: whether the hero is in the event
 func event.inside (ev, p) {
     val mx, my = math.floor(p.x), math.floor(p.y)
-    (mx >= ev.loc@0) && (my >= ev.loc@1) &&
-        (mx <= (ev.loc@0 + ev.loc@2 - 1)) && (my <= (ev.loc@1 + ev.loc@3 - 1))
+    (mx >= ev.loc[0]) && (my >= ev.loc[1]) &&
+        (mx <= (ev.loc[0] + ev.loc[2] - 1)) && (my <= (ev.loc[1] + ev.loc[3] - 1))
 }
 
 ;; whether a walk of the map runs a ready event (past its delay and its
@@ -359,7 +359,7 @@ func event.spawn (evs, pool, ds) {
     loop {
         while i > 0
         set i -= 1
-        spawn @pool event.Event(evs@i, ds)
+        spawn @pool event.Event(evs[i], ds)
     }
 }
 
@@ -390,10 +390,10 @@ func event.hotspots (pool, w, h) {
     val mx, my = fl.mouse()
     loop t in pool {
         val ev = t.ev
-        if event.ready(t) && event.active(ev, h) && (ev.hotspot@3 != 0) {
+        if event.ready(t) && event.active(ev, h) && (ev.hotspot[3] != 0) {
             var matched = false
-            loop x in (ev.hotspot@0, ev.hotspot@0 + ev.hotspot@2) {
-                loop y in (ev.hotspot@1, ev.hotspot@1 + ev.hotspot@3) {
+            loop x in (ev.hotspot[0], ev.hotspot[0] + ev.hotspot[2]) {
+                loop y in (ev.hotspot[1], ev.hotspot[1] + ev.hotspot[3]) {
                     if fl.hotspot_hit(x, y, mx, my) {
                         set matched = true
                     }
@@ -401,8 +401,8 @@ func event.hotspots (pool, w, h) {
             }
             if matched {
                 ;; the center of the event, as floats
-                val cx = fl.f32(ev.hotspot@0 + fl.f32(ev.hotspot@2 / 2))
-                val cy = fl.f32(ev.hotspot@1 + fl.f32(ev.hotspot@3 / 2))
+                val cx = fl.f32(ev.hotspot[0] + fl.f32(ev.hotspot[2] / 2))
+                val cy = fl.f32(ev.hotspot[1] + fl.f32(ev.hotspot[3] / 2))
                 if fl.dist(h.x, h.y, cx, cy) < 3 {
                     cursor.set("interact")
                     if fl.pressed(fl.Input.MAIN1) && !h.using_main1 {
@@ -424,13 +424,13 @@ func event.logic (pool, ds, w, h) {
     }
     val l = []
     loop t in ds {
-        set l@+ = t
+        set l[+] = t
     }
     var i = #l
     loop {
         while i > 0
         set i -= 1
-        emit @(l@i) :event.due [w = w, h = h]
+        emit @(l[i]) :event.due [w = w, h = h]
     }
 }
 

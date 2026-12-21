@@ -36,8 +36,8 @@ pin ctext = [
 func ctext.init () {
     loop _, s in ini.load("engine/combat_text.txt") || [] {
         loop _, kv in s.keys {
-            val v = kv@1
-            match kv@0 {
+            val v = kv[1]
+            match kv[0] {
                 :duration => { set ctext.dur = parse.duration(v) }
                 :speed => { set ctext.speed = fl.f32(fl.f32(parse.float(v) * 60) / 60) }
                 :offset => { set ctext.offset = parse.int(v) }
@@ -56,7 +56,7 @@ func ctext.add (s, x, y, kind) {
             return nil
         }
     }
-    set ctext.items@+ = [x = x, y = y, off = fl.f32(ctext.offset), text = s, life = ctext.dur,
+    set ctext.items[+] = [x = x, y = y, off = fl.f32(ctext.offset), text = s, life = ctext.dur,
                          kind = kind, num = false, val = 0.0, bx = 0, by = 0, bw = 0, bh = 0]
 }
 
@@ -69,7 +69,7 @@ func ctext.add_num (n, x, y, kind) {
         }
     }
     ctext.add(to.stringf("%.0f", n), x, y, kind)
-    val last = ctext.items@(#ctext.items - 1)
+    val last = ctext.items[#ctext.items - 1]
     set last.num = true
     set last.val = n
 }
@@ -102,7 +102,7 @@ func ctext.logic () {
     loop {
         while i > 0
         set i = i - 1
-        val it = ctext.items@i
+        val it = ctext.items[i]
         set it.life = it.life - 1
         set it.off = fl.f32(it.off + ctext.speed)
         ctext_place(it, cx, cy)
@@ -111,7 +111,7 @@ func ctext.logic () {
         loop {
             while k > 0
             set k = k - 1
-            val o = ctext.items@k
+            val o = ctext.items[k]
             if ctext_corner_in(it, o) || ctext_corner_in(o, it) {
                 set o.off = fl.f32(o.off + (o.bh + (o.by - it.by)))
                 ctext_place(o, cx, cy)
@@ -119,7 +119,7 @@ func ctext.logic () {
         }
     }
     loop {
-        while (#ctext.items > 0) && (ctext.items@0.life <= 0)
+        while (#ctext.items > 0) && (ctext.items[0].life <= 0)
         vector.remove(ctext.items, 0)
     }
 }
@@ -132,8 +132,8 @@ func ctext.draw () {
     loop _, it in ctext.items {
         if it.life > 0 {
             val a = if it.life < ctext.fade => math.floor(fl.f32(fl.f32(it.life / ctext.fade) * 255)) => 255
-            fl.label(st.img, it.text, it.bx, it.by, font.color(COLOR@(it.kind)),
-                     st.shadow@0, st.shadow@1, st.blend, a)
+            fl.label(st.img, it.text, it.bx, it.by, font.color(COLOR[it.kind]),
+                     st.shadow[0], st.shadow[1], st.blend, a)
         }
     }
 }

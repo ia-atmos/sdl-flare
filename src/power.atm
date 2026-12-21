@@ -49,17 +49,17 @@ func power.init () {
     var clear_post = false
     loop _, s in ini.load("powers/powers.txt") || [] {
         loop _, kv in s.keys {
-            val k, v = kv@0, kv@1
+            val k, v = kv[0], kv[1]
             val l = parse.list(v)
             ifs {
                 (k == :id) => {
                     val id = parse.int(v)
-                    if power.all@id {
+                    if power.all[id] {
                         set clear_post = true
                     } else {
-                        set power.all@id = power.new(id)
+                        set power.all[id] = power.new(id)
                     }
-                    set p = power.all@id
+                    set p = power.all[id]
                 }
                 p == nil => nil
                 (k == :type) => { set p.type = parse.tag(v) }
@@ -91,7 +91,7 @@ func power.init () {
                     set p.requires_flags = []
                     loop _, f in l {
                         until #f == 0
-                        set p.requires_flags@+ = f
+                        set p.requires_flags[+] = f
                     }
                 }
                 (k == :post_effect) => {
@@ -100,20 +100,20 @@ func power.init () {
                         set clear_post = false
                     }
                     ;; id, magnitude, duration, chance
-                    set p.post_effects@+ = [id = parse.tag(l@0), magnitude = parse.float(l@1),
-                        duration = parse.duration(l@2 || ""), chance = parse.float(l@3, 100)]
+                    set p.post_effects[+] = [id = parse.tag(l[0]), magnitude = parse.float(l[1]),
+                        duration = parse.duration(l[2] || ""), chance = parse.float(l[3], 100)]
                 }
                 (k == :post_power) || (k == :wall_power) || (k == :pre_power) => {
-                    val id = parse.int(l@0)
+                    val id = parse.int(l[0])
                     if id > 0 {
-                        set p.chain@+ = [type = k, id = id,
-                            chance = if (l@1 != nil) && (#(l@1) > 0) => parse.float(l@1) => 100.0]
+                        set p.chain[+] = [type = k, id = id,
+                            chance = if (l[1] != nil) && (#(l[1]) > 0) => parse.float(l[1]) => 100.0]
                     }
                 }
                 (k == :modifier_damage) => {
-                    set p.mod_damage_mode = parse.tag(l@0)
-                    set p.mod_damage_min = parse.float(l@1)
-                    set p.mod_damage_max = parse.float(l@2)
+                    set p.mod_damage_mode = parse.tag(l[0])
+                    set p.mod_damage_min = parse.float(l[1])
+                    set p.mod_damage_max = parse.float(l[2])
                 }
                 (k == :modifier_accuracy) => { set p.modifier_accuracy = parse.list(v) }
                 (k == :multitarget) => { set p.multitarget = parse.bool(v) }
@@ -129,7 +129,7 @@ func power.init () {
                 (k == :visual_random) => { set p.visual_random = parse.int(v) }
                 (k == :visual_option) => { set p.visual_option = parse.int(v) }
                 (k == :floor) => { set p.on_floor = parse.bool(v) }
-                (k == :target_range) => { set p.target_range = parse.float(l@0) }
+                (k == :target_range) => { set p.target_range = parse.float(l[0]) }
                 (k == :target_neighbor) => { set p.target_neighbor = parse.int(v) }
                 (k == :spawn_type) => { set p.spawn_type = v }
                 (k == :requires_targeting) => { set p.requires_targeting = parse.bool(v) }
@@ -148,8 +148,8 @@ func power.init () {
                 (k == :passive_trigger) => { set p.passive_trigger = parse.tag(v) }
                 (k == :trait_crits_impaired) => { set p.trait_crits_impaired = parse.float(v) }
                 (k == :trait_armor_penetration) => { set p.trait_armor_penetration = parse.bool(v) }
-                (k == :requires_item) => { set p.requires_item@+ = parse.list(v) }
-                (k == :requires_equipped_item) => { set p.requires_equipped_item@+ = parse.list(v) }
+                (k == :requires_item) => { set p.requires_item[+] = parse.list(v) }
+                (k == :requires_equipped_item) => { set p.requires_equipped_item[+] = parse.list(v) }
                 (k == :keep_equipment) => { set p.keep_equipment = parse.bool(v) }
                 (k == :transform_duration) => { set p.transform_duration = parse.duration(v) }
                 (k == :manual_untransform) => { set p.manual_untransform = parse.bool(v) }
@@ -160,7 +160,7 @@ func power.init () {
 }
 
 func power.get (id) {
-    power.all@id
+    power.all[id]
 }
 
 ;; the module is its table, with its other names

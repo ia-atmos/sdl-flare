@@ -31,26 +31,26 @@ func font.init () {
         val st = [path = nil, size = 0, blend = true, bold = false, italic = false,
                   underline = false, shadow = [1, 1]]
         loop _, kv in s.keys {
-            val k, v = kv@0, kv@1
+            val k, v = kv[0], kv[1]
             ifs {
                 (k == :id) => {
                     set id = v
                 }
                 (k == :style) => {
                     val l = parse.list(v)
-                    val lang = parse.tag(l@0)
+                    val lang = parse.tag(l[0])
                     if ((lang == :default) && use_default) || (lang == :en) {
                         if lang != :default {
                             set use_default = false
                         }
-                        set st.path = l@1
-                        set st.size = parse.int(l@2)
-                        set st.blend = parse.bool(l@3 || "")
-                        set st.bold = (#(l@4 || "") > 0) && parse.bool(l@4)
-                        set st.italic = (#(l@5 || "") > 0) && parse.bool(l@5)
-                        set st.underline = (#(l@6 || "") > 0) && parse.bool(l@6)
-                        set st.shadow = if (#(l@7 || "") > 0) && (#(l@8 || "") > 0) {
-                            [parse.int(l@7), parse.int(l@8)]
+                        set st.path = l[1]
+                        set st.size = parse.int(l[2])
+                        set st.blend = parse.bool(l[3] || "")
+                        set st.bold = (#(l[4] || "") > 0) && parse.bool(l[4])
+                        set st.italic = (#(l[5] || "") > 0) && parse.bool(l[5])
+                        set st.underline = (#(l[6] || "") > 0) && parse.bool(l[6])
+                        set st.shadow = if (#(l[7] || "") > 0) && (#(l[8] || "") > 0) {
+                            [parse.int(l[7]), parse.int(l[8])]
                         } else {
                             [1, 1]
                         }
@@ -63,9 +63,9 @@ func font.init () {
             val style = bit.or(bit.or((if st.bold => 1 => 0), (if st.italic => 2 => 0)), (if st.underline => 4 => 0))
             val f = fl.font(path || "", st.size, style)
             if f >= 0 {
-                set font.styles@(parse.key(id)) = [img = f, blend = st.blend, shadow = [st.shadow@0, st.shadow@1],
+                set font.styles[parse.key(id)] = [img = f, blend = st.blend, shadow = [st.shadow[0], st.shadow[1]],
                                       height = fl.text_height(f)]
-                set font.ids@+ = id
+                set font.ids[+] = id
                 if font.first == nil {
                     set font.first = parse.key(id)
                 }
@@ -74,17 +74,17 @@ func font.init () {
     }
     loop _, s in ini.load("engine/font_colors.txt") || [] {
         loop _, kv in s.keys {
-            set font.colors@(kv@0) = parse.rgb(kv@1)
+            set font.colors[kv[0]] = parse.rgb(kv[1])
         }
     }
 }
 
 func font.style (id) {
-    (id && font.styles@(parse.key(id))) || font.styles@(font.first)
+    (id && font.styles[parse.key(id)]) || font.styles[font.first]
 }
 
 func font.color (name) {
-    font.colors@(name) || 0xFFFFFF
+    font.colors[name] || 0xFFFFFF
 }
 
 func font.text (id, s, x, y, justify, color) {
@@ -94,7 +94,7 @@ func font.text (id, s, x, y, justify, color) {
 
 func font.shadowed (id, s, x, y, justify, color) {
     val st = font.style(id)
-    fl.text(st.img, s, x + st.shadow@0, y + st.shadow@1, 0x000000, justify, st.blend)
+    fl.text(st.img, s, x + st.shadow[0], y + st.shadow[1], 0x000000, justify, st.blend)
     fl.text(st.img, s, x, y, color, justify, st.blend)
 }
 
@@ -117,7 +117,7 @@ func font.label (id, s, x, y, justify, valign, color, alpha) {
         valign == font.CENTER => y - (h // 2)
         else => y
     }
-    fl.label(st.img, s, bx, by, color, st.shadow@0, st.shadow@1, st.blend, alpha)
+    fl.label(st.img, s, bx, by, color, st.shadow[0], st.shadow[1], st.blend, alpha)
 }
 
 func font.width (id, s) {

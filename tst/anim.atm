@@ -12,11 +12,11 @@ val z = anim.load("animations/enemies/zombie.txt")
 print("first", z.first)
 pin names = []
 loop k, _ in z.anims {
-    set names@+ = to.string(k, true)
+    set names[+] = to.string(k, true)
 }
 vector.sort(names, \(a, b) { is.order(a, b) == :lt })
 loop _, n in names {
-    val a = z.anims@(to.tag(n, :name))
+    val a = z.anims[to.tag(n, :name)]
     print(n, a.type, a.frames, #a.sub, a.total, to.string(a.active), a.active_sub, a.default_active)
 }
 print(z.anims.stance.sub)
@@ -36,6 +36,6 @@ spawn {
 loop on :draw {
     loop dir in anim.DIRECTIONS {
         val g = anim.gfx(z.anims.stance, t.sub, dir)
-        fl.part(g@0, g@1, g@2, g@3, g@4, 150 + (dir * 180) - g@5, 400 - g@6)
+        fl.part(g[0], g[1], g[2], g[3], g[4], 150 + (dir * 180) - g[5], 400 - g[6])
     }
 }

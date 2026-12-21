@@ -37,7 +37,7 @@ func loot.anim (id, q) {
     if !itm || (#itm.loot_animation == 0) {
         return nil
     }
-    var la = itm.loot_animation@(#itm.loot_animation - 1)
+    var la = itm.loot_animation[#itm.loot_animation - 1]
     loop _, a in itm.loot_animation {
         if (q >= a.low) && ((q <= a.high) || (a.high == 0)) {
             set la = a
@@ -84,14 +84,14 @@ task loot.Stack (id, q, x, y) {
 func loot.reversed () {
     val l = []
     loop t in loot.ground {
-        set l@+ = t
+        set l[+] = t
     }
     val r = []
     var i = #l
     loop {
         while i > 0
         set i -= 1
-        set r@+ = l@i
+        set r[+] = l[i]
     }
     r
 }
@@ -117,9 +117,9 @@ func loot.add (id, q, x, y) {
 }
 
 func loot.entry (id, chance, l, k) {
-    val qmin = math.max(parse.int(l@k), 1)
+    val qmin = math.max(parse.int(l[k]), 1)
     [id = id, chance = if parse.tag(chance) == :fixed => 0.0 => parse.float(chance),
-     qmin = qmin, qmax = math.max(parse.int(l@(k+1)), qmin), max_drops = -1]
+     qmin = qmin, qmax = math.max(parse.int(l[k+1]), qmin), max_drops = -1]
 }
 
 func loot.id (s) {
@@ -130,16 +130,16 @@ func loot.id (s) {
 func loot.parse (l, list) {
     var k = 0
     loop {
-        while (l@k != nil) && (#(l@k) > 0)
-        val id = loot.id(l@k)
+        while (l[k] != nil) && (#(l[k]) > 0)
+        val id = loot.id(l[k])
         if id == -1 {
-            set list@+ = [table = true]
-            loop _, e in loot.tables@(parse.key(l@k)) || [] {
-                set list@+ = data.copy(e)
+            set list[+] = [table = true]
+            loop _, e in loot.tables[parse.key(l[k])] || [] {
+                set list[+] = data.copy(e)
             }
             set k += 1
         } else {
-            set list@+ = loot.entry(id, l@(k+1) || "", l, k+2)
+            set list[+] = loot.entry(id, l[k+1] || "", l, k+2)
             set k += 4
         }
     }
@@ -148,45 +148,45 @@ func loot.parse (l, list) {
 func loot.init () {
     loop _, s in ini.load("engine/loot.txt") || [] {
         loop _, kv in s.keys {
-            match kv@0 {
-                :drop_max => { set loot.drop_max = parse.int(kv@1) }
-                :drop_radius => { set loot.drop_radius = parse.int(kv@1) }
-                :autopickup_currency => { set loot.autopickup_currency = parse.bool(kv@1) }
-                :autopickup_range => { set loot.autopickup_range = parse.float(kv@1) }
-                :currency_name => { set loot.currency_name = kv@1 }
-                :tooltip_margin => { set loot.tooltip_margin = parse.int(kv@1) }
-                :hide_radius => { set loot.hide_radius = parse.float(kv@1) }
+            match kv[0] {
+                :drop_max => { set loot.drop_max = parse.int(kv[1]) }
+                :drop_radius => { set loot.drop_radius = parse.int(kv[1]) }
+                :autopickup_currency => { set loot.autopickup_currency = parse.bool(kv[1]) }
+                :autopickup_range => { set loot.autopickup_range = parse.float(kv[1]) }
+                :currency_name => { set loot.currency_name = kv[1] }
+                :tooltip_margin => { set loot.tooltip_margin = parse.int(kv[1]) }
+                :hide_radius => { set loot.hide_radius = parse.float(kv[1]) }
             }
         }
     }
     loop _, s in ini.load("engine/misc.txt") || [] {
         loop _, kv in s.keys {
-            if kv@0 == :currency_id {
-                set loot.currency = parse.int(kv@1)
+            if kv[0] == :currency_id {
+                set loot.currency = parse.int(kv[1])
             }
         }
     }
     loop _, path in base.list_dir("loot") {
         ;; built in place, owned by the module
-        set loot.tables@(parse.key(path)) = []
-        val list = loot.tables@(parse.key(path))
+        set loot.tables[parse.key(path)] = []
+        val list = loot.tables[parse.key(path)]
         loop _, s in ini.load(path) || [] {
             if s.name == :loot {
                 var id = nil
                 var chance = ""
                 pin var q = []
                 loop _, kv in s.keys {
-                    match kv@0 {
-                        :id => { set id = loot.id(kv@1) }
-                        :chance => { set chance = kv@1 }
-                        :quantity => { set q = parse.list(kv@1) }
+                    match kv[0] {
+                        :id => { set id = loot.id(kv[1]) }
+                        :chance => { set chance = kv[1] }
+                        :quantity => { set q = parse.list(kv[1]) }
                     }
                 }
-                set list@+ = loot.entry(id, chance, q, 0)
+                set list[+] = loot.entry(id, chance, q, 0)
             } else {
                 loop _, kv in s.keys {
-                    if kv@0 == :loot {
-                        loot.parse(parse.list(kv@1), list)
+                    if kv[0] == :loot {
+                        loot.parse(parse.list(kv[1]), list)
                     }
                 }
             }
@@ -208,7 +208,7 @@ func loot.drop (e, x, y, hero) {
                 set px, py = hero.x, hero.y
             }
             fl.col_block(px, py, false)
-            set loot.unblock@+ = [px, py]
+            set loot.unblock[+] = [px, py]
         }
     }
     val q = base.rand_between(e.qmin, e.qmax)
@@ -226,7 +226,7 @@ func loot.check (list, x, y, hero) {
     loop {
         while i > 0
         set i -= 1
-        val e = list@i
+        val e = list[i]
         if !e.table && (e.chance == 0) {
             loot.drop(e, x, y, hero)
             vector.remove(list, i)
@@ -244,13 +244,13 @@ func loot.check (list, x, y, hero) {
                     set threshold = e.chance
                 }
                 if (chance <= threshold) && (e.max_drops != 0) {
-                    set possible@+ = e
+                    set possible[+] = e
                 }
             }
         }
     }
     if #possible > 0 {
-        val e = possible@(fl.rand() % #possible)
+        val e = possible[fl.rand() % #possible]
         loot.drop(e, x, y, hero)
         if e.max_drops > 0 {
             set e.max_drops = e.max_drops - 1
@@ -329,7 +329,7 @@ func loot.logic (hero) {
     loop _, r in loot.dropping {
         val en = base.ref_get(r)
         if #en.loot > 0 {
-            val n = if en.loot_count@1 != 0 => base.rand_between(en.loot_count@0, en.loot_count@1) => base.rand_between(1, loot.drop_max)
+            val n = if en.loot_count[1] != 0 => base.rand_between(en.loot_count[0], en.loot_count[1]) => base.rand_between(1, loot.drop_max)
             loop in n {
                 loot.check(en.loot, en.x, en.y, hero)
             }
@@ -339,7 +339,7 @@ func loot.logic (hero) {
     set loot.dropping = []
     ;; LootManager::checkMapForLoot
     loop _, m in loot.map {
-        val n = if m.count@1 != 0 => base.rand_between(m.count@0, m.count@1) => base.rand_between(1, loot.drop_max)
+        val n = if m.count[1] != 0 => base.rand_between(m.count[0], m.count[1]) => base.rand_between(1, loot.drop_max)
         loop in n {
             loot.check(m.entries, m.x, m.y, hero)
         }
@@ -347,7 +347,7 @@ func loot.logic (hero) {
     set loot.map = []
     ;; the tiles blocked by the drops are free again
     loop _, t in loot.unblock {
-        fl.col_unblock(t@0, t@1)
+        fl.col_unblock(t[0], t[1])
     }
     set loot.unblock = []
 }

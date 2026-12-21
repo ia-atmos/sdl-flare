@@ -50,14 +50,14 @@ func ini.trim (s) {
     var i = 0
     var j = #s - 1
     loop {
-        while (i <= j) && ini_blank(s@i)
+        while (i <= j) && ini_blank(s[i])
         set i += 1
     }
     loop {
-        while (j >= i) && ini_blank(s@j)
+        while (j >= i) && ini_blank(s[j])
         set j -= 1
     }
-    if (i == 0) && (j == (#s - 1)) && (type(s) ?? :bytes) => s => data.copy(s@(i, j + 1))
+    if (i == 0) && (j == (#s - 1)) && (type(s) ?? :bytes) => s => data.copy(s[i, j + 1])
 }
 
 ;; does the file exist
@@ -78,8 +78,8 @@ val func ini_mod_key (dir, mod, key) {
         loop l in io.lines(f) {
             val t = ini.trim(l)
             val e = vector.find(t, "=")
-            if e && (ini.key(ini.trim(t@(0, e))) == key) {
-                break ini.trim(t@(e + 1, #))
+            if e && (ini.key(ini.trim(t[0, e])) == key) {
+                break ini.trim(t[e + 1, #])
             }
         }
     }
@@ -96,10 +96,10 @@ func ini.resolve (dir, names) {
             val req = ini_mod_key(dir, name, :requires)
             if req {
                 loop _,r in vector.slices(req, ",") {
-                    add(ini.trim(vector.slices(r, ":")@0))
+                    add(ini.trim(vector.slices(r, ":")[0]))
                 }
             }
-            set ret@+ = name
+            set ret[+] = name
         }
     }
     loop _,n in names {
@@ -119,7 +119,7 @@ func ini.list (path) {
     loop _,m in ini.mods {
         val full = ini.dir ++ "/mods/" ++ m ++ "/" ++ path
         if ini_exists(full) {
-            set ret@+ = full
+            set ret[+] = full
         }
     }
     ret
@@ -128,14 +128,14 @@ func ini.list (path) {
 ;; the full path of a file in the last mod that has it, or nil
 func ini.locate (path) {
     val l = ini.list(path)
-    if #l > 0 => l@# => nil
+    if #l > 0 => l[#] => nil
 }
 
 ;; does the file start with `APPEND` (its first line that is not skipped)
 val func ini_append (full) {
     loop l in io.lines(full) {
         val t = ini.trim(l)
-        if (#t > 0) && (t@0 != '#') {
+        if (#t > 0) && (t[0] != '#') {
             break (t ?? ("APPEND"))
         }
     } || false
@@ -152,7 +152,7 @@ func ini_read (st, path) {
     var first = 0
     loop i in #fs {
         val k = #fs - 1 - i
-        if !ini_append(fs@k) {
+        if !ini_append(fs[k]) {
             set first = k
             break
         }
@@ -162,20 +162,20 @@ func ini_read (st, path) {
             set st.cur = nil        ;; a new file starts a new section
             set st.cont = false
         }
-        loop l in io.lines(fs@k) {
+        loop l in io.lines(fs[k]) {
             val t = ini.trim(l)
             ifs {
                 (#t == 0) => nil
-                t@0 == '#' => nil
-                t@0 == '[' => {
+                t[0] == '#' => nil
+                t[0] == '[' => {
                     val e = vector.find(t, "]")
-                    set st.name = if e => ini.key(data.copy(t@(1, e))) => nil
+                    set st.name = if e => ini.key(data.copy(t[1, e])) => nil
                     set st.cur = nil
                     set st.cont = false
                 }
                 (t ?? ("APPEND")) => nil
-                (t@(0, 8) ?? ("INCLUDE ")) => {
-                    val other = data.copy(t@(8, #))
+                (t[0, 8] ?? ("INCLUDE ")) => {
+                    val other = data.copy(t[8, #])
                     if !(other ?? path) {
                         if st.cur == nil {
                             set st.cont = true
@@ -187,11 +187,11 @@ func ini_read (st, path) {
                     if st.cur == nil {
                         set st.cur = :Section [name=st.name, keys=[], cont=st.cont]
                         set st.cont = false
-                        set st.secs@+ = st.cur
+                        set st.secs[+] = st.cur
                     }
                     val e = vector.find(t, "=")
-                    set st.cur.keys@+ = if e {
-                        [ini.key(ini.trim(t@(0, e))), ini.trim(t@(e + 1, #))]
+                    set st.cur.keys[+] = if e {
+                        [ini.key(ini.trim(t[0, e])), ini.trim(t[e + 1, #])]
                     } else {
                         [nil, t]
                     }
@@ -203,7 +203,7 @@ func ini_read (st, path) {
 
 ;; whether a text is a name: letters, digits and `_`, not first a digit
 func ini.is_name (s) {
-    var ok = (#s > 0) && !((s@0 >= '0') && (s@0 <= '9'))
+    var ok = (#s > 0) && !((s[0] >= '0') && (s[0] <= '9'))
     loop _, c in s {
         until !ok
         set ok = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) ||

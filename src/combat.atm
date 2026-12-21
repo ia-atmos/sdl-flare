@@ -42,9 +42,9 @@ func combat.init () {
     loop _, s in ini.load("engine/elements.txt") || [] {
         if s.name == :element {
             loop _, kv in s.keys {
-                if kv@0 == :id {
-                    val id = kv@1
-                    set DAMAGE@+ = [id = parse.tag(id), min = parse.name("dmg_" ++ id ++ "_min"),
+                if kv[0] == :id {
+                    val id = kv[1]
+                    set DAMAGE[+] = [id = parse.tag(id), min = parse.name("dmg_" ++ id ++ "_min"),
                                     max = parse.name("dmg_" ++ id ++ "_max"),
                                     resist = parse.name(id ++ "_resist"), elemental = true]
                 }
@@ -79,19 +79,19 @@ func hazard_new (id, pw, src, ox, oy, tx, ty) {
     val bi = damage_index(pw.base_damage)
     val conv = damage_index(pw.converted_damage)
     loop i, d in DAMAGE {
-        set hz.damage@i = [0, 0]
+        set hz.damage[i] = [0, 0]
     }
     if bi != nil {
         loop i, d in DAMAGE {
             if conv != nil {
                 if (i == conv) || (i == bi) {
-                    set hz.damage@conv = [fl.f32(hz.damage@conv@0 + base.stat(src, d.min)),
-                                          fl.f32(hz.damage@conv@1 + base.stat(src, d.max))]
+                    set hz.damage[conv] = [fl.f32(hz.damage[conv][0] + base.stat(src, d.min)),
+                                          fl.f32(hz.damage[conv][1] + base.stat(src, d.max))]
                 }
             } else {
-                if (i == bi) || (!DAMAGE@bi.elemental && d.elemental) {
-                    set hz.damage@i = [fl.f32(hz.damage@i@0 + base.stat(src, d.min)),
-                                       fl.f32(hz.damage@i@1 + base.stat(src, d.max))]
+                if (i == bi) || (!DAMAGE[bi].elemental && d.elemental) {
+                    set hz.damage[i] = [fl.f32(hz.damage[i][0] + base.stat(src, d.min)),
+                                       fl.f32(hz.damage[i][1] + base.stat(src, d.max))]
                 }
             }
         }
@@ -291,7 +291,7 @@ func power_effect (t, caster, id, pw) {
             val dest = t
             if dest.hp > 0 {
                 var m = pe.magnitude
-                val def = pe.id && effect.defs@(pe.id)
+                val def = pe.id && effect.defs[pe.id]
                 var ok = true
                 ;; a shield is charged with the max damage of the base type
                 ;; of the power, by its modifier (PowerManager::effect)
@@ -300,7 +300,7 @@ func power_effect (t, caster, id, pw) {
                     if b == nil {
                         set ok = false
                     } else {
-                        val mx = base.stat(caster, DAMAGE@b.max)
+                        val mx = base.stat(caster, DAMAGE[b].max)
                         set m = match pw.mod_damage_mode {
                             :multiply => fl.f32(fl.f32(mx * pw.mod_damage_min) / 100)
                             :add => fl.f32(mx + pw.mod_damage_min)
@@ -347,7 +347,7 @@ func take_hit (t, hz, src) {
     ;; the damage of each type
     var dmg = 0.0
     loop i, d in hz.damage {
-        var part = base.rand_between_f(d@0, d@1)
+        var part = base.rand_between_f(d[0], d[1])
         if ((i == hz.base) && (hz.conv == nil)) || (i == hz.conv) {
             match pw.mod_damage_mode {
                 :multiply => { set part = fl.f32(fl.f32(part * pw.mod_damage_min) / 100) }
@@ -356,7 +356,7 @@ func take_hit (t, hz, src) {
             }
         }
         ;; StatBlock::applyResistToDamage
-        var r = base.stat(t, DAMAGE@i.resist)
+        var r = base.stat(t, DAMAGE[i].resist)
         if r >= 0 {
             set r = math.min(math.max(r, 0), 100)
         }
@@ -479,7 +479,7 @@ func hazard_hits (hz, p) {
             ;; not the enemies of an enemy source
         } else {
             if (e.hp > 0) && (fl.dist(hz.x, hz.y, e.x, e.y) < hz.power.radius) && !is.in(e.id, hz.hit) {
-                set hz.hit@+ = e.id
+                set hz.hit[+] = e.id
                 val hit = take_hit(e, hz, base.ref_get(hz.src))
                 if !hz.power.beacon {
                     base.ref_set(combat, :last_enemy, e)
@@ -493,7 +493,7 @@ func hazard_hits (hz, p) {
     if hz.source != :hero {
         val h = p.hp
         if (h.hp > 0) && (fl.dist(hz.x, hz.y, h.x, h.y) < hz.power.radius) && !is.in(0, hz.hit) {
-            set hz.hit@+ = 0
+            set hz.hit[+] = 0
             if take_hit(h, hz, base.ref_get(hz.src)) && !hz.power.multitarget {
                 return stop()
             }
@@ -517,7 +517,7 @@ func hazard_move (hz) {
                     val n = #combat.new
                     power_activate(c.id, base.ref_get(hz.src), hz.x, hz.y, hz.x, hz.y)
                     if power.get(c.id).directional && (#combat.new > n) {
-                        set combat.new@(#combat.new - 1).dir = hz.dir
+                        set combat.new[#combat.new - 1].dir = hz.dir
                     }
                 }
             }
@@ -533,7 +533,7 @@ func hazard_draw (hz) {
         val g = anim.gfx(hz.cur.a, hz.cur.sub, hz.dir)
         if g {
             val fl_ = hz.power.on_floor
-            fl.ren(fl_, g@0, g@1, g@2, g@3, g@4, g@5, g@6, hz.x, hz.y, if fl_ => 0 => 2, false)
+            fl.ren(fl_, g[0], g[1], g[2], g[3], g[4], g[5], g[6], hz.x, hz.y, if fl_ => 0 => 2, false)
         }
     }
 }
@@ -614,13 +614,13 @@ func hazards_logic (ens, hp) {
     set combat.new = []
     val l = []
     loop t in combat.list {
-        set l@+ = t
+        set l[+] = t
     }
     var i = #l
     loop {
         while i > 0
         set i -= 1
-        emit @(l@i) :hz.logic [ens = ens, hp = hp]
+        emit @(l[i]) :hz.logic [ens = ens, hp = hp]
     }
 }
 

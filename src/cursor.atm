@@ -20,12 +20,12 @@ pin cursor = [
 func cursor.init () {
     loop _, s in ini.load("engine/mouse_cursor.txt") || [] {
         loop _, kv in s.keys {
-            val l = parse.list(kv@1)
-            val path = l@0
+            val l = parse.list(kv[1])
+            val path = l[0]
             val i = fl.img(ini.locate(path) || path)
-            val ox = if l@1 => parse.int(l@1) => 0
-            val oy = if l@2 => parse.int(l@2) => 0
-            set cursor.img@(kv@0) = [i, ox, oy]
+            val ox = if l[1] => parse.int(l[1]) => 0
+            val oy = if l[2] => parse.int(l[2]) => 0
+            set cursor.img[kv[0]] = [i, ox, oy]
         }
     }
 }
@@ -33,7 +33,7 @@ func cursor.init () {
 ;; CursorManager::setCursor: the cursor of low life if there is one for the
 ;; kind, as `low` is when it is set
 func cursor.set (k) {
-    set cursor.cur = (cursor.low && cursor.img@(parse.name("lowhp_" ++ k))) || cursor.img@(parse.name(k)) || cursor.img.normal
+    set cursor.cur = (cursor.low && cursor.img[parse.name("lowhp_" ++ k)]) || cursor.img[parse.name(k)] || cursor.img.normal
 }
 
 ;; CursorManager::logic, before the state of the game: the cursor normal
@@ -55,7 +55,7 @@ func cursor.draw () {
     val c = cursor.cur
     if c {
         val mx, my = fl.mouse()
-        fl.draw(c@0, mx + c@1, my + c@2)
+        fl.draw(c[0], mx + c[1], my + c[2])
     }
 }
 

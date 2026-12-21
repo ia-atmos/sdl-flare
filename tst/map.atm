@@ -13,12 +13,12 @@ ini.set_mods(dir, ini.resolve(dir, ["alpha_demo"]))
 pin m = map.load(os.getenv("FLARE_MAP") || "maps/frontier_outpost.txt")
 val pos = if os.getenv("FLARE_POS") {
     pin l = parse.list(os.getenv("FLARE_POS"))
-    [parse.float(l@0), parse.float(l@1)]
+    [parse.float(l[0]), parse.float(l[1])]
 } else {
     m.hero
 }
 print(m.title, m.w, m.h, to.string(pos))
-fl.cam_warp(pos@0, pos@1)
+fl.cam_warp(pos[0], pos[1])
 
 spawn {
     loop on :frame {

@@ -134,7 +134,7 @@ pin fl = [
             return i
         }
         val v = sdl.image(path, [keep = as_file])
-        set fl_imgs@+ = v
+        set fl_imgs[+] = v
         `:number fl_img_add($v, fl_cstr($path), fl_int($r))`
     },
     size = func (i) {
@@ -217,22 +217,22 @@ pin fl = [
     ;; sounds: an index, or -1; with no audio, a sound that plays nothing
     snd = func (path) {
         val key = if #path == 0 => :empty => to.tag(path, :hash)
-        if fl_snds_by@key == nil {
+        if fl_snds_by[key] == nil {
             val v = sdl.sound(path)
-            set fl_snds_by@key = if v == nil {
+            set fl_snds_by[key] = if v == nil {
                 -1
             } else {
-                set fl_snds@+ = v
+                set fl_snds[+] = v
                 #fl_snds - 1
             }
         }
-        fl_snds_by@key
+        fl_snds_by[key]
     },
     ;; a volume from 0 to 128
     play = func (i, vol) {
         val v = if vol == nil => 128 => vol
-        if fl_snds@i {
-            sdl.play(fl_snds@i, v / 128)
+        if fl_snds[i] {
+            sdl.play(fl_snds[i], v / 128)
         }
     },
     music = func (path) {
@@ -440,7 +440,7 @@ pin fl = [
         val n = `:number FL_PATH_N`
         val ret = []
         loop i in n {
-            set ret@+ = [`:number.float (double)FL_PATH[(int)a_dbl($i)].x`, `:number.float (double)FL_PATH[(int)a_dbl($i)].y`]
+            set ret[+] = [`:number.float (double)FL_PATH[(int)a_dbl($i)].x`, `:number.float (double)FL_PATH[(int)a_dbl($i)].y`]
         }
         ret
     },
