@@ -89,7 +89,7 @@ In respect of the
     atmos main               # main.cfg gives the environment and the build
 
 with the compiler [`ia-atmos/lang`](https://github.com/ia-atmos/lang)
-(main, tested at `35b026a0`, with `pub` as the self reference of a task),
+(main, tested at `362e041a`, with `pub` as the self reference of a task),
 `../env-sdl` (a checkout of env-sdl), and the data of the original in
 `../flare-orig/data` (`tools/bench/setup.sh`; or `FLARE_DATA=<dir>`).
 Each file of `src/` and `engine/engine.atm` is a module (`import`).
