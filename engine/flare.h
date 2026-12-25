@@ -382,7 +382,8 @@ static void fl_wrap (int fi, const char* text, int width) {
                     if (strcmp(rest, word) == 0) break;
                 }
             }
-            snprintf(builder, FL_WRAP_LEN, "%s ", word);
+            // word is a piece of full, which has a space after it: never cut
+            snprintf(builder, FL_WRAP_LEN, "%.*s ", FL_WRAP_LEN-2, word);
             strcpy(prev, builder);
         } else {
             strncat(builder, " ", FL_WRAP_LEN - strlen(builder) - 1);
